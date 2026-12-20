@@ -50,13 +50,15 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
 function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const isDashboard = pathname.startsWith('/dashboard')
+  const hasOwnLayout =
+    ['/', '/login', '/register', '/recover'].includes(pathname) ||
+    pathname.startsWith('/dashboard')
 
   return (
     <>
-      {!isDashboard && <Header />}
+      {!hasOwnLayout && <Header />}
       {children}
-      {!isDashboard && <Footer />}
+      {!hasOwnLayout && <Footer />}
     </>
   )
 }

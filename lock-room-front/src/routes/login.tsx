@@ -1,14 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { LoginForm } from '@/components/login/login-form'
+import { authHead } from '@/components/auth/auth-layout'
 
 export const Route = createFileRoute('/login')({
-  component: LoginPage,
+  component: LoginForm,
+  head: authHead,
 })
-
-function LoginPage() {
-  return (
-    <main style={{ position: 'relative', zIndex: 1 }}>
-      <LoginForm />
-    </main>
-  )
-}

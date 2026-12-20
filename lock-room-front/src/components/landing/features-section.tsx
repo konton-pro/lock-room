@@ -1,104 +1,78 @@
-import { ScrambleText } from '@/components/ui/scramble-text'
+import { SectionIndex } from './site-elements'
+
+// Sample each illustration on a monospace character grid, with two units per row.
+function ascii(symbol: (x: number, y: number) => string) {
+  return Array.from({ length: 23 }, (_, row) =>
+    Array.from({ length: 69 }, (_cell, col) =>
+      symbol(col - 34, row * 2 - 22),
+    ).join(''),
+  ).join('\n')
+}
 
 const FEATURES = [
   {
-    id: 'AES_GCM_256',
-    title: 'AES-GCM-256',
-    category: 'ENCRYPTION',
+    art: ascii((x, y) => {
+      const edge = 17 * Math.cos(x / 21) - Math.abs(y)
+      const radius = Math.hypot(x, y)
+      if (edge < 0) return ' '
+      if (edge < 2) return '#'
+      if (radius < 6) return '@'
+      if (radius < 11) return ':'
+      if (radius < 13) return '%'
+      return (x + y) % 4 === 0 ? '.' : ' '
+    }),
+    title: 'Zero knowledge',
     description:
-      'Every credential is encrypted with AES-GCM-256 before storage. The same cipher trusted by military and intelligence agencies worldwide.',
+      'Your vault key stays on your device. The server stores your entries without being able to read them.',
   },
   {
-    id: 'ZERO_KNOWLEDGE',
-    title: 'ZERO_KNOWLEDGE',
-    category: 'ARCHITECTURE',
+    art: ascii((x, y) => {
+      for (const offset of [-9, 0, 9]) {
+        const distance = Math.abs(x) + 2.4 * Math.abs(y - offset)
+        if (distance < 28) return distance > 23 ? '#' : x % 3 === 0 ? ':' : '.'
+      }
+      return ' '
+    }),
+    title: 'Double encryption',
     description:
-      'The server holds only ciphertext. Without your master key, the data is mathematically indistinguishable from random noise.',
+      'Your browser encrypts each entry. The server adds a second layer with a separate key before storage.',
   },
   {
-    id: 'PBKDF2_SHA512',
-    title: 'PBKDF2_SHA512',
-    category: 'KEY_DERIVATION',
+    art: ascii((x, y) => {
+      const u = x * 0.86 - y * 0.5
+      const v = x * 0.5 + y * 0.86
+      const ring = Math.hypot(u - 14, v)
+      if (ring < 7) return ' '
+      if (ring < 13) return ring > 11 ? '#' : '+'
+      if (u < -28 || u > 4) return ' '
+      if (Math.abs(v) < 3) return v < 0 ? '#' : '+'
+      if (v > 0 && v < 9 && (u < -23 || Math.abs(u + 16) < 2.5)) return '#'
+      return ' '
+    }),
+    title: 'Account recovery',
     description:
-      'Your master password is never transmitted. It derives a local encryption key via 600,000 PBKDF2 iterations with SHA-512.',
+      'Forgot your password? Use your personal recovery key to regain access to your vault.',
   },
-  {
-    id: 'SERVER_BLIND',
-    title: 'SERVER_BLIND',
-    category: 'PRIVACY',
-    description:
-      'The backend processes only opaque blobs. No plaintext, no metadata, no behavioral analytics. Structural privacy by design.',
-  },
-  {
-    id: 'CLIENT_SIDE_CRYPTO',
-    title: 'CLIENT_SIDE_CRYPTO',
-    category: 'EXECUTION',
-    description:
-      'All cryptographic operations run inside your browser or native client. The network sees only encrypted payloads.',
-  },
-  {
-    id: 'RECOVERY_KEY',
-    title: 'RECOVERY_KEY',
-    category: 'RESILIENCE',
-    description:
-      'Generate a recovery key that encrypts your master key client-side. If you lose your password, recover your vault without the server ever seeing the key.',
-  },
-  {
-    id: 'OPEN_PROTOCOL',
-    title: 'OPEN_PROTOCOL',
-    category: 'TRANSPARENCY',
-    description:
-      'The encryption protocol is fully documented and open source. Verify every claim independently. No security through obscurity.',
-  },
-] as const
+]
 
 export const FeaturesSection = () => (
-  <section id="features" className="py-24" style={{ borderBottom: '1px solid var(--border)' }}>
-    <div className="page-wrap">
-      <div className="mb-16">
-        <p className="label-tag m-0 mb-3" style={{ color: 'var(--text-muted)' }}>
-          SYSTEM_CAPABILITIES
-        </p>
-        <h2
-          className="m-0 font-bold uppercase tracking-widest"
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 'clamp(1.75rem, 4vw, 3rem)',
-            color: 'var(--text-primary)',
-            letterSpacing: '0.1em',
-          }}
-        >
-          SECURITY_FEATURES
-        </h2>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px" style={{ background: 'var(--border)' }}>
-        {FEATURES.map(({ id, title, category, description }) => (
-          <article
-            key={id}
-            className="p-8 transition-colors"
-            style={{ background: 'var(--bg)' }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--surface-hover)')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--bg)')}
-          >
-            <p className="label-tag m-0 mb-3" style={{ color: 'var(--text-muted)' }}>
-              {category}
-            </p>
-            <h3
-              className="m-0 mb-4 font-bold tracking-wider text-sm"
-              style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}
-            >
-              <ScrambleText>{title}</ScrambleText>
-            </h3>
-            <p
-              className="m-0 text-xs leading-relaxed"
-              style={{ color: 'var(--text-secondary)', lineHeight: 1.8, fontFamily: 'var(--font-mono)' }}
-            >
-              {description}
-            </p>
-          </article>
-        ))}
-      </div>
+  <section
+    id="features"
+    className="site-width site-section"
+    aria-label="Vault features"
+  >
+    <div className="section-meta">
+      <span>[ Features ]</span>
+      <SectionIndex number={2} />
+    </div>
+    <div className="feature-grid grid md:grid-cols-3">
+      {FEATURES.map(({ art, title, description }) => (
+        <article key={title}>
+          <pre aria-hidden="true">{art}</pre>
+          <h2>{title}</h2>
+          <p>{description}</p>
+        </article>
+      ))}
     </div>
   </section>
 )

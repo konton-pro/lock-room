@@ -1,14 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { RecoverForm } from '@/components/recover/recover-form'
+import { authHead } from '@/components/auth/auth-layout'
 
 export const Route = createFileRoute('/recover')({
-  component: RecoverPage,
+  component: RecoverForm,
+  head: authHead,
 })
-
-function RecoverPage() {
-  return (
-    <main style={{ position: 'relative', zIndex: 1 }}>
-      <RecoverForm />
-    </main>
-  )
-}
