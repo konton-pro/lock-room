@@ -13,6 +13,20 @@ export const updateVaultHeaderSchema = {
     .strict(),
 };
 
+export const updateVaultSchema = {
+  body: z
+    .object({
+      encryptedHeader,
+      clientHeaderIv: clientIv,
+      encryptedBody: z.string().base64().min(24),
+      clientIv,
+    })
+    .strict()
+    .refine((data) => data.clientIv !== data.clientHeaderIv, {
+      message: "Header and body IVs must differ",
+    }),
+};
+
 export const storeVaultSchema = {
   body: z.union([
     z

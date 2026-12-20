@@ -5,6 +5,53 @@ const clientHeaderIv = {
     "Fresh 12-byte header IV (base64). Legacy entries use clientIv when absent.",
 };
 
+export const updateVaultDocs = {
+  detail: {
+    tags: ["Vault"],
+    summary: "Replace the encrypted title, icon and content of an item",
+    description:
+      "Atomically replaces header and body. Both need fresh, distinct IVs, which also upgrades legacy entries that shared one IV between header and body.",
+    security,
+    requestBody: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: {
+            type: "object" as const,
+            required: [
+              "encryptedHeader",
+              "clientHeaderIv",
+              "encryptedBody",
+              "clientIv",
+            ],
+            properties: {
+              encryptedHeader: {
+                type: "string" as const,
+                description: "Client-encrypted header (base64)",
+              },
+              clientHeaderIv,
+              encryptedBody: {
+                type: "string" as const,
+                description: "Client-encrypted body (base64)",
+              },
+              clientIv: {
+                type: "string" as const,
+                description: "Fresh 12-byte body IV (base64)",
+              },
+            },
+          },
+        },
+      },
+    },
+    responses: {
+      204: { description: "Item replaced" },
+      401: { description: "Missing or invalid session" },
+      404: { description: "Item not found" },
+      422: { description: "Validation error" },
+    },
+  },
+};
+
 export const updateVaultHeaderDocs = {
   detail: {
     tags: ["Vault"],

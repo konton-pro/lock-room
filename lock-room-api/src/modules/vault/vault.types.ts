@@ -16,6 +16,13 @@ export type StoreVaultInput = {
   clientHeaderIv?: string;
 };
 
+export type UpdateVaultInput = {
+  encryptedHeader: string;
+  clientHeaderIv: string;
+  encryptedBody: string;
+  clientIv: string;
+};
+
 export type CreateVaultData = {
   userCuid: string;
   encryptedHeader: Buffer;

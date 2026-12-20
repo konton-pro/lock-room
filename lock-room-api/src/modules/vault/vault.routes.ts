@@ -5,6 +5,7 @@ import { vaultService } from "@modules/vault/vault.service";
 import {
   storeVaultSchema,
   updateVaultHeaderSchema,
+  updateVaultSchema,
   vaultParamsSchema,
 } from "@modules/vault/vault.schema";
 import {
@@ -12,6 +13,7 @@ import {
   listVaultDocs,
   retrieveVaultDocs,
   storeVaultDocs,
+  updateVaultDocs,
   updateVaultHeaderDocs,
 } from "@modules/vault/vault.docs";
 import { HTTP_STATUS } from "@plugins/core/error-handler/http-status.constants";
@@ -46,6 +48,16 @@ export const vaultRoutes = new Elysia({ prefix: "/vault" })
       return vaultService.retrieve(id, userId, serverCrypto);
     },
     retrieveVaultDocs,
+  )
+  .patch(
+    "/:id",
+    async ({ params, body, userId, serverCrypto, set }) => {
+      const { id } = vaultParamsSchema.params.parse(params);
+      const data = updateVaultSchema.body.parse(body);
+      await vaultService.update(id, userId, data, serverCrypto);
+      set.status = HTTP_STATUS.NO_CONTENT;
+    },
+    updateVaultDocs,
   )
   .patch(
     "/:id/header",

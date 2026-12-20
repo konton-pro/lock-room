@@ -3,7 +3,11 @@ import { ForbiddenException } from "@exceptions/forbidden.exception";
 import { NotFoundException } from "@exceptions/not-found.exception";
 import { vaultRepository } from "@modules/vault/vault.repository";
 import { VAULT_ERRORS } from "@modules/vault/vault.constants";
-import type { ServerCrypto, StoreVaultInput } from "@modules/vault/vault.types";
+import type {
+  ServerCrypto,
+  StoreVaultInput,
+  UpdateVaultInput,
+} from "@modules/vault/vault.types";
 
 export const vaultService = {
   store: async (
@@ -94,6 +98,27 @@ export const vaultService = {
         createdAt: row.createdAt,
       };
     });
+  },
+
+  update: async (
+    cuid: string,
+    userId: string,
+    input: UpdateVaultInput,
+    crypto: ServerCrypto,
+  ) => {
+    const header = crypto.encrypt(Buffer.from(input.encryptedHeader, "base64"));
+    const body = crypto.encrypt(Buffer.from(input.encryptedBody, "base64"));
+    const updated = await vaultRepository.update(cuid, userId, {
+      encryptedHeader: header.encrypted,
+      encryptedBody: body.encrypted,
+      clientIv: Buffer.from(input.clientIv, "base64"),
+      clientHeaderIv: Buffer.from(input.clientHeaderIv, "base64"),
+      serverHeaderIv: header.iv,
+      serverHeaderTag: header.tag,
+      serverBodyIv: body.iv,
+      serverBodyTag: body.tag,
+    });
+    if (!updated) throw new NotFoundException(VAULT_ERRORS.NOT_FOUND);
   },
 
   updateHeader: async (
