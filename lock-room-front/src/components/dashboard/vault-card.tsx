@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { ArrowUpRight, Check, Copy, Eye, EyeOff, Trash2 } from 'lucide-react'
+import {
+  ArrowUpRight,
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  Pencil,
+  Trash2,
+} from 'lucide-react'
 import { useVaultCard } from '@/hooks/use-vault-card'
 import type { DeleteVaultEntryRequest } from '@/hooks/use-delete-vault-entry'
 import type { VaultListItem } from '@/services/vault'
@@ -96,6 +104,14 @@ export function VaultCard({
               {isDeleting && <span className="feedback">DELETING</span>}
             </button>
             <button
+              aria-label="Edit entry"
+              title="Edit entry"
+              disabled={!header || isTitleDecryptFailed}
+              onClick={() => setEditing(true)}
+            >
+              <Pencil />
+            </button>
+            <button
               aria-label={revealLabel}
               title={revealLabel}
               onClick={toggleReveal}
@@ -143,7 +159,7 @@ export function VaultCard({
           }}
         />
       )}
-      {isSelected && editing && header && (
+      {editing && header && (
         <EditEntryModal
           item={item}
           header={header}

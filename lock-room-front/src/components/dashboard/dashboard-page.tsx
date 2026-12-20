@@ -52,6 +52,9 @@ export const DashboardPage = () => {
         event.key === '/' &&
         !modalOpen &&
         document.activeElement !== input.current &&
+        !(event.target instanceof HTMLElement &&
+          event.target.closest('input, textarea, [contenteditable="true"]')) &&
+        !document.querySelector('dialog[open]') &&
         !event.ctrlKey &&
         !event.metaKey &&
         !event.altKey

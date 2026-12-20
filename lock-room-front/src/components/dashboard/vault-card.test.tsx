@@ -10,6 +10,10 @@ vi.mock('@/hooks/use-vault-card', () => ({
   useVaultCard: vi.fn(),
 }))
 
+vi.mock('./edit-entry-modal', () => ({
+  EditEntryModal: () => <div role="dialog">edit-modal</div>,
+}))
+
 vi.mock('./vault-detail-modal', () => ({
   VaultDetailModal: () => null,
 }))
@@ -54,6 +58,48 @@ describe('VaultCard actions', () => {
   afterEach(() => {
     cleanup()
     vi.clearAllMocks()
+  })
+
+  it('opens the editor from the card without opening the details', () => {
+    render(
+      <VaultCard
+        item={listItem}
+        header={{ title: 'ACHE-JA-SUPERADMIN', icon: 'auto' }}
+        isSelected={false}
+        onOpenDetails={onOpenDetailsMock}
+        onCloseDetails={onCloseDetailsMock}
+        onRequestDelete={onRequestDeleteMock}
+        isDeleting={false}
+      />,
+    )
+
+    expect(screen.queryByText('edit-modal')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit entry' }))
+
+    expect(screen.getByText('edit-modal')).toBeTruthy()
+    expect(onOpenDetailsMock).not.toHaveBeenCalled()
+  })
+
+  it('disables the editor while the title cannot be read', () => {
+    useVaultCardMock.mockReturnValue({
+      ...useVaultCardMock.getMockImplementation()?.(listItem),
+      title: null,
+      isTitleDecryptFailed: true,
+    } as ReturnType<typeof useVaultCard>)
+    render(
+      <VaultCard
+        item={listItem}
+        isSelected={false}
+        onOpenDetails={onOpenDetailsMock}
+        onCloseDetails={onCloseDetailsMock}
+        onRequestDelete={onRequestDeleteMock}
+        isDeleting={false}
+      />,
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'Edit entry' }).hasAttribute('disabled'),
+    ).toBe(true)
   })
 
   it('keeps copy available while the card stays hidden', () => {
