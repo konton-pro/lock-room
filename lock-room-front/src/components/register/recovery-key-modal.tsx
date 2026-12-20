@@ -1,164 +1,107 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight } from 'lucide-react'
 import { formatRecoveryKey } from '@/lib/crypto/recovery-crypto'
 
-export const RecoveryKeyModal = ({ recoveryKey, onAcknowledged }: { recoveryKey: string; onAcknowledged: () => void }) => {
-  const [copied, setCopied] = useState(false)
+export function RecoveryKeyModal({
+  recoveryKey,
+  onAcknowledged,
+}: {
+  recoveryKey: string
+  onAcknowledged: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
   const [confirmed, setConfirmed] = useState(false)
-
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>(
+    'idle',
+  )
   const formatted = formatRecoveryKey(recoveryKey)
 
-  const copy = () => {
-    navigator.clipboard.writeText(recoveryKey)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+  useEffect(() => {
+    const modal = dialog.current
+    modal?.showModal()
+    return () => modal?.close()
+  }, [])
+
+  useEffect(() => {
+    if (copyStatus !== 'copied') return
+    const timer = window.setTimeout(() => setCopyStatus('idle'), 2000)
+    return () => window.clearTimeout(timer)
+  }, [copyStatus])
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(recoveryKey)
+      setCopyStatus('copied')
+    } catch {
+      setCopyStatus('failed')
+    }
   }
 
   const download = () => {
-    const blob = new Blob([`LOCK-ROOM RECOVERY KEY\n\n${formatted}\n\nStore this file in a safe place. Do not share it with anyone.`], { type: 'text/plain' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'lock-room-recovery-key.txt'
-    a.click()
-    URL.revokeObjectURL(url)
+    const file = new Blob(
+      [
+        `LOCK-ROOM RECOVERY KEY\n\n${formatted}\n\nStore this file in a safe place. Do not share it with anyone.`,
+      ],
+      { type: 'text/plain' },
+    )
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(file)
+    link.download = 'lock-room-recovery-key.txt'
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
   }
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 50,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'rgba(0,0,0,0.85)',
-        padding: '1.5rem',
-      }}
+    <dialog
+      className="recovery-dialog"
+      ref={dialog}
+      aria-labelledby="recovery-title"
+      aria-describedby="recovery-description"
+      onCancel={(e) => e.preventDefault()}
     >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: '32rem',
-          border: '1px solid var(--border-strong)',
-          background: 'var(--surface)',
-          padding: '2rem',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '1.5rem',
-        }}
-      >
-        <div className="flex flex-col gap-1">
-          <p className="label-tag m-0" style={{ color: 'var(--text-muted)' }}>RECOVERY_KEY_GENERATED</p>
-          <h2
-            className="m-0 font-bold uppercase"
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: '1.4rem',
-              color: 'var(--text-primary)',
-              letterSpacing: '0.06em',
-              lineHeight: 1.1,
-            }}
-          >
-            [ SAVE YOUR KEY ]
-          </h2>
-        </div>
-
-        <p className="label-tag m-0" style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-          THIS_KEY_RECOVERS_YOUR_VAULT — STORE_IT_SAFELY — CANNOT_BE_SHOWN_AGAIN
-        </p>
-
-        <div
-          style={{
-            border: '1px solid var(--border)',
-            background: 'rgba(0,0,0,0.4)',
-            padding: '1rem',
-          }}
-        >
-          <p
-            className="m-0 text-sm"
-            style={{
-              fontFamily: 'var(--font-mono)',
-              color: '#4ade80',
-              letterSpacing: '0.1em',
-              wordBreak: 'break-all',
-              lineHeight: 1.8,
-            }}
-          >
-            {formatted}
-          </p>
-        </div>
-
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={copy}
-            className="label-tag flex-1 transition-colors"
-            style={{
-              border: '1px solid var(--border-strong)',
-              background: 'none',
-              padding: '0.6rem',
-              cursor: 'pointer',
-              color: copied ? '#4ade80' : 'var(--text-muted)',
-              transition: 'color 200ms ease, border-color 200ms ease',
-            }}
-            onMouseEnter={(e) => { if (!copied) e.currentTarget.style.color = 'var(--text-primary)' }}
-            onMouseLeave={(e) => { if (!copied) e.currentTarget.style.color = 'var(--text-muted)' }}
-          >
-            {copied ? '[ COPIED ]' : '[ COPY_KEY ]'}
-          </button>
-          <button
-            type="button"
-            onClick={download}
-            className="label-tag flex-1 transition-colors"
-            style={{
-              border: '1px solid var(--border-strong)',
-              background: 'none',
-              padding: '0.6rem',
-              cursor: 'pointer',
-              color: 'var(--text-muted)',
-              transition: 'color 200ms ease',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
-          >
-            [ DOWNLOAD ]
-          </button>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setConfirmed((v) => !v)}
-            className="label-tag flex-shrink-0 transition-colors"
-            style={{
-              border: 'none',
-              background: 'none',
-              cursor: 'pointer',
-              color: confirmed ? '#4ade80' : 'var(--text-muted)',
-              padding: 0,
-            }}
-          >
-            {confirmed ? '[OK]' : '[--]'}
-          </button>
-          <span className="label-tag" style={{ color: confirmed ? 'var(--text-secondary)' : 'var(--text-muted)' }}>
-            I_HAVE_SAVED_MY_RECOVERY_KEY
-          </span>
-        </div>
-
+      <p className="auth-label">[ Recovery key ]</p>
+      <h2 id="recovery-title">Save your key.</h2>
+      <p className="auth-intro" id="recovery-description">
+        Use this key to recover your vault if you forget your master password.
+        Save it somewhere safe. You won’t see it again.
+      </p>
+      <code className="recovery-code" dir="ltr">
+        {formatted}
+      </code>
+      <div className="recovery-tools flex gap-3">
         <button
+          className="site-button"
           type="button"
-          onClick={onAcknowledged}
-          disabled={!confirmed}
-          className="btn-primary w-full justify-center"
-          style={{
-            opacity: confirmed ? 1 : 0.4,
-            cursor: confirmed ? 'pointer' : 'not-allowed',
-          }}
+          onClick={copy}
+          aria-live="polite"
         >
-          [ PROCEED_TO_LOGIN ]
+          {copyStatus === 'copied' ? 'Copied' : 'Copy key'}
+        </button>
+        <button className="site-button" type="button" onClick={download}>
+          Download
         </button>
       </div>
-    </div>
+      {copyStatus === 'failed' && (
+        <p role="alert" className="auth-error">
+          Copy failed. Select the key manually or download it.
+        </p>
+      )}
+      <label className="recovery-confirm flex items-center gap-3">
+        <input
+          type="checkbox"
+          checked={confirmed}
+          onChange={(e) => setConfirmed(e.target.checked)}
+        />
+        I’ve saved my recovery key.
+      </label>
+      <button
+        className="site-button primary"
+        type="button"
+        disabled={!confirmed}
+        onClick={onAcknowledged}
+      >
+        Continue to login <ArrowRight size={20} />
+      </button>
+    </dialog>
   )
 }
