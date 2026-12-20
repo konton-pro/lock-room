@@ -46,6 +46,9 @@ export function SiteHeader() {
             <ScrambleText duration={300}>{label}</ScrambleText>
           </a>
         ))}
+        <Link to="/generator" aria-label="Generator" onClick={close}>
+          <ScrambleText duration={300}>Generator</ScrambleText>
+        </Link>
       </nav>
       <Link to="/login" className="site-button">
         Access vault <ArrowUpRight size={19} />
