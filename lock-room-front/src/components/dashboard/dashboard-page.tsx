@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowDownWideNarrow,
+  Dices,
   LayoutGrid,
   List,
   LockKeyhole,
@@ -15,10 +16,12 @@ import { animateLayers } from './vault-layers'
 import { DashboardTopBar } from './dashboard-topbar'
 import { DashboardVaultContent } from './dashboard-vault-content'
 import { DashboardFooterMetrics } from './dashboard-footer-metrics'
+import { GeneratorDialog } from './generator-dialog'
 import { NewEntryModal } from './new-entry-modal'
 import { DeleteVaultConfirmModal } from './delete-vault-confirm-modal'
 import { formatDate, getLatestCreatedAt } from './dashboard-utils'
 import '../landing/landing.css'
+import '../generator/generator.css'
 import './dashboard.css'
 
 export const DashboardPage = () => {
@@ -29,6 +32,8 @@ export const DashboardPage = () => {
     refetch,
   } = useQuery(vaultQueries.list())
   const [creating, setCreating] = useState(false)
+  const [generating, setGenerating] = useState(false)
+  const [draftBody, setDraftBody] = useState('')
   const [selectedCardId, setSelected] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [rows, setRows] = useState(false)
@@ -43,7 +48,12 @@ export const DashboardPage = () => {
     cancelDelete,
     confirmDelete,
   } = useDeleteVaultEntry({ selectedCardId, onCloseSelectedCard: closeDetails })
-  const modalOpen = !!(creating || selectedCardId || pendingEntry)
+  const modalOpen = !!(
+    creating ||
+    generating ||
+    selectedCardId ||
+    pendingEntry
+  )
   const latest = getLatestCreatedAt(items)
   const order = descending ? 'Newest first' : 'Oldest first'
   useEffect(() => {
@@ -148,8 +158,20 @@ export const DashboardPage = () => {
               })}
             </div>
             <button
+              className="ghost generate"
+              aria-label="Generate a password"
+              title="Generate a password"
+              onClick={() => setGenerating(true)}
+            >
+              <Dices />
+              <span>Generate</span>
+            </button>
+            <button
               className="primary add-entry"
-              onClick={() => setCreating(true)}
+              onClick={() => {
+                setDraftBody('')
+                setCreating(true)
+              }}
             >
               <Plus />
               New entry
@@ -184,8 +206,19 @@ export const DashboardPage = () => {
           )}
         </main>
         <DashboardFooterMetrics />
+        {generating && (
+          <GeneratorDialog
+            onClose={() => setGenerating(false)}
+            onSave={(password) => {
+              setDraftBody(password)
+              setGenerating(false)
+              setCreating(true)
+            }}
+          />
+        )}
         {creating && (
           <NewEntryModal
+            initialBody={draftBody}
             onClose={() => setCreating(false)}
             onCreated={() => {
               setQuery('')

@@ -8,10 +8,11 @@ import { hasUnlockedSession } from '@/lib/session'
  * user who is already signed in. Runs in the browser only, where the session
  * cookie is available.
  */
-export const useRedirectAuthenticated = (): void => {
+export const useRedirectAuthenticated = (enabled = true): void => {
   const navigate = useNavigate()
 
   useEffect(() => {
+    if (!enabled) return
     let cancelled = false
 
     void hasUnlockedSession(getContext().queryClient).then((unlocked) => {
@@ -21,5 +22,5 @@ export const useRedirectAuthenticated = (): void => {
     return () => {
       cancelled = true
     }
-  }, [navigate])
+  }, [enabled, navigate])
 }

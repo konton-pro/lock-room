@@ -37,6 +37,14 @@ const screens = {
     shape: 'key',
     caption: 'Your keys.',
   },
+  generator: {
+    label: 'Tools',
+    title: 'Password generator.',
+    intro: 'Generated in your browser. Only your settings are saved.',
+    status: 'GENERATOR',
+    shape: 'key',
+    caption: 'Your keys.',
+  },
   reset: {
     label: 'Recovery · 02 / 02',
     title: 'New password.',
@@ -57,11 +65,12 @@ export function AuthLayout({
   children: ReactNode
   paused?: boolean
 }) {
-  useRedirectAuthenticated()
+  useRedirectAuthenticated(screen !== 'generator')
   const content = screens[screen]
   const recovering = screen === 'verify' || screen === 'reset'
   return (
     <div
+      data-screen={screen}
       className={`landing auth-page relative z-1 ${screen === 'register' ? 'register' : ''}`}
     >
       <header className="site-header site-width flex items-center justify-between">
@@ -87,7 +96,9 @@ export function AuthLayout({
               <>
                 {screen === 'register'
                   ? 'Already have a vault?'
-                  : 'New to Lock Room?'}
+                  : screen === 'generator'
+                    ? 'Need somewhere safe to keep it?'
+                    : 'New to Lock Room?'}
                 <Link to={screen === 'register' ? '/login' : '/register'}>
                   {screen === 'register' ? 'Sign in' : 'Create vault'}{' '}
                   <ArrowUpRight size={15} />

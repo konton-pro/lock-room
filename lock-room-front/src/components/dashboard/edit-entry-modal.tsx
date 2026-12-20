@@ -9,6 +9,7 @@ import {
 import type { VaultHeader, VaultIcon } from '@/lib/vault-header'
 import type { VaultListItem } from '@/services/vault'
 import { IconPicker } from './entry-icon'
+import { PasswordGenerator } from './password-generator'
 import { VaultDialog } from './vault-dialog'
 
 type Props = {
@@ -100,6 +101,7 @@ function EditEntryForm({
             placeholder="Secret content"
           />
         </label>
+          <PasswordGenerator onGenerate={setBody} />
         {update.isError && (
           <p role="alert">Couldn’t save your changes. Try again.</p>
         )}

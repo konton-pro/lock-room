@@ -3,17 +3,20 @@ import { Plus } from 'lucide-react'
 import { useNewEntry } from '@/hooks/use-new-entry'
 import type { VaultIcon } from '@/lib/vault-header'
 import { IconPicker } from './entry-icon'
+import { PasswordGenerator } from './password-generator'
 import { VaultDialog } from './vault-dialog'
 
 export function NewEntryModal({
   onClose,
   onCreated,
+  initialBody = '',
 }: {
   onClose: () => void
   onCreated: () => void
+  initialBody?: string
 }) {
   const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
+  const [body, setBody] = useState(initialBody)
   const [icon, setIcon] = useState<VaultIcon>('auto')
   const { submit, isPending, isError } = useNewEntry(onCreated)
   return (
@@ -54,6 +57,7 @@ export function NewEntryModal({
               placeholder="Secret content"
             />
           </label>
+          <PasswordGenerator onGenerate={setBody} />
           {isError && <p role="alert">Couldn’t save this entry. Try again.</p>}
           <div className="bottom">
             <button type="button" className="ghost" onClick={onClose}>
