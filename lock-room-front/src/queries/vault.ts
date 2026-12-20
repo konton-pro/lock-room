@@ -3,8 +3,9 @@ import {
   getVaultItem,
   createVaultItem,
   deleteVaultItem,
+  updateVaultHeader,
 } from '@/services/vault'
-import type { CreateVaultPayload } from '@/services/vault'
+import type { CreateVaultPayload, VaultHeaderPayload } from '@/services/vault'
 
 export const vaultQueries = {
   list: () => ({
@@ -18,6 +19,15 @@ export const vaultQueries = {
 }
 
 export const vaultMutations = {
+  updateHeader: () => ({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string
+      payload: VaultHeaderPayload
+    }) => updateVaultHeader(id, payload),
+  }),
   create: () => ({
     mutationFn: (payload: CreateVaultPayload) => createVaultItem(payload),
   }),

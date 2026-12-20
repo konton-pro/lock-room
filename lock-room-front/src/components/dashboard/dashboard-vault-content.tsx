@@ -1,9 +1,16 @@
+import { useQueries } from '@tanstack/react-query'
+import { decryptVaultTitle } from '@/hooks/vault-card-utils'
 import type { VaultListItem } from '@/services/vault'
 import type { DeleteVaultEntryRequest } from '@/hooks/use-delete-vault-entry'
 import { VaultCard } from './vault-card'
+import { formatId } from './dashboard-utils'
 
-type DashboardVaultContentProps = {
+type Props = {
   items: VaultListItem[]
+  query: string
+  rows: boolean
+  descending: boolean
+  onReset: () => void
   isLoading: boolean
   selectedCardId: string | null
   onOpenCard: (id: string) => void
@@ -12,56 +19,76 @@ type DashboardVaultContentProps = {
   deletingId: string | null
 }
 
-export const DashboardVaultContent = ({
+export function DashboardVaultContent({
   items,
+  query,
+  rows,
+  descending,
+  onReset,
   isLoading,
   selectedCardId,
   onOpenCard,
   onCloseCard,
   onRequestDelete,
   deletingId,
-}: DashboardVaultContentProps) => {
-  if (isLoading) {
+}: Props) {
+  const headers = useQueries({
+    queries: items.map((item) => ({
+      queryKey: [
+        'vault',
+        'title',
+        item.cuid,
+        item.clientHeaderIv ?? item.clientIv,
+      ],
+      queryFn: () => decryptVaultTitle(item),
+      staleTime: Infinity,
+      retry: false,
+    })),
+  })
+  const search = query.trim().toLowerCase()
+  const matches = items
+    .map((item, i) => ({ item, header: headers[i].data }))
+    .filter(
+      ({ item, header }) =>
+        !search ||
+        formatId(item.cuid).toLowerCase().includes(search) ||
+        header?.title.toLowerCase().includes(search),
+    )
+    .sort(
+      (a, b) =>
+        (Date.parse(b.item.createdAt) - Date.parse(a.item.createdAt)) *
+        (descending ? 1 : -1),
+    )
+  if (
+    isLoading ||
+    (!matches.length && headers.some((header) => header.isPending))
+  )
     return (
-      <div className="flex items-center gap-3 fade-in">
-        <span className="cursor-blink" />
-        <span className="label-tag" style={{ color: 'var(--text-muted)' }}>
-          LOADING_VAULT_ENTRIES
-        </span>
+      <div className="empty" role="status">
+        Loading entries…
       </div>
     )
-  }
-
-  if (items.length === 0) {
+  if (!matches.length)
     return (
-      <div
-        className="fade-in"
-        style={{
-          border: '1px solid var(--border)',
-          background: 'var(--surface)',
-          padding: '1.5rem',
-        }}
-      >
-        <p className="m-0 label-tag" style={{ color: 'var(--text-muted)' }}>
-          NO_ENTRIES_FOUND. CREATE_YOUR_FIRST_ENTRY.
-        </p>
+      <div className="empty">
+        <h2>
+          {items.length ? 'No matching entries.' : 'Your vault is empty.'}
+        </h2>
+        <button className="ghost" onClick={onReset}>
+          {items.length ? 'Clear search' : 'New entry'}
+        </button>
       </div>
     )
-  }
-
   return (
-    <div
-      className="fade-up"
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-        gap: '1rem',
-      }}
+    <section
+      className={rows ? 'entries rows' : 'entries'}
+      aria-label="Vault entries"
     >
-      {items.map((item) => (
+      {matches.map(({ item, header }) => (
         <VaultCard
           key={item.cuid}
           item={item}
+          header={header}
           isSelected={selectedCardId === item.cuid}
           onOpenDetails={onOpenCard}
           onCloseDetails={onCloseCard}
@@ -69,6 +96,6 @@ export const DashboardVaultContent = ({
           isDeleting={deletingId === item.cuid}
         />
       ))}
-    </div>
+    </section>
   )
 }

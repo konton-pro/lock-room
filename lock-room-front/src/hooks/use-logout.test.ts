@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useLogout } from '@/hooks/use-logout'
 
 const navigate = vi.fn()
 const mutateAsync = vi.fn()
-const clearClientSessionState = vi.fn()
-const isUnauthorizedError = vi.fn(() => false)
+const { clearClientSessionState, isUnauthorizedError } = vi.hoisted(() => ({
+  clearClientSessionState: vi.fn(),
+  isUnauthorizedError: vi.fn(() => false),
+}))
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -23,8 +26,6 @@ vi.mock('@/lib/session', () => ({
   clearClientSessionState,
   isUnauthorizedError,
 }))
-
-import { useLogout } from '@/hooks/use-logout'
 
 describe('useLogout', () => {
   beforeEach(() => {

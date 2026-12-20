@@ -1,16 +1,19 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { http, protectedRouteOptions } from '@/lib/http'
 
-const handleUnauthorizedSession = vi.fn()
+const handleUnauthorizedSession = vi.hoisted(() => vi.fn())
 
 vi.mock('@/lib/session', () => ({
   handleUnauthorizedSession,
 }))
 
-import { http, protectedRouteOptions } from '@/lib/http'
-
 describe('http client session behavior', () => {
   beforeEach(() => {
     handleUnauthorizedSession.mockReset()
+    vi.stubGlobal('window', {})
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it('sends requests with credentials include by default', async () => {
@@ -23,7 +26,9 @@ describe('http client session behavior', () => {
       })
     })
 
-    await http.get('health', { fetch: fetchMock }).json<Record<string, unknown>>()
+    await http
+      .get('health', { fetch: fetchMock })
+      .json<Record<string, unknown>>()
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })

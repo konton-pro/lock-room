@@ -104,7 +104,11 @@ describe('VaultCard actions', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: 'Copy content' }).hasAttribute('disabled')).toBe(true)
+    expect(
+      screen
+        .getByRole('button', { name: 'Copy content' })
+        .hasAttribute('disabled'),
+    ).toBe(true)
     expect(screen.getByText('COPYING')).toBeTruthy()
     expect(screen.queryByText('body-secret')).toBeNull()
   })

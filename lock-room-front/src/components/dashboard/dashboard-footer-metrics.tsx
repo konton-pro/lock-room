@@ -1,20 +1,10 @@
-import { formatDateTime } from './dashboard-utils'
-
-type DashboardFooterMetricsProps = {
-  totalItems: number
-  latestCreatedAt: string | null
-}
-
-export const DashboardFooterMetrics = ({
-  totalItems,
-  latestCreatedAt,
-}: DashboardFooterMetricsProps) => (
-  <div className="flex items-center justify-between gap-2 flex-wrap">
-    <span className="label-tag" style={{ color: 'var(--text-muted)' }}>
-      TOTAL_KEYS: {String(totalItems).padStart(2, '0')}
+export const DashboardFooterMetrics = () => (
+  <footer>
+    <span>
+      &gt;_ &nbsp;CLIENT_SIDE <em>/</em> <span>AES-256-GCM</span> <b />
     </span>
-    <span className="label-tag" style={{ color: 'var(--text-muted)' }}>
-      LATEST_ENTRY: {formatDateTime(latestCreatedAt)}
+    <span>
+      VAULT_01 <i />
     </span>
-  </div>
+  </footer>
 )

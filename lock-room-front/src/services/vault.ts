@@ -4,13 +4,18 @@ export type VaultListItem = {
   cuid: string
   encryptedHeader: string
   clientIv: string
+  clientHeaderIv?: string
   createdAt: string
 }
 
 export type VaultItem = VaultListItem & { encryptedBody: string }
 
-export type CreateVaultPayload = {
+export type VaultHeaderPayload = {
   encryptedHeader: string
+  clientHeaderIv: string
+}
+
+export type CreateVaultPayload = VaultHeaderPayload & {
   encryptedBody: string
   clientIv: string
 }
@@ -21,8 +26,20 @@ export const listVaultItems = (): Promise<VaultListItem[]> =>
 export const getVaultItem = (id: string): Promise<VaultItem> =>
   http.get(`vault/${id}`, protectedRouteOptions()).json<VaultItem>()
 
-export const createVaultItem = (payload: CreateVaultPayload): Promise<{ cuid: string }> =>
-  http.post('vault', { ...protectedRouteOptions(), json: payload }).json<{ cuid: string }>()
+export const createVaultItem = (
+  payload: CreateVaultPayload,
+): Promise<{ cuid: string }> =>
+  http
+    .post('vault', { ...protectedRouteOptions(), json: payload })
+    .json<{ cuid: string }>()
 
 export const deleteVaultItem = (id: string): Promise<void> =>
   http.delete(`vault/${id}`, protectedRouteOptions()).then(() => undefined)
+
+export const updateVaultHeader = (
+  id: string,
+  payload: VaultHeaderPayload,
+): Promise<void> =>
+  http
+    .patch(`vault/${id}/header`, { ...protectedRouteOptions(), json: payload })
+    .then(() => undefined)

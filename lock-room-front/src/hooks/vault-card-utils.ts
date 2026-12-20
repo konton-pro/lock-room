@@ -2,14 +2,24 @@ import { getVaultItem } from '@/services/vault'
 import { decryptVaultField } from '@/lib/crypto/vault-crypto'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 import type { VaultListItem } from '@/services/vault'
+import { parseHeader } from '@/lib/vault-header'
+import type { VaultHeader } from '@/lib/vault-header'
 
 export const DECRYPT_FAILED = '[DECRYPT_FAILED]' as const
 
-export const decryptVaultTitle = async (item: VaultListItem): Promise<string> => {
+export const decryptVaultTitle = async (
+  item: VaultListItem,
+): Promise<VaultHeader> => {
   const masterKey = vaultKeyStore.getKey()
-  if (!masterKey) return DECRYPT_FAILED
-  return decryptVaultField(item.encryptedHeader, item.clientIv, masterKey)
-    .catch(() => DECRYPT_FAILED)
+  const failed: VaultHeader = { title: DECRYPT_FAILED, icon: 'lock' }
+  if (!masterKey) return failed
+  return decryptVaultField(
+    item.encryptedHeader,
+    item.clientHeaderIv ?? item.clientIv,
+    masterKey,
+  )
+    .then((text) => parseHeader(text, !item.clientHeaderIv))
+    .catch(() => failed)
 }
 
 export const createVaultBodyQueryOptions = (item: VaultListItem) => ({
@@ -19,8 +29,11 @@ export const createVaultBodyQueryOptions = (item: VaultListItem) => ({
     if (!masterKey) return DECRYPT_FAILED
 
     const full = await getVaultItem(item.cuid)
-    return decryptVaultField(full.encryptedBody, full.clientIv, masterKey)
-      .catch(() => DECRYPT_FAILED)
+    return decryptVaultField(
+      full.encryptedBody,
+      full.clientIv,
+      masterKey,
+    ).catch(() => DECRYPT_FAILED)
   },
   staleTime: Infinity,
   retry: false,

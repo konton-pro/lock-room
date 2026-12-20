@@ -1,95 +1,205 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import {
+  ArrowDownWideNarrow,
+  LayoutGrid,
+  List,
+  LockKeyhole,
+  Plus,
+  Search,
+} from 'lucide-react'
 import { vaultQueries } from '@/queries/vault'
-import { DashboardSidebar } from './dashboard-sidebar'
+import { VaultArt } from '@/components/landing/vault-art'
+import { useDeleteVaultEntry } from '@/hooks/use-delete-vault-entry'
+import { animateLayers } from './vault-layers'
 import { DashboardTopBar } from './dashboard-topbar'
 import { DashboardVaultContent } from './dashboard-vault-content'
 import { DashboardFooterMetrics } from './dashboard-footer-metrics'
 import { NewEntryModal } from './new-entry-modal'
 import { DeleteVaultConfirmModal } from './delete-vault-confirm-modal'
-import { getLatestCreatedAt } from './dashboard-utils'
-import { useDeleteVaultEntry } from '@/hooks/use-delete-vault-entry'
+import { formatDate, getLatestCreatedAt } from './dashboard-utils'
+import '../landing/landing.css'
+import './dashboard.css'
 
 export const DashboardPage = () => {
-  const { data: items = [], isLoading } = useQuery(vaultQueries.list())
-  const [isNewEntryOpen, setIsNewEntryOpen] = useState(false)
-  const [selectedCardId, setSelectedCardId] = useState<string | null>(null)
+  const {
+    data: items = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery(vaultQueries.list())
+  const [creating, setCreating] = useState(false)
+  const [selectedCardId, setSelected] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [rows, setRows] = useState(false)
+  const [descending, setDescending] = useState(true)
+  const input = useRef<HTMLInputElement>(null)
+  const closeDetails = () => setSelected(null)
   const {
     pendingEntry,
     isDeleting,
-    error: deleteError,
+    error,
     requestDelete,
     cancelDelete,
     confirmDelete,
-  } = useDeleteVaultEntry({
-    selectedCardId,
-    onCloseSelectedCard: () => setSelectedCardId(null),
-  })
-
-  const latestCreatedAt = useMemo(() => getLatestCreatedAt(items), [items])
+  } = useDeleteVaultEntry({ selectedCardId, onCloseSelectedCard: closeDetails })
+  const modalOpen = !!(creating || selectedCardId || pendingEntry)
+  const latest = getLatestCreatedAt(items)
+  const order = descending ? 'Newest first' : 'Oldest first'
+  useEffect(() => {
+    const focusSearch = (event: KeyboardEvent) => {
+      if (
+        event.key === '/' &&
+        !modalOpen &&
+        document.activeElement !== input.current &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey
+      ) {
+        event.preventDefault()
+        input.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', focusSearch)
+    return () => document.removeEventListener('keydown', focusSearch)
+  }, [modalOpen])
 
   return (
-    <div className="flex" style={{ minHeight: '100vh' }}>
-      {isNewEntryOpen && <NewEntryModal onClose={() => setIsNewEntryOpen(false)} />}
-      {pendingEntry && (
-        <DeleteVaultConfirmModal
-          entry={pendingEntry}
-          isDeleting={isDeleting}
-          error={deleteError}
-          onCancel={cancelDelete}
-          onConfirm={confirmDelete}
-        />
-      )}
-      <DashboardSidebar />
-
-      <div className="flex flex-col flex-1" style={{ overflow: 'hidden' }}>
+    <div className="dashboard">
+      <div className="dash-width">
         <DashboardTopBar />
-
-        <div className="flex-1 p-4 md:p-8" style={{ overflowY: 'auto' }}>
-          <div className="flex items-start justify-between gap-4 mb-6 fade-in">
+        <main>
+          <section className="dashboard-hero">
             <div>
-              <h1
-                className="m-0 font-bold uppercase"
-                style={{
-                  fontFamily: 'var(--font-display)',
-                  fontSize: 'clamp(1.75rem, 6vw, 3.5rem)',
-                  color: 'var(--text-primary)',
-                  letterSpacing: '0.06em',
-                  lineHeight: 1,
-                }}
-              >
-                ACTIVE_VAULT
-              </h1>
-              <p className="label-tag m-0 mt-2" style={{ color: 'var(--text-secondary)' }}>
-                TOTAL_ENTRIES: {String(items.length).padStart(2, '0')}
-              </p>
+              <div className="tag">[ Vault_01 ]</div>
+              <h1>Your vault.</h1>
+              <div className="metrics">
+                <LockKeyhole />
+                <span>
+                  {isLoading
+                    ? 'Loading entries…'
+                    : isError
+                      ? 'Vault unavailable'
+                      : items.length +
+                        ' encrypted ' +
+                        (items.length === 1 ? 'entry' : 'entries')}
+                </span>
+                {latest && (
+                  <span className="last">Last added {formatDate(latest)}</span>
+                )}
+              </div>
+            </div>
+            <div className="visual">
+              <VaultArt
+                animate={animateLayers}
+                paused={modalOpen}
+                className="layer-scene"
+              />
+              <div className="corners" aria-hidden="true">
+                <b />
+                <b />
+                <b />
+                <b />
+              </div>
+            </div>
+          </section>
+          <section className="bar" aria-label="Vault tools">
+            <label className="vault-search">
+              <Search />
+              <input
+                ref={input}
+                type="search"
+                placeholder="Search entries"
+                aria-label="Search entries"
+                autoComplete="off"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              <kbd>/</kbd>
+            </label>
+            <button
+              className="sort-order"
+              aria-label={order}
+              title={order}
+              onClick={() => setDescending(!descending)}
+            >
+              <ArrowDownWideNarrow
+                style={{ transform: descending ? undefined : 'scaleY(-1)' }}
+              />
+              <span>{order}</span>
+            </button>
+            <div className="switch">
+              {[false, true].map((list) => {
+                const name = list ? 'List view' : 'Grid view'
+                return (
+                  <button
+                    key={name}
+                    aria-label={name}
+                    title={name}
+                    aria-pressed={rows === list}
+                    onClick={() => setRows(list)}
+                  >
+                    {list ? <List /> : <LayoutGrid />}
+                  </button>
+                )
+              })}
             </div>
             <button
-              type="button"
-              className="btn-primary text-xs"
-              style={{ flexShrink: 0 }}
-              onClick={() => setIsNewEntryOpen(true)}
+              className="primary add-entry"
+              onClick={() => setCreating(true)}
             >
-              [ NEW_ENTRY ]
+              <Plus />
+              New entry
             </button>
-          </div>
-
-          <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '0 0 2rem' }} />
-
-          <DashboardVaultContent
-            items={items}
-            isLoading={isLoading}
-            selectedCardId={selectedCardId}
-            onOpenCard={setSelectedCardId}
-            onCloseCard={() => setSelectedCardId(null)}
-            onRequestDelete={requestDelete}
-            deletingId={isDeleting ? pendingEntry?.id ?? null : null}
+          </section>
+          {isError ? (
+            <div className="empty">
+              <h2>Couldn’t load entries.</h2>
+              <button className="ghost" onClick={() => void refetch()}>
+                Retry
+              </button>
+            </div>
+          ) : (
+            <DashboardVaultContent
+              items={items}
+              isLoading={isLoading}
+              query={query}
+              rows={rows}
+              descending={descending}
+              onReset={() => {
+                if (items.length) {
+                  setQuery('')
+                  input.current?.focus()
+                } else setCreating(true)
+              }}
+              selectedCardId={selectedCardId}
+              onOpenCard={setSelected}
+              onCloseCard={closeDetails}
+              onRequestDelete={requestDelete}
+              deletingId={isDeleting ? (pendingEntry?.id ?? null) : null}
+            />
+          )}
+        </main>
+        <DashboardFooterMetrics />
+        {creating && (
+          <NewEntryModal
+            onClose={() => setCreating(false)}
+            onCreated={() => {
+              setQuery('')
+              setDescending(true)
+              setCreating(false)
+            }}
           />
-
-          <hr style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '2rem 0 1rem' }} />
-
-          <DashboardFooterMetrics totalItems={items.length} latestCreatedAt={latestCreatedAt} />
-        </div>
+        )}
+        {pendingEntry && (
+          <DeleteVaultConfirmModal
+            entry={pendingEntry}
+            isDeleting={isDeleting}
+            error={error}
+            onCancel={cancelDelete}
+            onConfirm={confirmDelete}
+          />
+        )}
       </div>
     </div>
   )
