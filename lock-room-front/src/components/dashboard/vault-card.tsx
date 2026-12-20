@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ArrowUpRight, Check, Copy, Eye, EyeOff, Trash2 } from 'lucide-react'
 import { useVaultCard } from '@/hooks/use-vault-card'
 import type { DeleteVaultEntryRequest } from '@/hooks/use-delete-vault-entry'
@@ -5,6 +6,7 @@ import type { VaultListItem } from '@/services/vault'
 import type { VaultHeader } from '@/lib/vault-header'
 import { formatDate, formatId } from './dashboard-utils'
 import { EntryIcon } from './entry-icon'
+import { EditEntryModal } from './edit-entry-modal'
 import { VaultDetailModal } from './vault-detail-modal'
 
 type Props = {
@@ -37,6 +39,7 @@ export function VaultCard({
     toggleReveal,
     copy,
   } = useVaultCard(item, header?.title)
+  const [editing, setEditing] = useState(false)
   const formattedId = formatId(item.cuid)
   const requestDelete = () =>
     onRequestDelete({ id: item.cuid, formattedId, title })
@@ -132,11 +135,20 @@ export function VaultCard({
           copying={copying}
           onCopy={copy}
           onRequestDelete={requestDelete}
+          onEdit={header ? () => setEditing(true) : undefined}
           isDeleting={isDeleting}
           onClose={() => {
             if (revealed) toggleReveal()
             onCloseDetails()
           }}
+        />
+      )}
+      {isSelected && editing && header && (
+        <EditEntryModal
+          item={item}
+          header={header}
+          formattedId={formattedId}
+          onClose={() => setEditing(false)}
         />
       )}
     </>

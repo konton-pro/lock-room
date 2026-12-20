@@ -23,6 +23,7 @@ type VaultDetailModalProps = {
   copying?: boolean
   onCopy: () => Promise<void>
   onRequestDelete: () => void
+  onEdit?: () => void
   isDeleting: boolean
 }
 
@@ -86,6 +87,7 @@ export function VaultDetailModal({
   copying,
   onCopy,
   onRequestDelete,
+  onEdit,
   isDeleting,
 }: VaultDetailModalProps) {
   const [editing, setEditing] = useState(false)
@@ -134,6 +136,16 @@ export function VaultDetailModal({
           >
             <Trash2 />
           </button>
+          {onEdit && title && (
+            <button
+              className="ghost"
+              title="Edit entry"
+              aria-label="Edit entry"
+              onClick={onEdit}
+            >
+              <Pencil />
+            </button>
+          )}
           <button className="ghost" onClick={onToggleReveal}>
             {revealed ? <EyeOff /> : <Eye />}
             {revealed ? 'Hide' : 'Reveal'}

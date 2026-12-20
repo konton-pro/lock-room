@@ -20,6 +20,8 @@ export type CreateVaultPayload = VaultHeaderPayload & {
   clientIv: string
 }
 
+export type UpdateVaultPayload = CreateVaultPayload
+
 export const listVaultItems = (): Promise<VaultListItem[]> =>
   http.get('vault', protectedRouteOptions()).json<VaultListItem[]>()
 
@@ -32,6 +34,14 @@ export const createVaultItem = (
   http
     .post('vault', { ...protectedRouteOptions(), json: payload })
     .json<{ cuid: string }>()
+
+export const updateVaultItem = (
+  id: string,
+  payload: UpdateVaultPayload,
+): Promise<void> =>
+  http
+    .patch(`vault/${id}`, { ...protectedRouteOptions(), json: payload })
+    .then(() => undefined)
 
 export const deleteVaultItem = (id: string): Promise<void> =>
   http.delete(`vault/${id}`, protectedRouteOptions()).then(() => undefined)
