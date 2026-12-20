@@ -29,7 +29,7 @@ export const useDeleteVaultEntry = ({
       await queryClient.invalidateQueries({ queryKey: ['vault', 'list'] })
       queryClient.removeQueries({ queryKey: ['vault', 'detail', deletedId], exact: true })
       queryClient.removeQueries({ queryKey: ['vault', 'body', deletedId], exact: true })
-      queryClient.removeQueries({ queryKey: ['vault', 'title', deletedId], exact: true })
+      queryClient.removeQueries({ queryKey: ['vault', 'title', deletedId] })
 
       if (selectedCardId === deletedId) {
         onCloseSelectedCard()

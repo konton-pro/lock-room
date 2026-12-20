@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import type { VaultListItem } from '@/services/vault'
 import {
   createVaultBodyQueryOptions,
-  decryptVaultTitle,
   isDecryptFailure,
   DECRYPT_FAILED,
 } from './vault-card-utils'
@@ -22,7 +22,10 @@ export const resolveVaultBodyForCopy = async ({
   bodyQueryOptions: ReturnType<typeof createVaultBodyQueryOptions>
 }) => body ?? queryClient.fetchQuery(bodyQueryOptions)
 
-export const useVaultCard = (item: VaultListItem) => {
+export const useVaultCard = (
+  item: VaultListItem,
+  title: string | null = null,
+) => {
   const queryClient = useQueryClient()
   const [copied, setCopied] = useState(false)
   const [copying, setCopying] = useState(false)
@@ -31,14 +34,11 @@ export const useVaultCard = (item: VaultListItem) => {
 
   const bodyQueryOptions = createVaultBodyQueryOptions(item)
 
-  const { data: title = null } = useQuery({
-    queryKey: ['vault', 'title', item.cuid],
-    queryFn: () => decryptVaultTitle(item),
-    retry: false,
-    staleTime: Infinity,
-  })
-
-  const { data: body = null, isFetching: loadingBody } = useQuery({
+  const {
+    data: body = null,
+    isFetching: loadingBody,
+    isError,
+  } = useQuery({
     ...bodyQueryOptions,
     enabled: revealed,
     retry: false,
@@ -67,7 +67,7 @@ export const useVaultCard = (item: VaultListItem) => {
   }
 
   const copy = async () => {
-    if (copying || !navigator.clipboard?.writeText) return
+    if (copying || typeof navigator.clipboard === 'undefined') return
 
     setCopying(true)
 
@@ -97,7 +97,7 @@ export const useVaultCard = (item: VaultListItem) => {
     copied,
     loadingBody,
     isTitleDecryptFailed: isDecryptFailure(title),
-    isBodyDecryptFailed: isDecryptFailure(body),
+    isBodyDecryptFailed: isError || isDecryptFailure(body),
     toggleReveal,
     copy,
   }

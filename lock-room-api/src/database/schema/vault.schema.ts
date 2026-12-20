@@ -31,6 +31,7 @@ export const vault = pgTable(
     encryptedHeader: bytea("encrypted_header").notNull(),
     encryptedBody: bytea("encrypted_body").notNull(),
     clientIv: bytea("client_iv").notNull(),
+    clientHeaderIv: bytea("client_header_iv"),
     serverHeaderIv: bytea("server_header_iv").notNull(),
     serverHeaderTag: bytea("server_header_tag").notNull(),
     serverBodyIv: bytea("server_body_iv").notNull(),

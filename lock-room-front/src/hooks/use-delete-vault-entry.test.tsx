@@ -90,7 +90,6 @@ describe('useDeleteVaultEntry', () => {
     })
     expect(removeQueriesSpy).toHaveBeenCalledWith({
       queryKey: ['vault', 'title', 'vault-entry-1234'],
-      exact: true,
     })
     expect(onCloseSelectedCard).toHaveBeenCalledTimes(1)
     expect(result.current.error).toBeNull()

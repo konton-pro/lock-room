@@ -1,4 +1,41 @@
 const security = [{ cookieAuth: [] }];
+const clientHeaderIv = {
+  type: "string" as const,
+  description:
+    "Fresh 12-byte header IV (base64). Legacy entries use clientIv when absent.",
+};
+
+export const updateVaultHeaderDocs = {
+  detail: {
+    tags: ["Vault"],
+    summary: "Replace encrypted title and icon without accessing the body",
+    security,
+    requestBody: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: {
+            type: "object" as const,
+            required: ["encryptedHeader", "clientHeaderIv"],
+            properties: {
+              encryptedHeader: {
+                type: "string" as const,
+                description: "Client-encrypted header (base64)",
+              },
+              clientHeaderIv,
+            },
+          },
+        },
+      },
+    },
+    responses: {
+      204: { description: "Header replaced" },
+      401: { description: "Missing or invalid session" },
+      404: { description: "Item not found" },
+      422: { description: "Validation error" },
+    },
+  },
+};
 
 export const storeVaultDocs = {
   detail: {
@@ -15,6 +52,7 @@ export const storeVaultDocs = {
             type: "object" as const,
             required: ["encryptedHeader", "encryptedBody", "clientIv"],
             properties: {
+              clientHeaderIv,
               encryptedHeader: {
                 type: "string" as const,
                 description: "Client-side encrypted header (base64)",
@@ -76,6 +114,7 @@ export const retrieveVaultDocs = {
               type: "object" as const,
               properties: {
                 cuid: { type: "string" as const },
+                clientHeaderIv,
                 encryptedHeader: {
                   type: "string" as const,
                   description: "Client-side encrypted header (base64)",
@@ -126,6 +165,7 @@ export const listVaultDocs = {
                 type: "object" as const,
                 properties: {
                   cuid: { type: "string" as const },
+                  clientHeaderIv,
                   encryptedHeader: {
                     type: "string" as const,
                     description: "Client-side encrypted header (base64)",

@@ -7,25 +7,35 @@ import { authMutations } from '@/queries/auth'
 import { generateRandomKey, deriveKeyFromPassword } from '@/lib/crypto/keys'
 import { encrypt } from '@/lib/crypto/cipher'
 import { toBase64 } from '@/lib/crypto/encoding'
-import { generateRecoveryKey, hashRecoveryKey, encryptMasterKeyWithRecoveryKey } from '@/lib/crypto/recovery-crypto'
+import {
+  generateRecoveryKey,
+  hashRecoveryKey,
+  encryptMasterKeyWithRecoveryKey,
+} from '@/lib/crypto/recovery-crypto'
 
-export const registerSchema = z.object({
-  name: z.string().min(1, 'NAME_REQUIRED'),
-  email: z.string().email('INVALID_EMAIL_FORMAT'),
-  password: z.string().min(8, 'MIN_8_CHARS_REQUIRED'),
-  confirmPassword: z.string(),
-}).superRefine((data, ctx) => {
-  if (data.password !== data.confirmPassword) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'PASSWORDS_DO_NOT_MATCH', path: ['confirmPassword'] })
-  }
-})
+export const registerSchema = z
+  .object({
+    name: z.string().min(1, 'NAME_REQUIRED'),
+    email: z.string().email('INVALID_EMAIL_FORMAT'),
+    password: z.string().min(8, 'MIN_8_CHARS_REQUIRED'),
+    confirmPassword: z.string(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.password !== data.confirmPassword) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'PASSWORDS_DO_NOT_MATCH',
+        path: ['confirmPassword'],
+      })
+    }
+  })
 
 const buildRegistrationPayload = async (password: string) => {
   const masterKey = generateRandomKey()
   const saltBytes = crypto.getRandomValues(new Uint8Array(16))
-  const wrapKey = await deriveKeyFromPassword(password, saltBytes.buffer as ArrayBuffer)
+  const wrapKey = await deriveKeyFromPassword(password, saltBytes.buffer)
   const { encrypted, iv, tag } = await encrypt(
-    new TextEncoder().encode(masterKey).buffer as ArrayBuffer,
+    new TextEncoder().encode(masterKey).buffer,
     wrapKey,
   )
 
@@ -41,7 +51,7 @@ const buildRegistrationPayload = async (password: string) => {
       encryptedMasterKey: encrypted,
       masterKeyIv: iv,
       masterKeyTag: tag,
-      masterKeySalt: toBase64(saltBytes.buffer as ArrayBuffer),
+      masterKeySalt: toBase64(saltBytes.buffer),
     },
     recoveryPayload: {
       recoveryEncryptedPayload: recoveryPayload.encrypted,
@@ -53,29 +63,42 @@ const buildRegistrationPayload = async (password: string) => {
 }
 
 export const useRegisterForm = () => {
-  const [showPassword, setShowPassword] = useState(false)
+  const [isError, setError] = useState(false)
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null)
   const navigate = useNavigate()
 
-  const { mutateAsync, isError, reset: resetMutation } = useMutation(authMutations.register())
+  const { mutateAsync, reset } = useMutation(authMutations.register())
+  const resetMutation = () => {
+    reset()
+    setError(false)
+  }
 
   const form = useForm({
     validators: { onSubmit: registerSchema },
     defaultValues: { name: '', email: '', password: '', confirmPassword: '' },
     onSubmit: async ({ value }) => {
-      const { recoveryKey: key, masterKeyPayload, recoveryPayload } = await buildRegistrationPayload(value.password)
-      await mutateAsync({
-        name: value.name,
-        email: value.email.toLowerCase(),
-        password: value.password,
-        ...masterKeyPayload,
-        ...recoveryPayload,
-      })
-      setRecoveryKey(key)
+      setError(false)
+      try {
+        const {
+          recoveryKey: key,
+          masterKeyPayload,
+          recoveryPayload,
+        } = await buildRegistrationPayload(value.password)
+        await mutateAsync({
+          name: value.name,
+          email: value.email.toLowerCase(),
+          password: value.password,
+          ...masterKeyPayload,
+          ...recoveryPayload,
+        })
+        setRecoveryKey(key)
+      } catch {
+        setError(true)
+      }
     },
   })
 
   const onRecoveryAcknowledged = () => navigate({ to: '/login' })
 
-  return { form, showPassword, setShowPassword, isError, resetMutation, recoveryKey, onRecoveryAcknowledged }
+  return { form, isError, resetMutation, recoveryKey, onRecoveryAcknowledged }
 }

@@ -14,7 +14,7 @@ export const useHoverScramble = (text: string, options?: { duration?: number }) 
   const isAnimating = useRef(false)
 
   const start = useCallback(() => {
-    if (isAnimating.current) return
+    if (isAnimating.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     isAnimating.current = true
     startRef.current = null

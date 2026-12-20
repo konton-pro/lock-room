@@ -13,6 +13,7 @@ export type StoreVaultInput = {
   encryptedHeader: string;
   encryptedBody: string;
   clientIv: string;
+  clientHeaderIv?: string;
 };
 
 export type CreateVaultData = {
@@ -20,6 +21,7 @@ export type CreateVaultData = {
   encryptedHeader: Buffer;
   encryptedBody: Buffer;
   clientIv: Buffer;
+  clientHeaderIv?: Buffer;
   serverHeaderIv: Buffer;
   serverHeaderTag: Buffer;
   serverBodyIv: Buffer;

@@ -4,17 +4,27 @@ import { FeaturesSection } from '@/components/landing/features-section'
 import { ArchitectureSection } from '@/components/landing/architecture-section'
 import { SecuritySection } from '@/components/landing/security-section'
 import { CtaSection } from '@/components/landing/cta-section'
+import { SiteHeader } from '@/components/landing/site-header'
+import { SiteFooter } from '@/components/landing/site-footer'
+import landingCss from '@/components/landing/landing.css?url'
 
-export const Route = createFileRoute('/')({ component: LandingPage })
+export const Route = createFileRoute('/')({
+  component: LandingPage,
+  head: () => ({ links: [{ rel: 'stylesheet', href: landingCss }] }),
+})
 
 function LandingPage() {
   return (
-    <main style={{ position: 'relative', zIndex: 1 }}>
-      <HeroSection />
-      <FeaturesSection />
-      <ArchitectureSection />
-      <SecuritySection />
-      <CtaSection />
-    </main>
+    <div className="landing relative z-1" id="top">
+      <SiteHeader />
+      <main>
+        <HeroSection />
+        <FeaturesSection />
+        <ArchitectureSection />
+        <SecuritySection />
+        <CtaSection />
+      </main>
+      <SiteFooter />
+    </div>
   )
 }

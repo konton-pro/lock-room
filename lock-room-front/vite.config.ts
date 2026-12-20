@@ -11,13 +11,15 @@ const config = defineConfig({
   resolve: {
     dedupe: ['react', 'react-dom'],
   },
-  plugins: [
-    devtools(),
-    tsconfigPaths({ projects: ['./tsconfig.json'] }),
-    tailwindcss(),
-    tanstackStart(),
-    viteReact(),
-  ],
+  plugins: process.env.VITEST
+    ? [tsconfigPaths({ projects: ['./tsconfig.json'] }), viteReact()]
+    : [
+        devtools(),
+        tsconfigPaths({ projects: ['./tsconfig.json'] }),
+        tailwindcss(),
+        tanstackStart(),
+        viteReact(),
+      ],
 })
 
 export default config

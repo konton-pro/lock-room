@@ -16,7 +16,10 @@ const loginSchema = z.object({
   password: z.string().min(8, 'MIN_8_CHARS_REQUIRED'),
 })
 
-const decryptMasterKey = async (data: LoginResponse, password: string): Promise<string> => {
+const decryptMasterKey = async (
+  data: LoginResponse,
+  password: string,
+): Promise<string> => {
   const saltBytes = fromBase64(data.masterKeySalt)
   const wrapKey = await deriveKeyFromPassword(password, saltBytes)
   const masterKeyBytes = await decrypt(
@@ -29,25 +32,34 @@ const decryptMasterKey = async (data: LoginResponse, password: string): Promise<
 }
 
 export const useLoginForm = () => {
-  const [showPassword, setShowPassword] = useState(false)
+  const [isError, setError] = useState(false)
   const navigate = useNavigate()
 
-  const { mutateAsync, isError, reset: resetMutation } = useMutation(authMutations.login())
+  const { mutateAsync, reset } = useMutation(authMutations.login())
+  const resetMutation = () => {
+    reset()
+    setError(false)
+  }
 
   const form = useForm({
     validators: { onSubmit: loginSchema },
     defaultValues: { email: '', password: '' },
     onSubmit: async ({ value }) => {
-      const data = await mutateAsync({
-        email: value.email.toLowerCase(),
-        password: value.password,
-      })
-      authStore.setName(data.name)
-      const masterKey = await decryptMasterKey(data, value.password)
-      vaultKeyStore.setKey(masterKey)
-      navigate({ to: '/dashboard' })
+      setError(false)
+      try {
+        const data = await mutateAsync({
+          email: value.email.toLowerCase(),
+          password: value.password,
+        })
+        const masterKey = await decryptMasterKey(data, value.password)
+        authStore.setName(data.name)
+        vaultKeyStore.setKey(masterKey)
+        navigate({ to: '/dashboard' })
+      } catch {
+        setError(true)
+      }
     },
   })
 
-  return { form, showPassword, setShowPassword, isError, resetMutation }
+  return { form, isError, resetMutation }
 }

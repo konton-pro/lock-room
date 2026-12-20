@@ -1,17 +1,18 @@
 import type { VaultListItem } from '@/services/vault'
 
-export const formatDateTime = (isoDate: string | null): string => {
-  if (!isoDate) return 'N/A'
-  const date = new Date(isoDate)
-  if (Number.isNaN(date.getTime())) return 'N/A'
-  return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+const dateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' })
+export function formatDate(iso: string) {
+  return Number.isFinite(Date.parse(iso))
+    ? dateFormatter.format(new Date(iso))
+    : 'N/A'
 }
-
-export const getLatestCreatedAt = (items: VaultListItem[]): string | null => {
-  if (items.length === 0) return null
-
-  return items.reduce<string | null>((latest, item) => {
-    if (!latest) return item.createdAt
-    return new Date(item.createdAt).getTime() > new Date(latest).getTime() ? item.createdAt : latest
-  }, null)
+export function getLatestCreatedAt(items: VaultListItem[]) {
+  return items.reduce<string | null>(
+    (latest, item) =>
+      !latest || Date.parse(item.createdAt) > Date.parse(latest)
+        ? item.createdAt
+        : latest,
+    null,
+  )
 }
+export const formatId = (cuid: string) => 'VT-' + cuid.slice(-4).toUpperCase()

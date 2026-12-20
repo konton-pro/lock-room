@@ -1,14 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { RegisterForm } from '@/components/register/register-form'
+import { authHead } from '@/components/auth/auth-layout'
 
 export const Route = createFileRoute('/register')({
-  component: RegisterPage,
+  component: RegisterForm,
+  head: authHead,
 })
-
-function RegisterPage() {
-  return (
-    <main style={{ position: 'relative', zIndex: 1 }}>
-      <RegisterForm />
-    </main>
-  )
-}

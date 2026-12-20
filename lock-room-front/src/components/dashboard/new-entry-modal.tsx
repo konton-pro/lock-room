@@ -1,215 +1,74 @@
 import { useState } from 'react'
-import { X } from 'lucide-react'
-import { ScrambleText } from '@/components/ui/scramble-text'
+import { Plus } from 'lucide-react'
 import { useNewEntry } from '@/hooks/use-new-entry'
+import type { VaultIcon } from '@/lib/vault-header'
+import { IconPicker } from './entry-icon'
+import { VaultDialog } from './vault-dialog'
 
-const TerminalField = ({
-  label,
-  value,
-  onChange,
-  placeholder,
-  multiline,
-  error,
+export function NewEntryModal({
+  onClose,
+  onCreated,
 }: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  placeholder: string
-  multiline?: boolean
-  error?: string
-}) => (
-  <div className="flex flex-col gap-2">
-    <div
-      className="relative"
-      style={{
-        border: `1px solid ${error ? '#ef4444' : 'var(--border-strong)'}`,
-        background: 'var(--surface)',
-        transition: 'border-color 200ms ease',
-      }}
-    >
-      <span
-        className="absolute top-0 left-4 label-tag px-1"
-        style={{
-          transform: 'translateY(-50%)',
-          background: 'var(--bg)',
-          color: error ? '#ef4444' : 'var(--text-muted)',
-          fontSize: '0.6rem',
-          letterSpacing: '0.18em',
-        }}
-      >
-        {label}
-      </span>
-      <div className="flex items-start gap-2 px-4 py-4">
-        <span
-          className="flex-shrink-0 text-sm"
-          style={{
-            color: 'var(--text-muted)',
-            fontFamily: 'var(--font-mono)',
-            paddingTop: multiline ? '1px' : undefined,
-          }}
-        >
-          {'>'}
-        </span>
-        {multiline ? (
-          <textarea
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder={placeholder}
-            rows={4}
-            className="flex-1 bg-transparent outline-none text-sm tracking-widest resize-none"
-            style={{ fontFamily: 'var(--font-mono)', color: '#4ade80', border: 'none', caretColor: '#4ade80' }}
-          />
-        ) : (
-          <input
-            type="text"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder={placeholder}
-            className="flex-1 bg-transparent outline-none text-sm tracking-widest"
-            style={{ fontFamily: 'var(--font-mono)', color: '#4ade80', border: 'none', caretColor: '#4ade80' }}
-          />
-        )}
-      </div>
-    </div>
-    {error && (
-      <p className="label-tag m-0 px-1" style={{ color: '#ef4444' }}>
-        [ERROR] {error}
-      </p>
-    )}
-  </div>
-)
-
-export const NewEntryModal = ({ onClose }: { onClose: () => void }) => {
-  const [header, setHeader] = useState('')
+  onClose: () => void
+  onCreated: () => void
+}) {
+  const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const { submit, isPending, error, setError } = useNewEntry(onClose)
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const errors: Record<string, string> = {}
-    if (!header.trim()) errors.header = 'REQUIRED'
-    if (!body.trim()) errors.body = 'REQUIRED'
-    if (Object.keys(errors).length) {
-      setFieldErrors(errors)
-      return
-    }
-    setFieldErrors({})
-    try {
-      await submit(header.trim(), body.trim())
-    } catch {
-      setError('ENCRYPTION_FAILED')
-    }
-  }
-
+  const [icon, setIcon] = useState<VaultIcon>('auto')
+  const { submit, isPending, isError } = useNewEntry(onCreated)
   return (
-    <div
-      className="fixed inset-0 flex items-center justify-center"
-      style={{ zIndex: 50, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(4px)' }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
+    <VaultDialog
+      title="New entry."
+      tag="Vault_01"
+      busy={isPending}
+      onClose={onClose}
     >
-      <div
-        className="flex flex-col w-full max-w-xl fade-up"
-        style={{
-          border: '1px solid var(--border-strong)',
-          background: 'var(--bg)',
-          maxHeight: '90vh',
-          overflowY: 'auto',
+      <form
+        autoComplete="off"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (!isPending && title.trim() && body.trim())
+            void submit({ title: title.trim(), body, icon })
         }}
       >
-        <div
-          className="flex items-center justify-between flex-shrink-0"
-          style={{ padding: '1rem 1.5rem', borderBottom: '1px solid var(--border)' }}
-        >
-          <div>
-            <p className="label-tag m-0" style={{ color: 'var(--text-muted)', fontSize: '0.6rem' }}>
-              VAULT_01 / NEW_ENTRY
-            </p>
-            <h2
-              className="m-0 font-bold uppercase"
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: '1.5rem',
-                color: 'var(--text-primary)',
-                letterSpacing: '0.08em',
-                lineHeight: 1,
-              }}
-            >
-              STORE_ENTRY
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="transition-colors"
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: '4px' }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
-          >
-            <X size={16} strokeWidth={1.5} />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5" style={{ padding: '1.5rem' }}>
-          <TerminalField
-            label="ENTRY_TITLE"
-            value={header}
-            onChange={(v) => {
-              setHeader(v)
-              setFieldErrors((prev) => ({ ...prev, header: '' }))
-            }}
-            placeholder="label your entry"
-            error={fieldErrors.header}
-          />
-
-          <TerminalField
-            label="ENTRY_BODY"
-            value={body}
-            onChange={(v) => {
-              setBody(v)
-              setFieldErrors((prev) => ({ ...prev, body: '' }))
-            }}
-            placeholder="secret content"
-            multiline
-            error={fieldErrors.body}
-          />
-
-          {error && (
-            <p className="label-tag m-0" style={{ color: '#ef4444', letterSpacing: '0.14em' }}>
-              [ERROR] {error}
-            </p>
-          )}
-
-          <div className="flex items-center gap-3">
+        <fieldset disabled={isPending}>
+          <label>
+            Entry title
+            <input
+              value={title}
+              autoFocus
+              onChange={(event) => setTitle(event.target.value)}
+              required
+              placeholder="Label your entry"
+            />
+          </label>
+          <IconPicker title={title} icon={icon} onChange={setIcon} />
+          <label>
+            Content
+            <textarea
+              rows={4}
+              spellCheck={false}
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+              required
+              placeholder="Secret content"
+            />
+          </label>
+          {isError && <p role="alert">Couldn’t save this entry. Try again.</p>}
+          <div className="bottom">
+            <button type="button" className="ghost" onClick={onClose}>
+              Cancel
+            </button>
             <button
               type="submit"
-              disabled={isPending}
-              className="btn-primary text-xs flex-1 justify-center"
-              style={{ opacity: isPending ? 0.5 : 1, cursor: isPending ? 'not-allowed' : 'pointer' }}
+              disabled={!title.trim() || !body.trim()}
+              className="primary"
             >
-              {isPending ? (
-                <>
-                  {'[ '}
-                  <span className="cursor-blink" style={{ background: 'currentColor' }} />
-                  {' ENCRYPTING ]'}
-                </>
-              ) : (
-                <>[ <ScrambleText>STORE_ENTRY</ScrambleText> ]</>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-ghost text-xs"
-              style={{ flexShrink: 0 }}
-            >
-              [ CANCEL ]
+              {isPending ? 'Saving…' : 'Add entry'} <Plus />
             </button>
           </div>
-        </form>
-      </div>
-    </div>
+        </fieldset>
+      </form>
+    </VaultDialog>
   )
 }
