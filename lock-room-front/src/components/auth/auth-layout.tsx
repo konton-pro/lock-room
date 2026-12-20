@@ -40,8 +40,7 @@ const screens = {
   generator: {
     label: 'Tools',
     title: 'Password generator.',
-    intro:
-      'Create a strong password in your browser. Nothing is sent or stored.',
+    intro: 'Generated in your browser. Only your settings are saved.',
     status: 'GENERATOR',
     shape: 'key',
     caption: 'Your keys.',
@@ -71,6 +70,7 @@ export function AuthLayout({
   const recovering = screen === 'verify' || screen === 'reset'
   return (
     <div
+      data-screen={screen}
       className={`landing auth-page relative z-1 ${screen === 'register' ? 'register' : ''}`}
     >
       <header className="site-header site-width flex items-center justify-between">

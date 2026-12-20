@@ -19,22 +19,32 @@ export function usePasswordGenerator() {
   )
   // Empty until mounted: random output must never be rendered on the server.
   const [password, setPassword] = useState('')
-  const [copied, setCopied] = useState(false)
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>(
+    'idle',
+  )
+  const copyAttempt = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const resetCopy = useCallback(() => {
+    copyAttempt.current++
+    if (timer.current) clearTimeout(timer.current)
+    setCopyState('idle')
+  }, [])
 
   useEffect(() => {
     const saved = loadPasswordOptions()
     setOptions(saved)
     setPassword(generatePassword(saved))
     return () => {
+      copyAttempt.current++
       if (timer.current) clearTimeout(timer.current)
     }
   }, [])
 
   const regenerate = useCallback(() => {
     setPassword(generatePassword(options))
-    setCopied(false)
-  }, [options])
+    resetCopy()
+  }, [options, resetCopy])
 
   const update = useCallback(
     (next: Partial<PasswordOptions>) => {
@@ -42,22 +52,25 @@ export function usePasswordGenerator() {
       if (!TYPES.some((type) => merged[type])) return
       setOptions(merged)
       setPassword(generatePassword(merged))
-      setCopied(false)
+      resetCopy()
       savePasswordOptions(merged)
     },
-    [options],
+    [options, resetCopy],
   )
 
   const copy = useCallback(async () => {
-    if (!password || typeof navigator.clipboard === 'undefined') return
+    if (!password) return
+    const attempt = ++copyAttempt.current
+    if (timer.current) clearTimeout(timer.current)
     try {
       await navigator.clipboard.writeText(password)
     } catch {
+      if (attempt === copyAttempt.current) setCopyState('failed')
       return
     }
-    setCopied(true)
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS)
+    if (attempt !== copyAttempt.current) return
+    setCopyState('copied')
+    timer.current = setTimeout(() => setCopyState('idle'), COPIED_FEEDBACK_MS)
   }, [password])
 
   return {
@@ -65,7 +78,8 @@ export function usePasswordGenerator() {
     password,
     ready: password !== '',
     strength: estimateStrength(options),
-    copied,
+    copied: copyState === 'copied',
+    copyFailed: copyState === 'failed',
     update,
     regenerate,
     copy,

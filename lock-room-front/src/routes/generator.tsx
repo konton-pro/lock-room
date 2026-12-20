@@ -13,7 +13,7 @@ export const Route = createFileRoute('/generator')({
       {
         name: 'description',
         content:
-          'Generate strong random passwords in your browser. Nothing is sent or stored.',
+          'Generate strong random passwords in your browser. Only your settings are saved.',
       },
     ],
     links: [landingCss, authCss, generatorCss].map((href) => ({
@@ -26,7 +26,7 @@ export const Route = createFileRoute('/generator')({
 function GeneratorPage() {
   return (
     <AuthLayout screen="generator">
-      <GeneratorPanel />
+      <GeneratorPanel standalone />
     </AuthLayout>
   )
 }
