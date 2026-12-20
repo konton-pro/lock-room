@@ -158,6 +158,8 @@ New clients encrypt the UTF-8 JSON object `{"v":1,"title":"Example","icon":"auto
 
 `PATCH /vault/:id/header` accepts `encryptedHeader` and a fresh `clientHeaderIv`. The server applies its own encryption layer and updates the authenticated owner's header only. A successful update returns 204. Missing and non-owned items both return 404. The body and its IV are unchanged.
 
+`PATCH /vault/:id` replaces header and body in one atomic call. It requires `encryptedHeader`, `clientHeaderIv`, `encryptedBody` and `clientIv`, and the two IVs must differ. The client generates fresh IVs on every edit; an IV is never reused with the same key. Sending both fields also upgrades legacy entries, whose header used to share `clientIv` with the body, to an independent header IV. The server applies its own layer to both and updates the authenticated owner's item only. A successful update returns 204. Missing and non-owned items both return 404.
+
 ## Responsibility summary
 
 | Responsible | Action |

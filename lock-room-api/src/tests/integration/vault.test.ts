@@ -81,6 +81,90 @@ describe("PATCH /vault/:id/header", () => {
   });
 });
 
+describe("PATCH /vault/:id", () => {
+  dbTransaction();
+
+  const replacement = () => ({
+    encryptedHeader: vaultPayload().encryptedHeader,
+    clientHeaderIv: Buffer.alloc(12, 2).toString("base64"),
+    encryptedBody: vaultPayload().encryptedBody,
+    clientIv: Buffer.alloc(12, 3).toString("base64"),
+  });
+
+  it("substitui cabeçalho e conteúdo de um item antigo", async () => {
+    const [user] = await new UserFactory().create();
+    const sessionCookie = await authHelper.getSessionCookie(user!);
+    const { cuid } = await (
+      await post("/vault", sessionCookie, vaultPayload())
+    ).json();
+    const body = replacement();
+    const res = await makeRequest("PATCH", `/vault/${cuid}`, {
+      sessionCookie,
+      body,
+    });
+    expect(res.status).toBe(204);
+    const detail = await (await get(`/vault/${cuid}`, sessionCookie)).json();
+    expect(detail).toMatchObject(body);
+    const items = await (await get("/vault", sessionCookie)).json();
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      encryptedHeader: body.encryptedHeader,
+      clientHeaderIv: body.clientHeaderIv,
+      clientIv: body.clientIv,
+    });
+  });
+
+  it("exige sessão e não altera itens de outro usuário", async () => {
+    const [owner, other] = await new UserFactory().setCount(2).create();
+    const sessionCookie = await authHelper.getSessionCookie(owner!);
+    const otherCookie = await authHelper.getSessionCookie(other!);
+    const original = { ...vaultPayload(), ...replacement() };
+    const { cuid } = await (
+      await post("/vault", sessionCookie, original)
+    ).json();
+    const path = `/vault/${cuid}`;
+    const body = replacement();
+    expect((await makeRequest("PATCH", path, { body })).status).toBe(401);
+    expect(
+      (await makeRequest("PATCH", path, { sessionCookie: otherCookie, body }))
+        .status,
+    ).toBe(404);
+    expect(
+      (
+        await makeRequest("PATCH", `/vault/${createId()}`, {
+          sessionCookie,
+          body,
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      await (await get(path, sessionCookie)).json(),
+    ).toMatchObject(original);
+  });
+
+  it("recusa campos ausentes, IV inválido e IVs iguais", async () => {
+    const [user] = await new UserFactory().create();
+    const sessionCookie = await authHelper.getSessionCookie(user!);
+    const { cuid } = await (
+      await post("/vault", sessionCookie, vaultPayload())
+    ).json();
+    const path = `/vault/${cuid}`;
+    const body = replacement();
+    const { encryptedBody: _omitted, ...withoutBody } = body;
+    for (const invalid of [
+      withoutBody,
+      { ...body, clientIv: "bad" },
+      { ...body, clientIv: body.clientHeaderIv },
+      { ...body, extra: "field" },
+    ]) {
+      expect(
+        (await makeRequest("PATCH", path, { sessionCookie, body: invalid }))
+          .status,
+      ).toBe(422);
+    }
+  });
+});
+
 describe("POST /vault", () => {
   dbTransaction();
 

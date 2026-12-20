@@ -56,6 +56,26 @@ export const vaultRepository = {
       .where(and(eq(vault.cuid, cuid), eq(vault.userId, user.id)));
   },
 
+  update: async (
+    cuid: string,
+    userCuid: string,
+    fields: Omit<CreateVaultData, "userCuid" | "clientHeaderIv"> & {
+      clientHeaderIv: Buffer;
+    },
+  ) => {
+    const user = await db.query.users.findFirst({
+      where: (u, { eq }) => eq(u.cuid, userCuid),
+      columns: { id: true },
+    });
+    if (!user) return null;
+    const [updated] = await db
+      .update(vault)
+      .set({ ...fields, updatedAt: new Date() })
+      .where(and(eq(vault.cuid, cuid), eq(vault.userId, user.id)))
+      .returning({ cuid: vault.cuid });
+    return updated ?? null;
+  },
+
   updateHeader: async (
     cuid: string,
     userCuid: string,

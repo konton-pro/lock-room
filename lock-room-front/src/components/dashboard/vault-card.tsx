@@ -1,10 +1,20 @@
-import { ArrowUpRight, Check, Copy, Eye, EyeOff, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import {
+  ArrowUpRight,
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  Pencil,
+  Trash2,
+} from 'lucide-react'
 import { useVaultCard } from '@/hooks/use-vault-card'
 import type { DeleteVaultEntryRequest } from '@/hooks/use-delete-vault-entry'
 import type { VaultListItem } from '@/services/vault'
 import type { VaultHeader } from '@/lib/vault-header'
 import { formatDate, formatId } from './dashboard-utils'
 import { EntryIcon } from './entry-icon'
+import { EditEntryModal } from './edit-entry-modal'
 import { VaultDetailModal } from './vault-detail-modal'
 
 type Props = {
@@ -37,6 +47,7 @@ export function VaultCard({
     toggleReveal,
     copy,
   } = useVaultCard(item, header?.title)
+  const [editing, setEditing] = useState(false)
   const formattedId = formatId(item.cuid)
   const requestDelete = () =>
     onRequestDelete({ id: item.cuid, formattedId, title })
@@ -93,6 +104,14 @@ export function VaultCard({
               {isDeleting && <span className="feedback">DELETING</span>}
             </button>
             <button
+              aria-label="Edit entry"
+              title="Edit entry"
+              disabled={!header || isTitleDecryptFailed}
+              onClick={() => setEditing(true)}
+            >
+              <Pencil />
+            </button>
+            <button
               aria-label={revealLabel}
               title={revealLabel}
               onClick={toggleReveal}
@@ -132,11 +151,20 @@ export function VaultCard({
           copying={copying}
           onCopy={copy}
           onRequestDelete={requestDelete}
+          onEdit={header ? () => setEditing(true) : undefined}
           isDeleting={isDeleting}
           onClose={() => {
             if (revealed) toggleReveal()
             onCloseDetails()
           }}
+        />
+      )}
+      {editing && header && (
+        <EditEntryModal
+          item={item}
+          header={header}
+          formattedId={formattedId}
+          onClose={() => setEditing(false)}
         />
       )}
     </>
