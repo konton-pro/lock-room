@@ -9,12 +9,14 @@ import { VaultDialog } from './vault-dialog'
 export function NewEntryModal({
   onClose,
   onCreated,
+  initialBody = '',
 }: {
   onClose: () => void
   onCreated: () => void
+  initialBody?: string
 }) {
   const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
+  const [body, setBody] = useState(initialBody)
   const [icon, setIcon] = useState<VaultIcon>('auto')
   const { submit, isPending, isError } = useNewEntry(onCreated)
   return (
