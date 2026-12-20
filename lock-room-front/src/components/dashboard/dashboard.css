@@ -941,6 +941,119 @@ body:has(.dashboard dialog[open]) {
     width: 20px;
     height: 20px;
   }
+  .generator {
+    margin-top: 12px;
+  }
+  .generator > button {
+    gap: 8px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .generator svg {
+    width: 16px;
+    height: 16px;
+  }
+  .generator fieldset {
+    margin-top: 10px;
+    padding: 4px 16px 16px;
+    border: 1px solid #393939;
+    background: #080808;
+  }
+  dialog .generator label {
+    margin-top: 14px;
+  }
+  .generator .length {
+    display: block;
+  }
+  .generator .length span {
+    display: flex;
+    justify-content: space-between;
+  }
+  .generator .length b {
+    font-weight: 500;
+    color: #fff;
+  }
+  dialog .generator input[type='range'] {
+    padding: 0;
+    border: 0;
+    background: none;
+    accent-color: #fff;
+    cursor: pointer;
+  }
+  .generator .types {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .generator .types label {
+    position: relative;
+    cursor: pointer;
+  }
+  dialog .generator .types input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .generator .types span {
+    display: block;
+    text-align: center;
+    padding: 10px 0;
+    border: 1px solid #393939;
+    font: 13px/1 'IBM Plex Mono';
+    letter-spacing: 0;
+    text-transform: none;
+    color: #aaa;
+  }
+  .generator .types input:checked + span {
+    background: #fff;
+    color: #000;
+    border-color: #fff;
+  }
+  .generator .types input:disabled {
+    cursor: not-allowed;
+  }
+  .generator .types input:focus-visible + span {
+    outline: 1px solid #fff;
+    outline-offset: 2px;
+  }
+  .generator .result {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  dialog .generator .strength {
+    font: 12px/1.4 'IBM Plex Mono';
+    margin: 0;
+  }
+  .generator .strength:before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    background: currentColor;
+  }
+  .generator .level-1 {
+    color: #ff6b6b;
+  }
+  .generator .level-2 {
+    color: #ffb454;
+  }
+  .generator .level-3 {
+    color: #d8e36a;
+  }
+  .generator .level-4 {
+    color: #6ee7a0;
+  }
   .detail-meta {
     display: flex;
     justify-content: space-between;
