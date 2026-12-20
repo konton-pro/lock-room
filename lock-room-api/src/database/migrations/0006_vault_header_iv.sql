@@ -1,0 +1,1 @@
+ALTER TABLE "vault" ADD COLUMN "client_header_iv" "bytea";

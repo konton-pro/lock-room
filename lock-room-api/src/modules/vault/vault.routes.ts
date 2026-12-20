@@ -4,6 +4,7 @@ import { serverCryptoPlugin } from "@plugins/crypto/server-crypto/server-crypto.
 import { vaultService } from "@modules/vault/vault.service";
 import {
   storeVaultSchema,
+  updateVaultHeaderSchema,
   vaultParamsSchema,
 } from "@modules/vault/vault.schema";
 import {
@@ -11,6 +12,7 @@ import {
   listVaultDocs,
   retrieveVaultDocs,
   storeVaultDocs,
+  updateVaultHeaderDocs,
 } from "@modules/vault/vault.docs";
 import { HTTP_STATUS } from "@plugins/core/error-handler/http-status.constants";
 
@@ -44,6 +46,16 @@ export const vaultRoutes = new Elysia({ prefix: "/vault" })
       return vaultService.retrieve(id, userId, serverCrypto);
     },
     retrieveVaultDocs,
+  )
+  .patch(
+    "/:id/header",
+    async ({ params, body, userId, serverCrypto, set }) => {
+      const { id } = vaultParamsSchema.params.parse(params);
+      const data = updateVaultHeaderSchema.body.parse(body);
+      await vaultService.updateHeader(id, userId, data, serverCrypto);
+      set.status = HTTP_STATUS.NO_CONTENT;
+    },
+    updateVaultHeaderDocs,
   )
   .delete(
     "/:id",

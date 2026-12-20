@@ -43,8 +43,57 @@ const post = (path: string, sessionCookie?: string, body?: unknown) =>
 const del = (path: string, sessionCookie?: string) =>
   makeRequest("DELETE", path, { sessionCookie });
 
+describe("PATCH /vault/:id/header", () => {
+  dbTransaction();
+
+  const replacement = () => ({
+    encryptedHeader: vaultPayload().encryptedHeader,
+    clientHeaderIv: Buffer.alloc(12, 2).toString("base64"),
+  });
+
+  it("atualiza o cabeçalho de um item antigo sem modificar o conteúdo", async () => {
+    const [user] = await new UserFactory().create();
+    const sessionCookie = await authHelper.getSessionCookie(user!);
+    const original = vaultPayload();
+    const { cuid } = await (await post("/vault", sessionCookie, original)).json();
+    const body = replacement();
+    const res = await makeRequest("PATCH", `/vault/${cuid}/header`, { sessionCookie, body });
+    expect(res.status).toBe(204);
+    const detail = await (await get(`/vault/${cuid}`, sessionCookie)).json();
+    expect(detail).toMatchObject({ ...original, ...body });
+    const items = await (await get("/vault", sessionCookie)).json();
+    expect(items[0]).toMatchObject(body);
+    expect(items[0]).not.toHaveProperty("encryptedBody");
+  });
+
+  it("protege o cabeçalho e recusa um IV inválido", async () => {
+    const [owner, other] = await new UserFactory().setCount(2).create();
+    const sessionCookie = await authHelper.getSessionCookie(owner!);
+    const otherCookie = await authHelper.getSessionCookie(other!);
+    const original = { ...vaultPayload(), ...replacement() };
+    const { cuid } = await (await post("/vault", sessionCookie, original)).json();
+    const path = `/vault/${cuid}/header`;
+    const body = replacement();
+    expect((await makeRequest("PATCH", path, { body })).status).toBe(401);
+    expect((await makeRequest("PATCH", path, { sessionCookie: otherCookie, body })).status).toBe(404);
+    expect((await makeRequest("PATCH", path, { sessionCookie, body: { ...body, clientHeaderIv: "bad" } })).status).toBe(422);
+    expect(await (await get(`/vault/${cuid}`, sessionCookie)).json()).toMatchObject(original);
+  });
+});
+
 describe("POST /vault", () => {
   dbTransaction();
+
+  it("recusa o mesmo IV no corpo e no cabeçalho novo", async () => {
+    const [user] = await new UserFactory().create();
+    const sessionCookie = await authHelper.getSessionCookie(user!);
+    const payload = vaultPayload();
+    const res = await post("/vault", sessionCookie, {
+      ...payload,
+      clientHeaderIv: payload.clientIv,
+    });
+    expect(res.status).toBe(422);
+  });
 
   it("deve armazenar um item e retornar 201 com cuid", async () => {
     const [user] = await new UserFactory().create();

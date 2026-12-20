@@ -21,12 +21,16 @@ export const vaultService = {
       encryptedHeader: headerL2.encrypted,
       encryptedBody: bodyL2.encrypted,
       clientIv: Buffer.from(input.clientIv, "base64"),
+      clientHeaderIv: input.clientHeaderIv
+        ? Buffer.from(input.clientHeaderIv, "base64")
+        : undefined,
       serverHeaderIv: headerL2.iv,
       serverHeaderTag: headerL2.tag,
       serverBodyIv: bodyL2.iv,
       serverBodyTag: bodyL2.tag,
     });
 
+    if (!item) throw new NotFoundException(VAULT_ERRORS.NOT_FOUND);
     return item;
   },
 
@@ -61,6 +65,7 @@ export const vaultService = {
       encryptedHeader: headerDecrypted.toString("base64"),
       encryptedBody: bodyDecrypted.toString("base64"),
       clientIv: row.clientIv.toString("base64"),
+      clientHeaderIv: row.clientHeaderIv?.toString("base64"),
       createdAt: row.createdAt,
     };
   },
@@ -85,9 +90,26 @@ export const vaultService = {
         cuid: row.cuid,
         encryptedHeader: headerDecrypted.toString("base64"),
         clientIv: row.clientIv.toString("base64"),
+        clientHeaderIv: row.clientHeaderIv?.toString("base64"),
         createdAt: row.createdAt,
       };
     });
+  },
+
+  updateHeader: async (
+    cuid: string,
+    userId: string,
+    input: { encryptedHeader: string; clientHeaderIv: string },
+    crypto: ServerCrypto,
+  ) => {
+    const header = crypto.encrypt(Buffer.from(input.encryptedHeader, "base64"));
+    const updated = await vaultRepository.updateHeader(cuid, userId, {
+      encryptedHeader: header.encrypted,
+      clientHeaderIv: Buffer.from(input.clientHeaderIv, "base64"),
+      serverHeaderIv: header.iv,
+      serverHeaderTag: header.tag,
+    });
+    if (!updated) throw new NotFoundException(VAULT_ERRORS.NOT_FOUND);
   },
 
   remove: async (cuid: string, userId: string) => {
