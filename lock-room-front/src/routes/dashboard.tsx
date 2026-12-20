@@ -1,11 +1,15 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { DashboardPage } from '@/components/dashboard/dashboard-page'
-import { hasActiveSession } from '@/lib/session'
+import { hasUnlockedSession } from '@/lib/session'
 
 export const Route = createFileRoute('/dashboard')({
+  // The session cookie only exists in the browser. Running this guard during
+  // SSR called the API without it, so every reload or new tab was sent to
+  // /login even with a valid session.
+  ssr: false,
   beforeLoad: async ({ context }) => {
-    const authenticated = await hasActiveSession(context.queryClient)
-    if (!authenticated) throw redirect({ to: '/login' })
+    const unlocked = await hasUnlockedSession(context.queryClient)
+    if (!unlocked) throw redirect({ to: '/login' })
   },
   component: DashboardPage,
 })

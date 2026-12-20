@@ -8,7 +8,7 @@ export const DashboardTopBar = () => {
   const logout = useLogout()
   return (
     <header>
-      <Link className="brand" to="/">
+      <Link className="brand" to="/dashboard">
         <span>[</span> LOCK-ROOM <span>]</span>
       </Link>
       <div className="operator">
