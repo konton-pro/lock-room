@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { VaultArt } from '@/components/landing/vault-art'
 import { ClientStatus } from '@/components/landing/site-elements'
 import landingCss from '@/components/landing/landing.css?url'
+import { useRedirectAuthenticated } from '@/hooks/use-redirect-authenticated'
 import authCss from './auth.css?url'
 
 export const authHead = () => ({
@@ -56,6 +57,7 @@ export function AuthLayout({
   children: ReactNode
   paused?: boolean
 }) {
+  useRedirectAuthenticated()
   const content = screens[screen]
   const recovering = screen === 'verify' || screen === 'reset'
   return (

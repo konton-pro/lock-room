@@ -6,6 +6,7 @@ import { SecuritySection } from '@/components/landing/security-section'
 import { CtaSection } from '@/components/landing/cta-section'
 import { SiteHeader } from '@/components/landing/site-header'
 import { SiteFooter } from '@/components/landing/site-footer'
+import { useRedirectAuthenticated } from '@/hooks/use-redirect-authenticated'
 import landingCss from '@/components/landing/landing.css?url'
 
 export const Route = createFileRoute('/')({
@@ -14,6 +15,8 @@ export const Route = createFileRoute('/')({
 })
 
 function LandingPage() {
+  useRedirectAuthenticated()
+
   return (
     <div className="landing relative z-1" id="top">
       <SiteHeader />
