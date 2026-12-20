@@ -6,44 +6,19 @@ import { PasswordGenerator } from './password-generator'
 
 afterEach(cleanup)
 
-const open = () =>
-  fireEvent.click(screen.getByRole('button', { name: /password generator/i }))
-
-describe('PasswordGenerator', () => {
-  it('stays collapsed until opened', () => {
-    render(<PasswordGenerator onGenerate={vi.fn()} />)
-
-    expect(screen.queryByRole('button', { name: 'Generate' })).toBeNull()
-    open()
-    expect(screen.getByRole('button', { name: 'Generate' })).toBeTruthy()
-  })
-
-  it('generates a password with the chosen length and reports its strength', () => {
+describe('PasswordGenerator (inline)', () => {
+  it('stays collapsed, previews the password and applies it only on request', () => {
     const onGenerate = vi.fn()
     render(<PasswordGenerator onGenerate={onGenerate} />)
-    open()
 
-    fireEvent.change(screen.getByRole('slider'), { target: { value: '32' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }))
+    expect(screen.queryByLabelText('Generated password')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /password generator/i }))
+    const preview = screen.getByLabelText('Generated password').textContent
+    expect(onGenerate).not.toHaveBeenCalled()
 
-    expect(onGenerate).toHaveBeenCalledTimes(1)
-    expect(onGenerate.mock.calls[0][0]).toHaveLength(32)
-    expect(screen.getByRole('status').textContent).toMatch(/^Strong · \d+ bits$/)
-  })
+    fireEvent.click(screen.getByRole('button', { name: 'Use password' }))
 
-  it('respects the selected character types and keeps at least one', () => {
-    const onGenerate = vi.fn()
-    render(<PasswordGenerator onGenerate={onGenerate} />)
-    open()
-
-    for (const name of ['A-Z', '!@#', 'a-z'])
-      fireEvent.click(screen.getByRole('checkbox', { name }))
-
-    expect(
-      screen.getByRole<HTMLInputElement>('checkbox', { name: '0-9' }).disabled,
-    ).toBe(true)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }))
-    expect(onGenerate.mock.calls[0][0]).toMatch(/^[0-9]{20}$/)
+    expect(onGenerate).toHaveBeenCalledWith(preview)
+    expect(screen.queryByLabelText('Generated password')).toBeNull()
   })
 })
