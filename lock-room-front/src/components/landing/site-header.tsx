@@ -1,15 +1,66 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
 import { ScrambleText } from '@/components/ui/scramble-text'
 
+const sections = [
+  'Features',
+  'Demo',
+  'Architecture',
+  'Generator',
+  'Security',
+  'FAQ',
+].map((label) => ({ label, id: label.toLowerCase() }))
+
 export function SiteHeader() {
+  const header = useRef<HTMLElement>(null)
+  const [active, setActive] = useState<string>()
+
+  useEffect(() => {
+    const targets = sections
+      .map(({ id }) => document.getElementById(id))
+      .filter((section): section is HTMLElement => section !== null)
+      .reverse()
+
+    function observe() {
+      const top = header.current!.offsetHeight
+      const available = Math.max(0, window.innerHeight - top)
+      const bottom = Math.round(available - Math.min(available / 3, 300))
+      const visible = new Set<Element>()
+
+      // Prefer the last section to enter the upper third below the fixed header.
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) visible.add(entry.target)
+            else visible.delete(entry.target)
+          }
+          setActive(targets.find((target) => visible.has(target))?.id)
+        },
+        { rootMargin: `-${top}px 0px -${bottom}px 0px` },
+      )
+      targets.forEach((target) => observer.observe(target))
+      return observer
+    }
+    let observer = observe()
+    function resize() {
+      observer.disconnect()
+      observer = observe()
+    }
+    window.addEventListener('resize', resize)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', resize)
+    }
+  }, [])
+
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const close = () => setOpen(false)
 
   return (
     <header
+      ref={header}
       className="site-header site-width flex items-center justify-between"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) close()
@@ -36,19 +87,17 @@ export function SiteHeader() {
         {open ? <X size={20} /> : <Menu size={20} />}
       </button>
       <nav id="site-nav" aria-label="Main" className={open ? 'is-open' : ''}>
-        {['Features', 'Architecture', 'Security'].map((label) => (
+        {sections.map(({ label, id }) => (
           <a
             key={label}
             aria-label={label}
-            href={`#${label.toLowerCase()}`}
+            href={`#${id}`}
+            aria-current={active === id ? 'location' : undefined}
             onClick={close}
           >
             <ScrambleText duration={300}>{label}</ScrambleText>
           </a>
         ))}
-        <Link to="/generator" aria-label="Generator" onClick={close}>
-          <ScrambleText duration={300}>Generator</ScrambleText>
-        </Link>
       </nav>
       <Link to="/login" className="site-button">
         Access vault <ArrowUpRight size={19} />

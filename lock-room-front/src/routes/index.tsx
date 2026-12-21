@@ -1,8 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { HeroSection } from '@/components/landing/hero-section'
+import { InsideVaultSection } from '@/components/landing/inside-vault-section'
 import { FeaturesSection } from '@/components/landing/features-section'
 import { ArchitectureSection } from '@/components/landing/architecture-section'
+import { GeneratorSection } from '@/components/landing/generator-section'
 import { SecuritySection } from '@/components/landing/security-section'
+import { FaqSection } from '@/components/landing/faq-section'
 import { CtaSection } from '@/components/landing/cta-section'
 import { SiteHeader } from '@/components/landing/site-header'
 import { SiteFooter } from '@/components/landing/site-footer'
@@ -23,8 +26,11 @@ function LandingPage() {
       <main>
         <HeroSection />
         <FeaturesSection />
+        <InsideVaultSection />
         <ArchitectureSection />
+        <GeneratorSection />
         <SecuritySection />
+        <FaqSection />
         <CtaSection />
       </main>
       <SiteFooter />
