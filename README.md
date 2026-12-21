@@ -252,6 +252,12 @@ pnpm check   # format + lint fix
 
 ---
 
+## Releases
+
+See [Release automation](docs/releases.md) for PR titles, versioning and release notes.
+
+---
+
 ## License
 
 MIT
