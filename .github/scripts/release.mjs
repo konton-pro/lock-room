@@ -2,19 +2,16 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
+import { checkName, parseTitle } from './pr-title.mjs'
+
 const front = 'lock-room-front/package.json'
 const api = 'lock-room-api/package.json'
 const lock = 'lock-room-front/package-lock.json'
 const levels = ['patch', 'minor', 'major']
 
 export function classify(title) {
-  const match = /^([a-z][\w-]*)(?:\([^)]+\))?(!)?:\s+(.+)$/i.exec(title)
-  if (!match) return
-  const [, type, breaking, summary] = match
-  const level = breaking
-    ? 'major'
-    : { feat: 'minor', fix: 'patch' }[type.toLowerCase()]
-  if (levels.includes(level)) return { level, summary }
+  const parsed = parseTitle(title)
+  if (parsed?.level) return { level: parsed.level, summary: parsed.summary }
 }
 
 export function bump(version, level) {
@@ -128,6 +125,41 @@ async function publish(request, tag) {
   console.log('Published', release.html_url)
 }
 
+async function pushRelease(request, tag) {
+  const sha = git('rev-parse', 'HEAD')
+  const title = git('log', '-1', '--format=%s')
+  if (!parseTitle(title) || title !== 'chore(release): ' + tag)
+    throw new Error('Invalid release commit title')
+  // Required checks also apply to direct pushes. Expose only the generated
+  // version commit to GitHub before reporting its actual title check.
+  const staging = 'refs/heads/automation/version-' + sha
+  git('push', 'origin', 'HEAD:' + staging)
+  try {
+    await request('/check-runs', {
+      name: checkName,
+      head_sha: sha,
+      status: 'completed',
+      conclusion: 'success',
+      output: { title: 'Valid release commit', summary: title },
+    })
+    git(
+      'push',
+      '--atomic',
+      'origin',
+      'HEAD:refs/heads/master',
+      'refs/tags/' + tag,
+    )
+  } finally {
+    // Only remove the temporary ref if it still points to our commit.
+    git(
+      'push',
+      '--force-with-lease=' + staging + ':' + sha,
+      'origin',
+      ':' + staging,
+    )
+  }
+}
+
 export async function run(repository, request = github) {
   const packages = manifests()
   const previous = 'v' + packages.version
@@ -187,13 +219,7 @@ export async function run(repository, request = github) {
     notes(repository, previous, tag, changes),
   )
   // A concurrent merge must reject both refs. Never move an existing tag.
-  git(
-    'push',
-    '--atomic',
-    'origin',
-    'HEAD:refs/heads/master',
-    'refs/tags/' + tag,
-  )
+  await pushRelease(request, tag)
   await publish(request, tag)
 }
 

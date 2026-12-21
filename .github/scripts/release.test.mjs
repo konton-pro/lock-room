@@ -12,6 +12,47 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { classify, bump, manifests, run } from './release.mjs'
 
+import { parseTitle, checkName } from './pr-title.mjs'
+
+test('title validation and release levels share the same convention', () => {
+  for (const title of [
+    'feat: nova tela',
+    'fix(front): ajustes',
+    'build(deps-dev): bump packages',
+    'refactor(api/v2)!: muda o formato',
+    'chore(release): v2.1.0',
+    'docs: instruções',
+    'ci: configura workflow',
+    'perf: otimiza',
+    'style: spacing',
+    'test: cenários',
+    'revert: desfaz',
+  ]) {
+    assert.ok(parseTitle(title), title)
+    assert.equal(parseTitle(title).level, classify(title)?.level)
+  }
+  for (const title of [
+    'featt: typo',
+    'Fix: texto',
+    'feat(): vazio',
+    'fix( ): espaço',
+    'fix(api) : título',
+    'feat!(): descrição',
+    'docs:',
+    'feat:   ',
+    'texto sem tipo',
+    'fix:sem espaço',
+    'feat: a\nb',
+  ]) {
+    assert.equal(parseTitle(title), undefined, title)
+  }
+  const workflow = readFileSync('.github/workflows/pr-title.yml', 'utf8')
+  assert.ok(
+    workflow.includes('name: ' + checkName + '\n') ||
+      workflow.includes('name: ' + checkName + '\r\n'),
+  )
+})
+
 test('package versions match and stable SemVer rolls over', () => {
   manifests()
   for (const [title, expected] of [
@@ -90,6 +131,24 @@ test('a real atomic git push plus a simulated GitHub outage and retry', async (t
       return [pulls.get(path.split('/')[2])].filter(Boolean)
     if (path.startsWith('/releases/tags/'))
       return releases.get(path.split('/')[3])
+    if (path === '/check-runs') {
+      assert.equal(payload.name, 'PR title')
+      assert.equal(payload.conclusion, 'success')
+      assert.equal(payload.head_sha, git('rev-parse', 'HEAD'))
+      assert.equal(
+        git(
+          '--git-dir=../remote.git',
+          'rev-parse',
+          'refs/heads/automation/version-' + payload.head_sha,
+        ),
+        payload.head_sha,
+      )
+      assert.notEqual(
+        git('--git-dir=../remote.git', 'rev-parse', 'master'),
+        payload.head_sha,
+      )
+      return {}
+    }
     assert.equal(path, '/releases')
     if (offline) throw new Error('temporary failure')
     assert.ok(!releases.has(payload.tag_name))
@@ -109,6 +168,10 @@ test('a real atomic git push plus a simulated GitHub outage and retry', async (t
   assert.equal(manifests().version, '2.2.0')
   assert.equal(JSON.parse(readFileSync(lock)).packages.dep.version, '0.1.0')
   const head = git('rev-parse', 'HEAD')
+  assert.equal(
+    git('--git-dir=../remote.git', 'branch', '--list', 'automation/*'),
+    '',
+  )
   assert.equal(git('--git-dir=../remote.git', 'rev-parse', 'master'), head)
   assert.equal(git('--git-dir=../remote.git', 'rev-parse', 'v2.2.0^{}'), head)
   offline = false
@@ -140,6 +203,10 @@ test('a real atomic git push plus a simulated GitHub outage and retry', async (t
     concurrent,
   )
   assert.equal(releases.size, 2)
+  assert.equal(
+    git('--git-dir=../remote.git', 'branch', '--list', 'automation/*'),
+    '',
+  )
   writeFileSync(
     'lock-room-api/package.json',
     JSON.stringify({ version: '2.0.0' }),
