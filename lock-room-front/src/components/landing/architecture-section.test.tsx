@@ -4,14 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ArchitectureSection } from './architecture-section'
 
 let reportVisibility: (visible: boolean) => void
-const preference = {
-  matches: false,
-  addEventListener: vi.fn(),
-  removeEventListener: vi.fn(),
-}
 beforeEach(() => {
-  preference.matches = false
-  vi.stubGlobal('matchMedia', () => preference)
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -32,15 +26,11 @@ afterEach(() => {
 })
 
 describe('How it works', () => {
-  it('keeps motion opt-in with reduced motion and stops it outside the viewport', () => {
-    preference.matches = true
+  it('starts enabled even with reduced motion and stops outside the viewport', () => {
     render(<ArchitectureSection />)
     const section = screen.getByRole('region')
-    reportVisibility(true)
     expect(section.dataset.motion).toBe('false')
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Play diagram animation' }),
-    )
+    reportVisibility(true)
     expect(section.dataset.motion).toBe('true')
     reportVisibility(false)
     expect(section.dataset.motion).toBe('false')
@@ -52,6 +42,13 @@ describe('How it works', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Encrypt' }))
     expect(section.dataset.motion).toBe('false')
     expect(screen.getByRole('button', { name: 'Store' })).toBeTruthy()
+    reportVisibility(false)
+    reportVisibility(true)
+    expect(section.dataset.motion).toBe('false')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Play diagram animation' }),
+    )
+    expect(section.dataset.motion).toBe('true')
   })
 
   it('walks a sample entry through both layers and back', () => {

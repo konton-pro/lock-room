@@ -14,12 +14,10 @@ function saveMotion(enabled: boolean) {
 }
 
 function initialMotion() {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   try {
-    const saved = sessionStorage.getItem(setting)
-    return saved === null ? !reduced : saved === 'on'
+    return sessionStorage.getItem(setting) !== 'off'
   } catch {
-    return !reduced
+    return true
   }
 }
 
