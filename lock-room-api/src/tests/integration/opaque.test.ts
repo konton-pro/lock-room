@@ -7,6 +7,7 @@ import { db } from "@database/index";
 import { users } from "@schema/users.schema";
 import { userSessions } from "@schema/user-sessions.schema";
 import { recoveryKeys } from "@schema/recovery-keys.schema";
+import { vault } from "@schema/vault.schema";
 import { opaqueFlows } from "@schema/opaque-flows.schema";
 import { opaqueConfig } from "@configs/opaque.config";
 import { dbTransaction } from "@tests/helpers/database/db-transaction";
@@ -179,6 +180,76 @@ const legacyAccount = async () => {
   const api = client(ip);
   api.useCookie(await authHelper.getSessionCookie(account!, { ip }));
   return { account: account!, api };
+};
+
+const v2Change = async () => {
+  const email = `cy-${hex().slice(0, 8)}@example.com`;
+  const api = client();
+  const { accountId } = await register(api, email, "correct horse");
+  const signedIn = await login(api, email, "correct horse");
+  if (signedIn.legacy) throw new Error("expected OPAQUE");
+  expect(signedIn.finish.status).toBe(200);
+  await new VaultFactory().setCount(2).create(accountId);
+
+  const reauth = async (password: string) => {
+    const start = opaque.client.startLogin({ password });
+    const res = await api.post("/v2/auth/reauth/start", {
+      startLoginRequest: start.startLoginRequest,
+    });
+    const { flowId, loginResponse } = await res.json();
+    const result = opaque.client.finishLogin({
+      clientLoginState: start.clientLoginState,
+      loginResponse,
+      password,
+      keyStretching,
+    });
+    const next = opaque.client.startRegistration({ password: "new horse" });
+    const finish = await api.post("/v2/auth/reauth/finish", {
+      flowId,
+      finishLoginRequest: result?.finishLoginRequest ?? start.startLoginRequest,
+      registrationRequest: next.registrationRequest,
+    });
+    return { finish, next };
+  };
+
+  const begin = async () => {
+    const { finish, next } = await reauth("correct horse");
+    expect(finish.status).toBe(200);
+    const { reauthId, registrationResponse } = await finish.json();
+    const prepared = await api.post("/v2/auth/change-password/prepare", {
+      reauthId,
+    });
+    expect(prepared.status).toBe(200);
+    const { changeId, entries } = await prepared.json();
+    const { registrationRecord } = opaque.client.finishRegistration({
+      clientRegistrationState: next.clientRegistrationState,
+      registrationResponse,
+      password: "new horse",
+      keyStretching,
+    });
+    const body = {
+      changeId,
+      reauthId,
+      ...credential(registrationRecord),
+      ...recovery(),
+      recoveryKeyHash: hex(),
+      entries: (entries as { cuid: string; version: string }[]).map(
+        ({ cuid, version }) => ({
+          cuid,
+          version,
+          data: {
+            encryptedHeader: encoded(64),
+            encryptedBody: encoded(64),
+            clientIv: encoded(12),
+            clientHeaderIv: encoded(12),
+          },
+        }),
+      ),
+    };
+    return { changeId, body };
+  };
+
+  return { api, email, reauth, begin };
 };
 
 beforeAll(async () => {
@@ -393,72 +464,10 @@ describe("OPAQUE v2 auth", () => {
   });
 
   it("troca a senha v2 só após reautenticação OPAQUE", async () => {
-    const email = `cy-${hex().slice(0, 8)}@example.com`;
-    const api = client();
-    const { accountId } = await register(api, email, "correct horse");
-    const signedIn = await login(api, email, "correct horse");
-    if (signedIn.legacy) throw new Error("expected OPAQUE");
-    expect(signedIn.finish.status).toBe(200);
-    await new VaultFactory().setCount(2).create(accountId);
-
-    const reauth = async (password: string) => {
-      const start = opaque.client.startLogin({ password });
-      const res = await api.post("/v2/auth/reauth/start", {
-        startLoginRequest: start.startLoginRequest,
-      });
-      const { flowId, loginResponse } = await res.json();
-      const result = opaque.client.finishLogin({
-        clientLoginState: start.clientLoginState,
-        loginResponse,
-        password,
-        keyStretching,
-      });
-      const next = opaque.client.startRegistration({ password: "new horse" });
-      const finish = await api.post("/v2/auth/reauth/finish", {
-        flowId,
-        finishLoginRequest:
-          result?.finishLoginRequest ?? start.startLoginRequest,
-        registrationRequest: next.registrationRequest,
-      });
-      return { finish, next };
-    };
-
+    const { api, email, reauth, begin } = await v2Change();
     expect((await reauth("wrong horse")).finish.status).toBe(403);
-    const { finish, next } = await reauth("correct horse");
-    expect(finish.status).toBe(200);
-    const { reauthId, registrationResponse } = await finish.json();
-
-    const prepared = await api.post("/v2/auth/change-password/prepare", {
-      reauthId,
-    });
-    expect(prepared.status).toBe(200);
-    const { changeId, entries } = await prepared.json();
-    const { registrationRecord } = opaque.client.finishRegistration({
-      clientRegistrationState: next.clientRegistrationState,
-      registrationResponse,
-      password: "new horse",
-      keyStretching,
-    });
-    const commit = await api.post("/v2/auth/change-password", {
-      changeId,
-      reauthId,
-      ...credential(registrationRecord),
-      ...recovery(),
-      recoveryKeyHash: hex(),
-      entries: (entries as { cuid: string; version: string }[]).map(
-        ({ cuid, version }) => ({
-          cuid,
-          version,
-          data: {
-            encryptedHeader: encoded(64),
-            encryptedBody: encoded(64),
-            clientIv: encoded(12),
-            clientHeaderIv: encoded(12),
-          },
-        }),
-      ),
-    });
-    expect(commit.status).toBe(204);
+    const { changeId, body } = await begin();
+    expect((await api.post("/v2/auth/change-password", body)).status).toBe(204);
     expect((await userByEmail(email)).vaultVersion).toBe(changeId);
 
     const old = await login(client(), email, "correct horse");
@@ -467,5 +476,46 @@ describe("OPAQUE v2 auth", () => {
     const fresh = await login(client(), email, "new horse");
     if (fresh.legacy) throw new Error("expected OPAQUE");
     expect(fresh.finish.status).toBe(200);
+  });
+
+  it("reverte credencial, entradas, recuperação e sessões se uma entrada v2 divergir", async () => {
+    const { api, email, begin } = await v2Change();
+    const { id } = await userByEmail(email);
+    await db.insert(userSessions).values({
+      userId: id,
+      sessionIdHash: hex(),
+      ipSubnet: "other",
+      userAgentHash: "other",
+      expiresAt: new Date(Date.now() + 60000),
+    });
+    const state = async () => ({
+      user: await db.select().from(users).where(eq(users.id, id)),
+      vault: await db
+        .select()
+        .from(vault)
+        .where(eq(vault.userId, id))
+        .orderBy(vault.id),
+      keys: await db
+        .select()
+        .from(recoveryKeys)
+        .where(eq(recoveryKeys.userId, id)),
+      sessions: await db
+        .select({ id: userSessions.id })
+        .from(userSessions)
+        .where(eq(userSessions.userId, id))
+        .orderBy(userSessions.id),
+    });
+    const { body } = await begin();
+    const before = await state();
+    body.entries[1]!.version = encoded(32);
+    expect((await api.post("/v2/auth/change-password", body)).status).toBe(409);
+    expect(await state()).toEqual(before);
+
+    const old = await login(client(), email, "correct horse");
+    if (old.legacy) throw new Error("expected OPAQUE");
+    expect(old.finish.status).toBe(200);
+    const fresh = await login(client(), email, "new horse");
+    if (fresh.legacy) throw new Error("expected OPAQUE");
+    expect(fresh.finish.status).toBe(401);
   });
 });
