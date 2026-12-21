@@ -1,0 +1,212 @@
+import { execFileSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+
+const front = 'lock-room-front/package.json'
+const api = 'lock-room-api/package.json'
+const lock = 'lock-room-front/package-lock.json'
+const levels = ['patch', 'minor', 'major']
+
+export function classify(title) {
+  const match = /^([a-z][\w-]*)(?:\([^)]+\))?(!)?:\s+(.+)$/i.exec(title)
+  if (!match) return
+  const [, type, breaking, summary] = match
+  const level = breaking
+    ? 'major'
+    : { feat: 'minor', fix: 'patch' }[type.toLowerCase()]
+  if (levels.includes(level)) return { level, summary }
+}
+
+export function bump(version, level) {
+  const [major, minor, patch] = version.split('.').map(Number)
+  switch (level) {
+    case 'major':
+      return [major + 1, 0, 0].join('.')
+    case 'minor':
+      return [major, minor + 1, 0].join('.')
+    case 'patch':
+      return [major, minor, patch + 1].join('.')
+    default:
+      throw new Error('Unknown release level: ' + level)
+  }
+}
+
+export function manifests() {
+  const paths = [front, api, lock]
+  const files = paths.map((path) => JSON.parse(readFileSync(path, 'utf8')))
+  const roots = [...files, files[2].packages['']]
+  const version = files[0].version
+  if (
+    !/^\d+\.\d+\.\d+$/.test(version) ||
+    roots.some((root) => root.version !== version)
+  ) {
+    throw new Error(
+      'Expected the same stable version in both packages and the npm lockfile',
+    )
+  }
+  return {
+    version,
+    update(next) {
+      for (const root of roots) root.version = next
+      for (const [i, path] of paths.entries()) {
+        writeFileSync(path, JSON.stringify(files[i], null, 2) + '\n')
+      }
+    },
+  }
+}
+
+function notes(repository, previous, tag, changes) {
+  const sections = {
+    major: 'Mudanças incompatíveis',
+    minor: 'Novidades',
+    patch: 'Correções',
+  }
+  const url = 'https://github.com/' + repository
+  const paragraphs = []
+  for (const [level, heading] of Object.entries(sections)) {
+    const items = changes
+      .filter((change) => change.level === level)
+      .map(({ summary, number }) => {
+        // Render PR text as plain text. Do not forward mentions or Markdown links.
+        const text = summary
+          .replaceAll('@', '@\u200b')
+          .replace(/[\\`*_{}[\]()<>~|]/g, '\\$&')
+        return (
+          '- ' + text + ' ([#' + number + '](' + url + '/pull/' + number + '))'
+        )
+      })
+    if (items.length)
+      paragraphs.push('## ' + heading + '\n\n' + items.join('\n'))
+  }
+  paragraphs.push(
+    '[Todas as mudanças](' + url + '/compare/' + previous + '...' + tag + ')',
+  )
+  return paragraphs.join('\n\n')
+}
+
+async function github(path, payload) {
+  const url =
+    'https://api.github.com/repos/' + process.env.GITHUB_REPOSITORY + path
+  const response = await fetch(url, {
+    method: payload ? 'POST' : 'GET',
+    headers: {
+      Authorization: 'Bearer ' + process.env.GITHUB_TOKEN,
+      Accept: 'application/vnd.github+json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  })
+  if (response.status === 404 && path.startsWith('/releases/tags/')) return null
+  if (!response.ok)
+    throw new Error(
+      path +
+        ' returned HTTP ' +
+        response.status +
+        ': ' +
+        (await response.text()),
+    )
+  return response.json()
+}
+
+const git = (...args) =>
+  execFileSync('git', args, { encoding: 'utf8', stdio: 'pipe' }).trim()
+
+async function publish(request, tag) {
+  // Keep the exact notes on the tag so a failed API call can be retried.
+  const body = git('tag', '--list', tag, '--format=%(contents)')
+  if (
+    !body.includes('/compare/') ||
+    git('log', '-1', '--format=%s', tag) !== 'chore(release): ' + tag
+  ) {
+    throw new Error('Missing release for an unmanaged tag: ' + tag)
+  }
+  const release = await request('/releases', {
+    tag_name: tag,
+    name: 'Lock Room ' + tag,
+    body,
+  })
+  console.log('Published', release.html_url)
+}
+
+export async function run(repository, request = github) {
+  const packages = manifests()
+  const previous = 'v' + packages.version
+  git('merge-base', '--is-ancestor', 'refs/tags/' + previous, 'HEAD')
+  if (!(await request('/releases/tags/' + previous)))
+    await publish(request, previous)
+
+  // A queued push can supersede another one. Cover every merge since the tag.
+  const commits = git(
+    'rev-list',
+    '--first-parent',
+    '--reverse',
+    previous + '..HEAD',
+  )
+  const changes = []
+  for (const sha of commits.split('\n').filter(Boolean)) {
+    const prs = await request('/commits/' + sha + '/pulls')
+    const pr = prs.find(
+      (p) =>
+        p.merged_at && p.base.ref === 'master' && p.merge_commit_sha === sha,
+    )
+    if (!pr) continue
+    const change = classify(pr.title)
+    if (!change) continue
+    const description = /^## Notas da versão[ \t]*\r?\n\s*([^\r\n]+)/im.exec(
+      pr.body ?? '',
+    )
+    if (description && !description[1].startsWith('#'))
+      change.summary = description[1].trim()
+    changes.push({ ...change, number: pr.number })
+  }
+  if (!changes.length) {
+    console.log('No merged PRs requiring a release since ' + previous)
+    return
+  }
+
+  const level = levels.findLast((candidate) =>
+    changes.some((change) => change.level === candidate),
+  )
+  const next = bump(packages.version, level)
+  const tag = 'v' + next
+  packages.update(next)
+  git('config', 'user.name', 'github-actions[bot]')
+  git(
+    'config',
+    'user.email',
+    '41898282+github-actions[bot]@users.noreply.github.com',
+  )
+  git('add', '--', front, api, lock)
+  git('commit', '-m', 'chore(release): ' + tag)
+  git(
+    'tag',
+    '-a',
+    tag,
+    '--cleanup=verbatim',
+    '-m',
+    notes(repository, previous, tag, changes),
+  )
+  // A concurrent merge must reject both refs. Never move an existing tag.
+  git(
+    'push',
+    '--atomic',
+    'origin',
+    'HEAD:refs/heads/master',
+    'refs/tags/' + tag,
+  )
+  await publish(request, tag)
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  if (
+    !process.env.GITHUB_TOKEN ||
+    !process.env.GITHUB_REPOSITORY ||
+    process.env.GITHUB_REF !== 'refs/heads/master'
+  ) {
+    throw new Error('Release requires GitHub Actions on master')
+  }
+  await run(process.env.GITHUB_REPOSITORY)
+}

@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import {
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  rmSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { classify, bump, manifests, run } from './release.mjs'
+
+test('package versions match and stable SemVer rolls over', () => {
+  manifests()
+  for (const [title, expected] of [
+    ['fix(front): ajustes', '2.1.6'],
+    ['feat: nova tela', '2.2.0'],
+    ['feat(api)!: mudou', '3.0.0'],
+    ['refactor!: remove endpoint', '3.0.0'],
+  ])
+    assert.equal(bump('2.1.5', classify(title).level), expected)
+  for (const title of [
+    'docs: test',
+    'ci: release',
+    'fix typo!',
+    'chore(release): v3.0.0',
+  ]) {
+    assert.equal(classify(title), undefined)
+  }
+})
+
+test('a real atomic git push plus a simulated GitHub outage and retry', async (t) => {
+  const start = process.cwd()
+  const dir = mkdtempSync(join(tmpdir(), 'lock-room-release-'))
+  t.after(() => {
+    process.chdir(start)
+    rmSync(dir, { recursive: true, force: true })
+  })
+  process.chdir(dir)
+  const git = (...args) =>
+    execFileSync('git', args, { encoding: 'utf8' }).trim()
+  git('init', '-q', '--bare', '--initial-branch=master', 'remote.git')
+  git('init', '-q', '--initial-branch=master', 'work')
+  process.chdir('work')
+  git('remote', 'add', 'origin', join(dir, 'remote.git'))
+  git('config', 'user.name', 'Test')
+  git('config', 'user.email', 'test@example.org')
+  const version = '2.1.0'
+  for (const folder of ['lock-room-api', 'lock-room-front']) {
+    mkdirSync(folder)
+    writeFileSync(folder + '/package.json', JSON.stringify({ version }))
+  }
+  const lock = 'lock-room-front/package-lock.json'
+  writeFileSync(
+    lock,
+    JSON.stringify({
+      version,
+      packages: { '': { version }, dep: { version: '0.1.0' } },
+    }),
+  )
+  git('add', '.')
+  git('commit', '-qm', 'Initial')
+  git('tag', 'v2.1.0')
+  git('push', '-q', '--tags', 'origin', 'master')
+  const pulls = new Map()
+  const releases = new Map([['v2.1.0', {}]])
+  function merge(title, body = '') {
+    git(
+      'commit',
+      '-q',
+      '--allow-empty',
+      '-m',
+      'Merge pull request #' + (pulls.size + 1),
+    )
+    const sha = git('rev-parse', 'HEAD')
+    pulls.set(sha, {
+      number: pulls.size + 1,
+      title,
+      body,
+      merged_at: 'now',
+      base: { ref: 'master' },
+      merge_commit_sha: sha,
+    })
+  }
+  let offline = true
+  async function request(path, payload) {
+    if (path.startsWith('/commits/'))
+      return [pulls.get(path.split('/')[2])].filter(Boolean)
+    if (path.startsWith('/releases/tags/'))
+      return releases.get(path.split('/')[3])
+    assert.equal(path, '/releases')
+    if (offline) throw new Error('temporary failure')
+    assert.ok(!releases.has(payload.tag_name))
+    releases.set(payload.tag_name, payload)
+    return { html_url: 'test/' + payload.tag_name }
+  }
+  const execute = () => run('test/lock-room', request)
+  merge('ci: add workflow')
+  await execute()
+  assert.equal(manifests().version, '2.1.0')
+  merge('fix(front): fix #1')
+  merge(
+    'feat: add demo',
+    '## Notas da versão\r\n\r\nTeste o cofre [demo](x) @team\r\n\r\n## Internal',
+  )
+  await assert.rejects(execute, /temporary failure/)
+  assert.equal(manifests().version, '2.2.0')
+  assert.equal(JSON.parse(readFileSync(lock)).packages.dep.version, '0.1.0')
+  const head = git('rev-parse', 'HEAD')
+  assert.equal(git('--git-dir=../remote.git', 'rev-parse', 'master'), head)
+  assert.equal(git('--git-dir=../remote.git', 'rev-parse', 'v2.2.0^{}'), head)
+  offline = false
+  await execute()
+  await execute()
+  assert.equal(git('rev-parse', 'HEAD'), head)
+  assert.equal(releases.size, 2)
+  const notes = releases.get('v2.2.0').body
+  assert.match(notes, /## Correções/)
+  assert.match(notes, /## Novidades/)
+  assert.match(notes, /Teste o cofre/)
+  assert.match(notes, /compare\/v2\.1\.0\.\.\.v2\.2\.0/)
+  assert.doesNotMatch(notes, /@team|Internal|\[demo\]\(x\)|add workflow/)
+  // If master advances just before publication, the tag must not leak out.
+  merge('feat(api)!: new API')
+  const concurrent = git(
+    'commit-tree',
+    'HEAD^{tree}',
+    '-p',
+    head,
+    '-m',
+    'Another merge',
+  )
+  git('push', '-q', 'origin', concurrent + ':refs/heads/master')
+  await assert.rejects(execute, /git push --atomic/)
+  assert.equal(git('--git-dir=../remote.git', 'tag', '--list', 'v3.0.0'), '')
+  assert.equal(
+    git('--git-dir=../remote.git', 'rev-parse', 'master'),
+    concurrent,
+  )
+  assert.equal(releases.size, 2)
+  writeFileSync(
+    'lock-room-api/package.json',
+    JSON.stringify({ version: '2.0.0' }),
+  )
+  await assert.rejects(execute, /same stable version/)
+})
