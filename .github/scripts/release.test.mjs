@@ -10,9 +10,24 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { classify, bump, manifests, run, runQualityChecks } from './release.mjs'
+import {
+  apiVersion,
+  classify,
+  bump,
+  manifests,
+  run,
+  runQualityChecks,
+} from './release.mjs'
 
 import { parseTitle, checkName } from './pr-title.mjs'
+
+test('use the run-ID API for dispatch without dropping merge_commit_sha from PR lookups', () => {
+  assert.equal(
+    apiVersion('/actions/workflows/quality.yml/dispatches'),
+    '2026-03-10',
+  )
+  assert.equal(apiVersion('/commits/abc/pulls'), '2022-11-28')
+})
 
 test('title validation and release levels share the same convention', () => {
   for (const title of [
