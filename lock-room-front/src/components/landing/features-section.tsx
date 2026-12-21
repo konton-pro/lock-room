@@ -89,7 +89,7 @@ const FEATURES = [
 ].map((feature) => ({ ...feature, still: feature.art(0) }))
 
 export function FeaturesSection() {
-  const motion = useSectionMotion('on')
+  const motion = useSectionMotion()
   const [frame, setFrame] = useState(0)
   useEffect(() => {
     if (!motion.running) return

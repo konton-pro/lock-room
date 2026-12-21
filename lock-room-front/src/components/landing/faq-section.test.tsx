@@ -27,7 +27,7 @@ afterEach(() => {
 })
 
 describe('Landing FAQ', () => {
-  it('renders the 3D question and honors reduced motion until playback is requested', () => {
+  it('starts the 3D question automatically even with reduced motion', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }))
     const { container, unmount } = render(<FaqSection />)
     expect(animateVault).toHaveBeenCalledWith(
@@ -35,13 +35,20 @@ describe('Landing FAQ', () => {
       'question',
     )
     const scene = vi.mocked(animateVault).mock.results[0].value
-    expect(scene.setPaused).toHaveBeenLastCalledWith(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Play 3D animation' }))
     expect(scene.setPaused).toHaveBeenLastCalledWith(false)
     fireEvent.click(screen.getByRole('button', { name: 'Pause 3D animation' }))
     expect(scene.setPaused).toHaveBeenLastCalledWith(true)
     unmount()
     expect(scene.destroy).toHaveBeenCalledOnce()
+  })
+  it('restores a manual pause in this session and allows playback again', () => {
+    sessionStorage.setItem('lock-room.motion', 'off')
+    render(<FaqSection />)
+    const scene = vi.mocked(animateVault).mock.results[0].value
+    expect(scene.setPaused).toHaveBeenLastCalledWith(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Play 3D animation' }))
+    expect(scene.setPaused).toHaveBeenLastCalledWith(false)
+    expect(sessionStorage.getItem('lock-room.motion')).toBe('on')
   })
   it('opens recovery first and allows comparing answers', () => {
     render(<FaqSection />)
