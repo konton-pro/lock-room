@@ -21,10 +21,15 @@ const authenticatedRoutes = new Elysia()
   .use(serverCryptoPlugin)
   .post(
     "/",
-    async ({ body, userId, serverCrypto, set }) => {
+    async ({ body, userId, serverCrypto, set, request }) => {
       const data = storeRecoverySchema.body.parse(body);
 
-      const recovery = await recoveryService.store(data, userId, serverCrypto);
+      const recovery = await recoveryService.store(
+        data,
+        userId,
+        serverCrypto,
+        request.headers.get("x-vault-version"),
+      );
 
       set.status = HTTP_STATUS.CREATED;
       return { cuid: recovery.cuid };

@@ -14,6 +14,7 @@ export type RecoveryKeyData = {
 
 export type SessionInput = {
   userCuid: string;
+  verifiedHash: string;
   sessionIdHash: string;
   ipSubnet: string;
   userAgentHash: string;

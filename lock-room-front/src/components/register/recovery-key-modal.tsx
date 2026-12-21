@@ -5,9 +5,15 @@ import { formatRecoveryKey } from '@/lib/crypto/recovery-crypto'
 export function RecoveryKeyModal({
   recoveryKey,
   onAcknowledged,
+  action = 'Continue to login',
+  replacing = false,
+  onCancel,
 }: {
   recoveryKey: string
   onAcknowledged: () => void
+  action?: string
+  replacing?: boolean
+  onCancel?: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [confirmed, setConfirmed] = useState(false)
@@ -60,9 +66,13 @@ export function RecoveryKeyModal({
       onCancel={(e) => e.preventDefault()}
     >
       <p className="auth-label">[ Recovery key ]</p>
-      <h2 id="recovery-title">Save your key.</h2>
+      <h2 id="recovery-title">
+        {replacing ? 'Save your new key.' : 'Save your key.'}
+      </h2>
       <p className="auth-intro" id="recovery-description">
-        Use this key to recover your vault if you forget your master password.
+        {replacing
+          ? 'This key replaces your current recovery key only if the password change succeeds. Keep both until you see confirmation.'
+          : 'Use this key to recover your vault if you forget your master password.'}{' '}
         Save it somewhere safe. You won’t see it again.
       </p>
       <code className="recovery-code" dir="ltr">
@@ -100,8 +110,13 @@ export function RecoveryKeyModal({
         disabled={!confirmed}
         onClick={onAcknowledged}
       >
-        Continue to login <ArrowRight size={20} />
+        {action} <ArrowRight size={20} />
       </button>
+      {onCancel && (
+        <button className="cancel-change" type="button" onClick={onCancel}>
+          Cancel password change
+        </button>
+      )}
     </dialog>
   )
 }

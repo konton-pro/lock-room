@@ -1,4 +1,5 @@
-import { LogOut } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, LogOut, Shield } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { useOperatorName } from '@/hooks/use-operator-name'
 import { useLogout } from '@/hooks/use-logout'
@@ -6,21 +7,62 @@ import { useLogout } from '@/hooks/use-logout'
 export const DashboardTopBar = () => {
   const operator = useOperatorName()
   const logout = useLogout()
+  const [open, setOpen] = useState(false)
+  const menu = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (event: PointerEvent) => {
+      if (!menu.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [open])
   return (
     <header>
       <Link className="brand" to="/dashboard">
         <span>[</span> LOCK-ROOM <span>]</span>
       </Link>
-      <div className="operator">
-        <svg viewBox="0 0 7 7" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M1 1h1v1H1zM3 1h1v2H3zM5 1h1v1H5zM2 2h1v1H2zM4 2h1v1H4zM1 3h2v2H1zM4 3h2v2H4zM2 5h3v1H2z"
-          />
-        </svg>
-        <span>
-          {operator === 'UNKNOWN' ? 'Account' : operator.toLowerCase()}
-        </span>
+      <div
+        className="account-menu"
+        ref={menu}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            setOpen(false)
+            trigger.current?.focus()
+          }
+        }}
+      >
+        <button
+          type="button"
+          ref={trigger}
+          className="operator"
+          aria-label={`Settings for ${operator === 'UNKNOWN' ? 'account' : operator.toLowerCase()}`}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <svg viewBox="0 0 7 7" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M1 1h1v1H1zM3 1h1v2H3zM5 1h1v1H5zM2 2h1v1H2zM4 2h1v1H4zM1 3h2v2H1zM4 3h2v2H4zM2 5h3v1H2z"
+            />
+          </svg>
+          <span>
+            {operator === 'UNKNOWN' ? 'Account' : operator.toLowerCase()}
+          </span>
+          <ChevronDown className="account-arrow" />
+        </button>
+        {open && (
+          <nav aria-label="Settings">
+            <p>Settings</p>
+            <Link to="/settings/security" onClick={() => setOpen(false)}>
+              <Shield size={16} /> Security
+            </Link>
+          </nav>
+        )}
       </div>
       <button
         className="logout"

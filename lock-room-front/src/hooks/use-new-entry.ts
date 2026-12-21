@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { vaultMutations, vaultQueries } from '@/queries/vault'
-import { importRawKey } from '@/lib/crypto/keys'
 import { encryptVaultField } from '@/lib/crypto/vault-crypto'
 import { encryptHeader } from '@/lib/vault-header'
 import type { VaultHeader } from '@/lib/vault-header'
@@ -20,7 +19,7 @@ export const useNewEntry = (onClose: () => void) => {
   }: VaultHeader & { body: string }) => {
     setState('saving')
     try {
-      const key = await importRawKey(vaultKeyStore.getKey() ?? '')
+      const key = vaultKeyStore.requireKey()
       const header = await encryptHeader({ title, icon }, key)
       const content = await encryptVaultField(body, key)
       await mutateAsync({

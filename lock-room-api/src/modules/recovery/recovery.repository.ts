@@ -1,6 +1,9 @@
 import { eq, and } from "drizzle-orm";
 import { db } from "@database/index";
 import { recoveryKeys } from "@schema/recovery-keys.schema";
+import { ConflictException } from "@exceptions/conflict.exception";
+import { userSessions } from "@schema/user-sessions.schema";
+import type { MasterKeyData } from "@modules/auth/auth.types";
 import { users } from "@schema/users.schema";
 import type {
   CreateRecoveryData,
@@ -33,7 +36,7 @@ export const recoveryRepository = {
   findByEmailAndHash: async (email: string, hash: string) => {
     const user = await db.query.users.findFirst({
       where: (u, { eq }) => eq(u.email, email),
-      columns: { id: true, cuid: true },
+      columns: { id: true, cuid: true, vaultVersion: true, authVersion: true },
     });
     if (!user) return null;
 
@@ -43,63 +46,70 @@ export const recoveryRepository = {
     });
     if (!recovery) return null;
 
-    return { ...recovery, userCuid: user.cuid };
+    return {
+      ...recovery,
+      userCuid: user.cuid,
+      vaultVersion: user.vaultVersion,
+      authVersion: user.authVersion,
+    };
   },
 
-  upsert: async (data: CreateRecoveryData) => {
-    const existing = await db.query.recoveryKeys.findFirst({
-      where: (r, { eq }) => eq(r.userId, data.userId),
-    });
-
-    if (existing) {
-      const [updated] = await db
-        .update(recoveryKeys)
-        .set({
-          encryptedPayload: data.encryptedPayload,
-          clientIv: data.clientIv,
-          clientTag: data.clientTag,
-          serverIv: data.serverIv,
-          serverTag: data.serverTag,
-          recoveryKeyHash: data.recoveryKeyHash,
-          updatedAt: new Date(),
+  upsert: async (data: CreateRecoveryData, version: string | null = null) =>
+    db.transaction(async (tx) => {
+      const [user] = await tx
+        .select()
+        .from(users)
+        .where(eq(users.id, data.userId))
+        .for("update");
+      if (!user || user.vaultVersion !== version)
+        throw new ConflictException("Vault changed");
+      const [saved] = await tx
+        .insert(recoveryKeys)
+        .values(data)
+        .onConflictDoUpdate({
+          target: recoveryKeys.userId,
+          set: { ...data, updatedAt: new Date() },
         })
-        .where(eq(recoveryKeys.userId, data.userId))
         .returning();
-      return updated;
-    }
+      return saved;
+    }),
 
-    const [created] = await db.insert(recoveryKeys).values(data).returning();
-    return created;
-  },
-
-  updatePayload: async (userId: number, data: UpdateRecoveryPayload) => {
-    const [updated] = await db
-      .update(recoveryKeys)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(recoveryKeys.userId, userId))
-      .returning();
-    return updated;
-  },
-
-  updateUserPassword: async (email: string, hashedPassword: string) => {
-    await db
-      .update(users)
-      .set({ password: hashedPassword, updatedAt: new Date() })
-      .where(eq(users.email, email));
-  },
-
-  updateUserMasterKey: async (
-    email: string,
-    data: {
-      encryptedMasterKey: string;
-      masterKeyIv: string;
-      masterKeyTag: string;
-      masterKeySalt: string;
-    },
-  ) => {
-    await db
-      .update(users)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(users.email, email));
-  },
+  reset: (
+    userId: number,
+    version: string | null,
+    hash: string,
+    password: string,
+    keys: MasterKeyData,
+    payload: UpdateRecoveryPayload,
+  ) =>
+    db.transaction(async (tx) => {
+      const [user] = await tx
+        .select()
+        .from(users)
+        .where(eq(users.id, userId))
+        .for("update");
+      if (!user || user.vaultVersion !== version)
+        throw new ConflictException("Vault changed");
+      const [updated] = await tx
+        .update(recoveryKeys)
+        .set({ ...payload, updatedAt: new Date() })
+        .where(
+          and(
+            eq(recoveryKeys.userId, userId),
+            eq(recoveryKeys.recoveryKeyHash, hash),
+          ),
+        )
+        .returning({ id: recoveryKeys.id });
+      if (!updated) throw new ConflictException("Recovery key changed");
+      await tx
+        .update(users)
+        .set({
+          ...keys,
+          password,
+          updatedAt: new Date(),
+          pendingPasswordChange: null,
+        })
+        .where(eq(users.id, userId));
+      await tx.delete(userSessions).where(eq(userSessions.userId, userId));
+    }),
 };

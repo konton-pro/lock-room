@@ -95,6 +95,49 @@ body:has(.dashboard dialog[open]) {
     border: 1px solid #414141;
     shape-rendering: crispEdges;
   }
+  .account-menu {
+    margin-left: auto;
+    min-width: 0;
+    position: relative;
+    z-index: 4;
+  }
+  .account-menu .operator {
+    max-width: 100%;
+  }
+  .operator .account-arrow {
+    width: 17px;
+    height: 17px;
+    border: 0;
+    shape-rendering: auto;
+  }
+  .operator[aria-expanded='true'] .account-arrow {
+    transform: rotate(180deg);
+  }
+  .account-menu nav {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 180px;
+    border: 1px solid #444;
+    background: #0a0a0a;
+    padding: 6px;
+  }
+  .account-menu nav p {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #aaa;
+    padding: 10px;
+  }
+  .account-menu nav a {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 10px;
+  }
+  .account-menu nav a:is(:hover, :focus-visible) {
+    background: #222;
+  }
   .logout {
     border-left: 1px solid #353535;
     padding: 5px 0 5px 25px;

@@ -1,5 +1,9 @@
 const SENSITIVE_FIELDS = new Set([
   "password",
+  "currentPassword",
+  "encryptedMasterKey",
+  "recoveryEncryptedPayload",
+  "entries",
   "newPassword",
   "token",
   "secret",
@@ -30,9 +34,7 @@ const redactSensitiveFields = (value: unknown): unknown => {
 };
 
 const isJsonRequest = (request: Request) =>
-  (request.headers.get("content-type") ?? "").includes(
-    "application/json",
-  );
+  (request.headers.get("content-type") ?? "").includes("application/json");
 
 const HEADER_ALLOWLIST = new Set([
   "host",
@@ -47,9 +49,7 @@ const HEADER_ALLOWLIST = new Set([
   "cookie",
 ]);
 
-export const sanitizeHeaders = (
-  headers: Headers,
-): Record<string, string> => {
+export const sanitizeHeaders = (headers: Headers): Record<string, string> => {
   const sanitized: Record<string, string> = {};
 
   headers.forEach((value, key) => {
@@ -62,7 +62,8 @@ export const sanitizeHeaders = (
 };
 
 export const parseBody = (request: Request): Promise<unknown> =>
-  isJsonRequest(request)
+  isJsonRequest(request) &&
+  !new URL(request.url).pathname.startsWith("/auth/change-password")
     ? request
         .clone()
         .json()

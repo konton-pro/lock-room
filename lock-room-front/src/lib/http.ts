@@ -1,4 +1,5 @@
 import ky from 'ky'
+import { vaultKeyStore } from '@/stores/vault-key-store'
 import { env } from '@/env'
 import { handleUnauthorizedSession } from '@/lib/session'
 
@@ -22,10 +23,10 @@ const shouldHandleUnauthorized = (
   context: RequestContext,
   isClient: boolean,
 ): boolean =>
-  status === UNAUTHORIZED_STATUS
-  && context.protectedRoute === true
-  && context.suppressUnauthorizedRedirect !== true
-  && isClient
+  status === UNAUTHORIZED_STATUS &&
+  context.protectedRoute === true &&
+  context.suppressUnauthorizedRedirect !== true &&
+  isClient
 
 export const protectedRouteOptions = (options: ProtectedRouteOptions = {}) => ({
   context: {
@@ -38,6 +39,17 @@ export const http = ky.create({
   prefixUrl: BASE_URL,
   credentials: 'include',
   hooks: {
+    beforeRequest: [
+      (request, options) => {
+        if (
+          getRequestContext(options.context).protectedRoute &&
+          request.method !== 'GET'
+        ) {
+          const version = vaultKeyStore.getVersion()
+          if (version) request.headers.set('X-Vault-Version', version)
+        }
+      },
+    ],
     afterResponse: [
       (_request, options, response) => {
         const context = getRequestContext(options.context)

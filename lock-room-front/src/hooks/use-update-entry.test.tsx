@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { generateRandomKey } from '@/lib/crypto/keys'
+import { generateRandomKey, importRawKey } from '@/lib/crypto/keys'
 import { decryptVaultField } from '@/lib/crypto/vault-crypto'
 import { parseHeader } from '@/lib/vault-header'
 import type { VaultListItem } from '@/services/vault'
@@ -37,10 +37,17 @@ const listItem = (cuid: string): VaultListItem => ({
 describe('useUpdateEntry', () => {
   let masterKey: string
 
-  beforeEach(() => {
+  let key: CryptoKey
+
+  beforeEach(async () => {
     updateMock.mockReset()
     masterKey = generateRandomKey()
-    vaultKeyStore.setKey(masterKey)
+    key = await importRawKey(masterKey)
+    await vaultKeyStore.unlock(masterKey, {
+      version: null,
+      accountId: null,
+      authVersion: 1,
+    })
   })
 
   it('sends only ciphertext with fresh, distinct IVs and refreshes the caches', async () => {
@@ -77,13 +84,13 @@ describe('useUpdateEntry', () => {
       await decryptVaultField(
         payload.encryptedHeader,
         payload.clientHeaderIv,
-        masterKey,
+        key,
       ),
       false,
     )
     expect(header).toEqual({ title: 'New title', icon: 'mail' })
     expect(
-      await decryptVaultField(payload.encryptedBody, payload.clientIv, masterKey),
+      await decryptVaultField(payload.encryptedBody, payload.clientIv, key),
     ).toBe('new secret')
 
     const items = queryClient.getQueryData<VaultListItem[]>(['vault', 'list'])

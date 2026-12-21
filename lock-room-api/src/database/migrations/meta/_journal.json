@@ -50,6 +50,20 @@
       "when": 1797742932418,
       "tag": "0006_vault_header_iv",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797791519838,
+      "tag": "0007_password_change",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797798012791,
+      "tag": "0008_opaque_auth",
+      "breakpoints": true
     }
   ]
 }

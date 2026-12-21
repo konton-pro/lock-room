@@ -19,6 +19,13 @@ import { loginSchema, registerSchema } from "@modules/auth/auth.schema";
 import { loginDocs, logoutDocs, registerDocs } from "@modules/auth/auth.docs";
 import { HTTP_STATUS } from "@plugins/core/error-handler/http-status.constants";
 
+import {
+  changePassword,
+  passwordChangeStatus,
+  preparePasswordChange,
+} from "./password-change.schema";
+import { passwordChangeService } from "./password-change.service";
+
 export const authRoutes = new Elysia({ prefix: "/auth" })
   .use(serverCryptoPlugin)
   .use(rateLimitAuthPlugin)
@@ -53,12 +60,8 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
     "/login",
     async ({ body, request, set }) => {
       const data = loginSchema.body.parse(body);
-      const { userCuid, name, masterKeyData } = await authService.login(
-        data.email,
-        data.password,
-      );
-
-      await authRepository.deleteSessionsByUserCuid(userCuid);
+      const { userCuid, name, masterKeyData, vaultVersion, verifiedHash } =
+        await authService.login(data.email, data.password);
 
       const sessionId = generateSessionId();
       const sessionIdHash = hashSessionId(sessionId);
@@ -70,6 +73,7 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
 
       await authRepository.createSession({
         userCuid,
+        verifiedHash,
         sessionIdHash,
         ipSubnet: requestIpSubnet,
         userAgentHash: requestUserAgentHash,
@@ -78,11 +82,66 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
 
       set.headers["set-cookie"] = buildSessionCookie(sessionId, expiresAt);
 
-      return { name, ...masterKeyData };
+      return { name, ...masterKeyData, vaultVersion };
     },
     loginDocs,
   )
   .use(sessionGuard)
+  .post(
+    "/change-password/prepare",
+    async ({ body, userId, sessionIdHash, serverCrypto, set }) => {
+      const data = preparePasswordChange.parse(body);
+      set.headers["cache-control"] = "no-store";
+      return passwordChangeService.prepare(
+        userId,
+        sessionIdHash,
+        data.currentPassword,
+        serverCrypto,
+      );
+    },
+    {
+      detail: {
+        tags: ["Auth"],
+        summary: "Verify credentials and fetch the encrypted vault snapshot",
+      },
+    },
+  )
+  .post(
+    "/change-password",
+    async ({ body, userId, sessionIdHash, serverCrypto, set }) => {
+      await passwordChangeService.commit(
+        userId,
+        sessionIdHash,
+        changePassword.parse(body),
+        serverCrypto,
+      );
+      set.status = HTTP_STATUS.NO_CONTENT;
+    },
+    {
+      detail: {
+        tags: ["Auth"],
+        summary: "Atomically replace credentials and all encrypted entries",
+      },
+    },
+  )
+  .post(
+    "/change-password/status",
+    async ({ body, userId, sessionIdHash }) => {
+      const data = passwordChangeStatus.parse(body);
+      return passwordChangeService.resolve(
+        userId,
+        sessionIdHash,
+        data.changeId,
+        data.previousVersion,
+      );
+    },
+    {
+      detail: {
+        tags: ["Auth"],
+        summary: "Confirm a password change or cancel it if still pending",
+      },
+    },
+  )
   .post(
     "/logout",
     async ({ sessionIdHash, set }) => {

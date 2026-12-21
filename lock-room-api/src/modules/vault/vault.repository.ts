@@ -3,24 +3,38 @@ import { db } from "@database/index";
 import { vault } from "@schema/vault.schema";
 import type { CreateVaultData } from "@modules/vault/vault.types";
 
+import { users } from "@schema/users.schema";
+import { ConflictException } from "@exceptions/conflict.exception";
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// A tab may still hold the old key after another tab changes the password.
+export function withVaultVersion<T>(
+  cuid: string,
+  version: string | null,
+  write: (tx: Tx, userId: number) => Promise<T>,
+) {
+  return db.transaction(async (tx) => {
+    const [user] = await tx
+      .select({ id: users.id, version: users.vaultVersion })
+      .from(users)
+      .where(eq(users.cuid, cuid))
+      .for("share");
+    if (!user || user.version !== version)
+      throw new ConflictException("Vault changed. Sign in again.");
+    return write(tx, user.id);
+  });
+}
+
 export const vaultRepository = {
-  create: async (data: CreateVaultData) => {
-    const user = await db.query.users.findFirst({
-      where: (u, { eq }) => eq(u.cuid, data.userCuid),
-      columns: { id: true },
-    });
-
-    if (!user) return null;
-
-    const { userCuid: _, ...fields } = data;
-
-    const [item] = await db
-      .insert(vault)
-      .values({ ...fields, userId: user.id })
-      .returning();
-
-    return item;
-  },
+  create: ({ userCuid, ...fields }: CreateVaultData, version: string | null) =>
+    withVaultVersion(userCuid, version, async (tx, userId) => {
+      const [item] = await tx
+        .insert(vault)
+        .values({ ...fields, userId })
+        .returning();
+      return item;
+    }),
 
   findByCuid: async (cuid: string) => {
     return (
@@ -43,57 +57,32 @@ export const vaultRepository = {
     });
   },
 
-  removeByCuid: async (cuid: string, userCuid: string) => {
-    const user = await db.query.users.findFirst({
-      where: (u, { eq }) => eq(u.cuid, userCuid),
-      columns: { id: true },
-    });
+  removeByCuid: (cuid: string, userCuid: string, version: string | null) =>
+    withVaultVersion(userCuid, version, async (tx, userId) => {
+      await tx
+        .delete(vault)
+        .where(and(eq(vault.cuid, cuid), eq(vault.userId, userId)));
+    }),
 
-    if (!user) return;
-
-    await db
-      .delete(vault)
-      .where(and(eq(vault.cuid, cuid), eq(vault.userId, user.id)));
-  },
-
-  update: async (
+  update: (
     cuid: string,
     userCuid: string,
-    fields: Omit<CreateVaultData, "userCuid" | "clientHeaderIv"> & {
-      clientHeaderIv: Buffer;
-    },
-  ) => {
-    const user = await db.query.users.findFirst({
-      where: (u, { eq }) => eq(u.cuid, userCuid),
-      columns: { id: true },
-    });
-    if (!user) return null;
-    const [updated] = await db
-      .update(vault)
-      .set({ ...fields, updatedAt: new Date() })
-      .where(and(eq(vault.cuid, cuid), eq(vault.userId, user.id)))
-      .returning({ cuid: vault.cuid });
-    return updated ?? null;
-  },
-
-  updateHeader: async (
-    cuid: string,
-    userCuid: string,
-    fields: Pick<
-      CreateVaultData,
-      "encryptedHeader" | "serverHeaderIv" | "serverHeaderTag"
-    > & { clientHeaderIv: Buffer },
-  ) => {
-    const user = await db.query.users.findFirst({
-      where: (u, { eq }) => eq(u.cuid, userCuid),
-      columns: { id: true },
-    });
-    if (!user) return null;
-    const [updated] = await db
-      .update(vault)
-      .set({ ...fields, updatedAt: new Date() })
-      .where(and(eq(vault.cuid, cuid), eq(vault.userId, user.id)))
-      .returning({ cuid: vault.cuid });
-    return updated ?? null;
-  },
+    fields:
+      | (Omit<CreateVaultData, "userCuid" | "clientHeaderIv"> & {
+          clientHeaderIv: Buffer;
+        })
+      | (Pick<
+          CreateVaultData,
+          "encryptedHeader" | "serverHeaderIv" | "serverHeaderTag"
+        > & { clientHeaderIv: Buffer }),
+    version: string | null,
+  ) =>
+    withVaultVersion(userCuid, version, async (tx, userId) => {
+      const [updated] = await tx
+        .update(vault)
+        .set({ ...fields, updatedAt: new Date() })
+        .where(and(eq(vault.cuid, cuid), eq(vault.userId, userId)))
+        .returning({ cuid: vault.cuid });
+      return updated ?? null;
+    }),
 };

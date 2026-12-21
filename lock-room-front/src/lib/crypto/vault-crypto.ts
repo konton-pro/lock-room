@@ -1,4 +1,3 @@
-import { importRawKey } from '@/lib/crypto/keys'
 import { fromBase64, toBase64 } from '@/lib/crypto/encoding'
 
 export const encryptVaultField = async (text: string, key: CryptoKey) => {
@@ -14,9 +13,8 @@ export const encryptVaultField = async (text: string, key: CryptoKey) => {
 export const decryptVaultField = async (
   encryptedBase64: string,
   clientIvBase64: string,
-  masterKeyHex: string,
+  key: CryptoKey,
 ): Promise<string> => {
-  const key = await importRawKey(masterKeyHex)
   const iv = fromBase64(clientIvBase64)
   const combined = fromBase64(encryptedBase64)
   const plaintext = await crypto.subtle.decrypt(

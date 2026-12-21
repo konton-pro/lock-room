@@ -4,9 +4,9 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 import { recoveryMutations } from '@/queries/recovery'
-import { deriveKeyFromPassword } from '@/lib/crypto/keys'
-import { encrypt } from '@/lib/crypto/cipher'
-import { toBase64 } from '@/lib/crypto/encoding'
+import { opaqueClient } from '@/lib/crypto/opaque'
+import { wrapVaultKey } from '@/lib/crypto/vault-key-wrap'
+import { finishRecoveryReset, startRecoveryReset } from '@/services/opaque-auth'
 import {
   hashRecoveryKey,
   encryptMasterKeyWithRecoveryKey,
@@ -43,6 +43,7 @@ const resetSchema = z
 
 export const useRecoverForm = () => {
   const [step, setStep] = useState<Step>('verify')
+  const [vaultVersion, setVaultVersion] = useState<string | null>(null)
   const [storedEmail, setStoredEmail] = useState('')
   const [storedRecoveryKey, setStoredRecoveryKey] = useState('')
   const [masterKey, setMasterKey] = useState<string | null>(null)
@@ -51,7 +52,6 @@ export const useRecoverForm = () => {
   const navigate = useNavigate()
 
   const { mutateAsync: verifyKey } = useMutation(recoveryMutations.verify())
-  const { mutateAsync: resetAccount } = useMutation(recoveryMutations.reset())
 
   const verifyForm = useForm({
     validators: { onSubmit: verifySchema },
@@ -71,6 +71,7 @@ export const useRecoverForm = () => {
           response.tag,
           normalized,
         )
+        setVaultVersion(response.vaultVersion ?? null)
         setStoredEmail(value.email.toLowerCase())
         setStoredRecoveryKey(normalized)
         setMasterKey(decrypted)
@@ -88,32 +89,33 @@ export const useRecoverForm = () => {
       if (!masterKey) return
       clearError()
       try {
-        const saltBytes = crypto.getRandomValues(new Uint8Array(16))
-        const wrapKey = await deriveKeyFromPassword(
+        const recoveryKeyHash = await hashRecoveryKey(storedRecoveryKey)
+        const registration = await opaqueClient.startRegistration(
           value.newPassword,
-          saltBytes.buffer,
         )
-        const { encrypted, iv, tag } = await encrypt(
-          new TextEncoder().encode(masterKey).buffer,
-          wrapKey,
-        )
-
-        const [recoveryKeyHash, newRecoveryPayload] = await Promise.all([
-          hashRecoveryKey(storedRecoveryKey),
-          encryptMasterKeyWithRecoveryKey(masterKey, storedRecoveryKey),
-        ])
-
-        await resetAccount({
+        const started = await startRecoveryReset({
           email: storedEmail,
           recoveryKeyHash,
-          newPassword: value.newPassword,
-          newEncryptedPayload: newRecoveryPayload.encrypted,
-          newIv: newRecoveryPayload.iv,
-          newTag: newRecoveryPayload.tag,
-          newEncryptedMasterKey: encrypted,
-          newMasterKeyIv: iv,
-          newMasterKeyTag: tag,
-          newMasterKeySalt: toBase64(saltBytes.buffer),
+          registrationRequest: registration.registrationRequest,
+        })
+        const { registrationRecord, exportKey } =
+          await opaqueClient.finishRegistration(
+            registration.clientRegistrationState,
+            started.registrationResponse,
+            value.newPassword,
+          )
+        const [wrapped, recovery] = await Promise.all([
+          wrapVaultKey(exportKey, started.accountId, masterKey),
+          encryptMasterKeyWithRecoveryKey(masterKey, storedRecoveryKey),
+        ])
+        await finishRecoveryReset({
+          flowId: started.flowId,
+          vaultVersion,
+          registrationRecord,
+          ...wrapped,
+          recoveryEncryptedPayload: recovery.encrypted,
+          recoveryIv: recovery.iv,
+          recoveryTag: recovery.tag,
         })
 
         navigate({ to: '/login' })

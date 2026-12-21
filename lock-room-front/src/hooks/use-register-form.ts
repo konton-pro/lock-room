@@ -3,10 +3,10 @@ import { useForm } from '@tanstack/react-form'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
-import { authMutations } from '@/queries/auth'
-import { generateRandomKey, deriveKeyFromPassword } from '@/lib/crypto/keys'
-import { encrypt } from '@/lib/crypto/cipher'
-import { toBase64 } from '@/lib/crypto/encoding'
+import { generateRandomKey } from '@/lib/crypto/keys'
+import { opaqueClient } from '@/lib/crypto/opaque'
+import { wrapVaultKey } from '@/lib/crypto/vault-key-wrap'
+import { finishRegistration, startRegistration } from '@/services/opaque-auth'
 import {
   generateRecoveryKey,
   hashRecoveryKey,
@@ -30,36 +30,40 @@ export const registerSchema = z
     }
   })
 
-const buildRegistrationPayload = async (password: string) => {
-  const masterKey = generateRandomKey()
-  const saltBytes = crypto.getRandomValues(new Uint8Array(16))
-  const wrapKey = await deriveKeyFromPassword(password, saltBytes.buffer)
-  const { encrypted, iv, tag } = await encrypt(
-    new TextEncoder().encode(masterKey).buffer,
-    wrapKey,
+const registerWithOpaque = async (
+  name: string,
+  email: string,
+  password: string,
+) => {
+  const registration = await opaqueClient.startRegistration(password)
+  const started = await startRegistration(
+    email,
+    registration.registrationRequest,
   )
-
+  const { registrationRecord, exportKey } =
+    await opaqueClient.finishRegistration(
+      registration.clientRegistrationState,
+      started.registrationResponse,
+      password,
+    )
+  const vaultKey = generateRandomKey()
   const recoveryKey = generateRecoveryKey()
-  const [recoveryKeyHash, recoveryPayload] = await Promise.all([
+  const [wrapped, recoveryKeyHash, recovery] = await Promise.all([
+    wrapVaultKey(exportKey, started.accountId, vaultKey),
     hashRecoveryKey(recoveryKey),
-    encryptMasterKeyWithRecoveryKey(masterKey, recoveryKey),
+    encryptMasterKeyWithRecoveryKey(vaultKey, recoveryKey),
   ])
-
-  return {
-    recoveryKey,
-    masterKeyPayload: {
-      encryptedMasterKey: encrypted,
-      masterKeyIv: iv,
-      masterKeyTag: tag,
-      masterKeySalt: toBase64(saltBytes.buffer),
-    },
-    recoveryPayload: {
-      recoveryEncryptedPayload: recoveryPayload.encrypted,
-      recoveryIv: recoveryPayload.iv,
-      recoveryTag: recoveryPayload.tag,
-      recoveryKeyHash,
-    },
-  }
+  await finishRegistration({
+    flowId: started.flowId,
+    name,
+    registrationRecord,
+    ...wrapped,
+    recoveryKeyHash,
+    recoveryEncryptedPayload: recovery.encrypted,
+    recoveryIv: recovery.iv,
+    recoveryTag: recovery.tag,
+  })
+  return recoveryKey
 }
 
 export const useRegisterForm = () => {
@@ -67,7 +71,10 @@ export const useRegisterForm = () => {
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null)
   const navigate = useNavigate()
 
-  const { mutateAsync, reset } = useMutation(authMutations.register())
+  const { mutateAsync, reset } = useMutation({
+    mutationFn: (value: { name: string; email: string; password: string }) =>
+      registerWithOpaque(value.name, value.email, value.password),
+  })
   const resetMutation = () => {
     reset()
     setError(false)
@@ -79,17 +86,10 @@ export const useRegisterForm = () => {
     onSubmit: async ({ value }) => {
       setError(false)
       try {
-        const {
-          recoveryKey: key,
-          masterKeyPayload,
-          recoveryPayload,
-        } = await buildRegistrationPayload(value.password)
-        await mutateAsync({
+        const key = await mutateAsync({
           name: value.name,
           email: value.email.toLowerCase(),
           password: value.password,
-          ...masterKeyPayload,
-          ...recoveryPayload,
         })
         setRecoveryKey(key)
       } catch {

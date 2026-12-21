@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { vaultMutations, vaultQueries } from '@/queries/vault'
-import { importRawKey } from '@/lib/crypto/keys'
 import { encryptVaultField } from '@/lib/crypto/vault-crypto'
 import { encryptHeader } from '@/lib/vault-header'
 import type { VaultHeader } from '@/lib/vault-header'
@@ -14,7 +13,7 @@ export function useUpdateEntry(id: string, onSaved: () => void) {
   return useMutation({
     // Header and body get fresh IVs on every edit; only ciphertext is sent.
     mutationFn: async ({ title, icon, body }: EntryEdit) => {
-      const key = await importRawKey(vaultKeyStore.getKey() ?? '')
+      const key = vaultKeyStore.requireKey()
       const header = await encryptHeader({ title, icon }, key)
       const content = await encryptVaultField(body, key)
       const payload = {
