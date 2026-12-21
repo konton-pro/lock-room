@@ -44,7 +44,7 @@ O workflow [Release](../.github/workflows/release.yml) consulta os PRs integrado
 2. Atualiza os três arquivos em um commit `chore(release): vX.Y.Z`. Envia o commit e a tag anotada juntos, sem sobrescrever referências. A tag aponta para o commit de versionamento.
 3. Publica a GitHub Release com o texto salvo na tag.
 
-A proteção da `master` também vale para pushes diretos. O bot de release valida o título `chore(release)` e dispara o workflow de qualidade com `GITHUB_TOKEN` na branch temporária `automation/version-<sha>`. Ele só envia a versão quando o workflow termina com sucesso no mesmo commit. Depois da tentativa, o bot remove a branch temporária.
+A proteção da `master` também vale para pushes diretos. O bot de release valida o título `chore(release)` e dispara o workflow de qualidade com `GITHUB_TOKEN` na branch temporária `automation/version-<sha>`. O GitHub não considera os jobs de `workflow_dispatch` na regra da branch. O bot confere o SHA, a execução, a tentativa e as etapas obrigatórias dos dois jobs. Somente após validar ambos, registra os resultados pela API de checks com links para os jobs originais. Depois da tentativa, o bot remove a branch temporária.
 
 Se a publicação falhar, abra **Actions → Release → Run workflow**, selecione `master` e execute. Se o envio da tag já tiver ocorrido, a automação recupera as notas para concluir a publicação. Se outro merge tiver chegado antes do envio, a próxima execução recalcula a versão. Não mova tags publicadas.
 

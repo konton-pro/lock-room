@@ -101,6 +101,69 @@ test('a failed run or a different version commit must block the release', async 
   }
 })
 
+function successfulRun(head_sha) {
+  return {
+    id: 123,
+    run_attempt: 2,
+    status: 'completed',
+    conclusion: 'success',
+    head_sha,
+  }
+}
+
+function qualityJobs(sha) {
+  return ['Frontend', 'API'].map((name) => ({
+    ...successfulRun(sha),
+    name,
+    run_id: 123,
+    html_url: 'test/jobs/' + name,
+    steps: [
+      'Lint',
+      'Typecheck',
+      'Tests',
+      'Build',
+      'Apply migrations to the test database',
+    ].map((name) => ({ name, conclusion: 'success' })),
+  }))
+}
+
+test('only verified jobs for the exact release commit can satisfy branch rules', async () => {
+  for (const mutate of [
+    (jobs) => jobs.pop(),
+    (jobs) => jobs.push(jobs[0]),
+    (jobs) => {
+      jobs[1].head_sha = 'other'
+    },
+    (jobs) => {
+      jobs[1].run_id = 99
+    },
+    (jobs) => {
+      jobs[1].conclusion = 'skipped'
+    },
+    (jobs) => {
+      jobs[1].steps[0].conclusion = 'failure'
+    },
+    (jobs) => {
+      jobs[0].steps[1].conclusion = 'skipped'
+    },
+    (jobs) => jobs[1].steps.pop(),
+  ]) {
+    const jobs = qualityJobs('expected')
+    mutate(jobs)
+    const request = async (path) => {
+      if (path.endsWith('/dispatches'))
+        return { workflow_run_id: 123, html_url: 'test/ci' }
+      if (path === '/actions/runs/123') return successfulRun('expected')
+      assert.equal(path, '/actions/runs/123/attempts/2/jobs')
+      return { jobs }
+    }
+    await assert.rejects(
+      runQualityChecks(request, 'expected'),
+      /Unverified release job/,
+    )
+  }
+})
+
 test('a real atomic git push plus a simulated GitHub outage and retry', async (t) => {
   const start = process.cwd()
   const dir = mkdtempSync(join(tmpdir(), 'lock-room-release-'))
@@ -154,6 +217,7 @@ test('a real atomic git push plus a simulated GitHub outage and retry', async (t
       merge_commit_sha: sha,
     })
   }
+  const checks = []
   let offline = true
   async function request(path, payload) {
     if (path.startsWith('/commits/'))
@@ -161,7 +225,9 @@ test('a real atomic git push plus a simulated GitHub outage and retry', async (t
     if (path.startsWith('/releases/tags/'))
       return releases.get(path.split('/')[3])
     if (path === '/check-runs') {
-      assert.equal(payload.name, 'PR title')
+      checks.push(payload.name)
+      if (payload.name !== 'PR title')
+        assert.equal(payload.details_url, 'test/jobs/' + payload.name)
       assert.equal(payload.conclusion, 'success')
       assert.equal(payload.head_sha, git('rev-parse', 'HEAD'))
       assert.equal(
@@ -186,11 +252,10 @@ test('a real atomic git push plus a simulated GitHub outage and retry', async (t
       return { workflow_run_id: 123, html_url: 'test/ci' }
     }
     if (path === '/actions/runs/123') {
-      return {
-        head_sha: git('rev-parse', 'HEAD'),
-        status: 'completed',
-        conclusion: 'success',
-      }
+      return successfulRun(git('rev-parse', 'HEAD'))
+    }
+    if (path === '/actions/runs/123/attempts/2/jobs') {
+      return { jobs: qualityJobs(git('rev-parse', 'HEAD')) }
     }
     assert.equal(path, '/releases')
     if (offline) throw new Error('temporary failure')
@@ -208,6 +273,7 @@ test('a real atomic git push plus a simulated GitHub outage and retry', async (t
     '## Notas da versão\r\n\r\nTeste o cofre [demo](x) @team\r\n\r\n## Internal',
   )
   await assert.rejects(execute, /temporary failure/)
+  assert.deepEqual(checks, ['PR title', 'Frontend', 'API'])
   assert.equal(manifests().version, '2.2.0')
   assert.equal(JSON.parse(readFileSync(lock)).packages.dep.version, '0.1.0')
   const head = git('rev-parse', 'HEAD')

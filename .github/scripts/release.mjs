@@ -133,6 +133,48 @@ async function publish(request, tag) {
   console.log('Published', release.html_url)
 }
 
+// GitHub branch rules ignore workflow_dispatch jobs. Report the verified
+// results through the Checks API just for the staged release commit.
+async function reportQualityChecks(request, run, sha) {
+  const { jobs } = await request(
+    '/actions/runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs',
+  )
+  const verified = ['Frontend', 'API'].map((name) => {
+    const matches = jobs.filter((job) => job.name === name)
+    const job = matches[0]
+    const required = ['Lint', 'Typecheck', 'Tests', 'Build']
+    if (name === 'API') required.push('Apply migrations to the test database')
+    if (
+      matches.length !== 1 ||
+      job.run_id !== run.id ||
+      job.head_sha !== sha ||
+      job.status !== 'completed' ||
+      job.conclusion !== 'success' ||
+      !job.html_url ||
+      !required.every((step) =>
+        job.steps.some((s) => s.name === step && s.conclusion === 'success'),
+      )
+    )
+      throw new Error('Unverified release job: ' + name)
+    return job
+  })
+
+  // Verify both before reporting either one.
+  for (const job of verified) {
+    await request('/check-runs', {
+      name: job.name,
+      head_sha: sha,
+      status: 'completed',
+      conclusion: job.conclusion,
+      details_url: job.html_url,
+      output: {
+        title: job.name + ' · release validation',
+        summary: '[View the original checks](' + job.html_url + ')',
+      },
+    })
+  }
+}
+
 // A push made with GITHUB_TOKEN does not start another push workflow.
 // Dispatch the same read-only CI as a PR, against the actual version commit.
 export async function runQualityChecks(request, sha) {
@@ -150,7 +192,12 @@ export async function runQualityChecks(request, sha) {
     if (run.status === 'completed') {
       if (run.conclusion !== 'success')
         throw new Error('Quality checks: ' + run.conclusion)
-      return
+      if (
+        run.id !== dispatch.workflow_run_id ||
+        !Number.isSafeInteger(run.run_attempt)
+      )
+        throw new Error('Unverified quality run')
+      return reportQualityChecks(request, run, sha)
     }
     await setTimeout(10_000)
   }
