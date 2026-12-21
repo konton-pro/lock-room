@@ -4,7 +4,9 @@ import { GeneratorPanel } from '@/components/generator/generator-panel'
 
 export function PasswordGenerator({
   onGenerate,
+  rememberOptions,
 }: {
+  rememberOptions?: boolean
   onGenerate: (password: string) => void
 }) {
   const panel = useId()
@@ -23,6 +25,7 @@ export function PasswordGenerator({
       {open && (
         <div id={panel}>
           <GeneratorPanel
+            rememberOptions={rememberOptions}
             compact
             useLabel="Use password"
             onUse={(password) => {

@@ -1,0 +1,257 @@
+import { useEffect, useRef, useState } from 'react'
+import { RotateCcw } from 'lucide-react'
+import { VaultToolbar } from '@/components/dashboard/vault-toolbar'
+import { VaultEntries } from '@/components/dashboard/vault-entries'
+import { VaultCardView } from '@/components/dashboard/vault-card-view'
+import { VaultDialog } from '@/components/dashboard/vault-dialog'
+import { EntryDialog } from '@/components/dashboard/entry-dialog'
+import type { EntryDraft } from '@/components/dashboard/entry-dialog'
+import { GeneratorPanel } from '@/components/generator/generator-panel'
+import { SectionIndex } from './site-elements'
+import '../generator/generator.css'
+import '../dashboard/dashboard.css'
+
+type Sample = EntryDraft & { cuid: string; createdAt: string }
+
+const samples: Sample[] = [
+  {
+    cuid: '8F21',
+    title: 'GitHub',
+    icon: 'auto',
+    body: 'demo-fox!42',
+    createdAt: '2025-06-18T10:00:00',
+  },
+  {
+    cuid: '205A',
+    title: 'Studio Wi-Fi',
+    icon: 'auto',
+    body: 'maple-river-42',
+    createdAt: '2025-06-16T10:00:00',
+  },
+  {
+    cuid: '61BC',
+    title: 'Stripe API key',
+    icon: 'auto',
+    body: 'demo_key_8317',
+    createdAt: '2025-06-11T10:00:00',
+  },
+  {
+    cuid: '3E76',
+    title: 'Figma',
+    icon: 'auto',
+    body: 'sample-lime-35',
+    createdAt: '2025-06-08T10:00:00',
+  },
+  {
+    cuid: '41D7',
+    title: 'Recovery codes',
+    icon: 'key',
+    body: 'Sample codes\nPINE-0462\nLAKE-9273\nMINT-2051',
+    createdAt: '2025-06-05T10:00:00',
+  },
+  {
+    cuid: '5CF0',
+    title: 'Private note',
+    icon: 'auto',
+    body: 'Studio locker 24\nDemo combination 14-36-09',
+    createdAt: '2025-06-02T10:00:00',
+  },
+]
+
+type Panel =
+  | { kind: 'generate' }
+  | { kind: 'create'; body?: string }
+  | { kind: 'edit' | 'delete'; entry: Sample }
+
+function SampleCard({
+  entry,
+  onAction,
+}: {
+  entry: Sample
+  onAction: (panel: Panel) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [revealed, setRevealed] = useState(false)
+  const [feedback, setFeedback] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const [copying, setCopying] = useState(false)
+  useEffect(() => {
+    if (feedback === 'idle') return
+    const timer = setTimeout(() => setFeedback('idle'), 1800)
+    return () => clearTimeout(timer)
+  }, [feedback])
+  const copy = async () => {
+    setCopying(true)
+    try {
+      await navigator.clipboard.writeText(entry.body)
+      setFeedback('copied')
+    } catch {
+      setFeedback('failed')
+    } finally {
+      setCopying(false)
+    }
+  }
+  const action = (kind: 'edit' | 'delete') => {
+    setOpen(false)
+    setRevealed(false)
+    onAction({ kind, entry })
+  }
+  return (
+    <VaultCardView
+      item={entry}
+      header={entry}
+      isSelected={open}
+      onOpenDetails={() => setOpen(true)}
+      onCloseDetails={() => setOpen(false)}
+      onEdit={() => action('edit')}
+      requestDelete={() => action('delete')}
+      card={{
+        title: entry.title,
+        body: entry.body,
+        revealed,
+        toggleReveal: () => setRevealed((value) => !value),
+        copy,
+        copying,
+        copied: feedback === 'copied',
+        loadingBody: false,
+        isTitleDecryptFailed: false,
+        isBodyDecryptFailed: false,
+      }}
+      copyFailed={feedback === 'failed'}
+    />
+  )
+}
+
+function DemoVault({ onReset }: { onReset: () => void }) {
+  const [items, setItems] = useState(samples)
+  const [query, setQuery] = useState('')
+  const [rows, setRows] = useState(false)
+  const [descending, setDescending] = useState(true)
+  const [panel, setPanel] = useState<Panel | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const nextId = useRef(0)
+  const close = () => setPanel(null)
+  const create = () => setPanel({ kind: 'create' })
+  const save = (draft: EntryDraft) => {
+    if (panel?.kind === 'edit') {
+      setItems(
+        items.map((item) =>
+          item.cuid === panel.entry.cuid ? { ...item, ...draft } : item,
+        ),
+      )
+    } else {
+      const cuid = String(++nextId.current).padStart(4, '0')
+      setItems([
+        { ...draft, cuid, createdAt: new Date().toISOString() },
+        ...items,
+      ])
+      setDescending(true)
+    }
+    setQuery('')
+    close()
+  }
+  return (
+    <div className="dashboard demo-vault">
+      <div className="demo-strip">
+        <span role="status">
+          Demo vault <span>/</span> {items.length}{' '}
+          {items.length === 1 ? 'entry' : 'entries'}
+        </span>
+        <button type="button" onClick={onReset}>
+          <RotateCcw />
+          Reset demo
+        </button>
+      </div>
+      <VaultToolbar
+        input={input}
+        query={query}
+        setQuery={setQuery}
+        descending={descending}
+        setDescending={setDescending}
+        rows={rows}
+        setRows={setRows}
+        onGenerate={() => setPanel({ kind: 'generate' })}
+        onCreate={create}
+      />
+      <VaultEntries
+        entries={items.map((item) => ({ item, header: item }))}
+        query={query}
+        rows={rows}
+        descending={descending}
+        onReset={() => {
+          if (!items.length) return create()
+          setQuery('')
+          input.current?.focus()
+        }}
+      >
+        {({ item }) => <SampleCard entry={item} onAction={setPanel} />}
+      </VaultEntries>
+      {panel?.kind === 'generate' && (
+        <VaultDialog
+          tag="Demo vault"
+          title="Generate a password."
+          onClose={close}
+        >
+          <GeneratorPanel
+            rememberOptions={false}
+            useLabel="Use in demo"
+            onUse={(body) => setPanel({ kind: 'create', body })}
+          />
+        </VaultDialog>
+      )}
+      {(panel?.kind === 'create' || panel?.kind === 'edit') && (
+        <EntryDialog
+          demo
+          initialBody={panel.kind === 'create' ? panel.body : panel.entry.body}
+          initialHeader={panel.kind === 'edit' ? panel.entry : undefined}
+          onClose={close}
+          submit={save}
+        />
+      )}
+      {panel?.kind === 'delete' && (
+        <VaultDialog tag="Demo vault" title="Delete entry?" onClose={close}>
+          <p>Remove “{panel.entry.title}” from this demo?</p>
+          <div className="bottom">
+            <button type="button" className="ghost" onClick={close}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                setItems(items.filter((item) => item.cuid !== panel.entry.cuid))
+                setQuery('')
+                close()
+              }}
+            >
+              Delete entry
+            </button>
+          </div>
+        </VaultDialog>
+      )}
+    </div>
+  )
+}
+
+export function InsideVaultSection() {
+  const [version, setVersion] = useState(0)
+  return (
+    <section
+      id="demo"
+      aria-labelledby="demo-heading"
+      className="site-width site-section"
+    >
+      <div className="section-meta">
+        <span>[ Interactive demo ]</span>
+        <SectionIndex number={3} />
+      </div>
+      <div className="tool-intro">
+        <h2 id="demo-heading">Inside the vault.</h2>
+        <p>
+          Search, reveal or add a sample entry. <br />
+          No account needed. Changes reset on reload.
+        </p>
+      </div>
+      <DemoVault key={version} onReset={() => setVersion((v) => v + 1)} />
+    </section>
+  )
+}

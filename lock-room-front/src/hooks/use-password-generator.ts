@@ -13,7 +13,7 @@ import {
 const COPIED_FEEDBACK_MS = 1500
 const TYPES = ['lowercase', 'uppercase', 'numbers', 'symbols'] as const
 
-export function usePasswordGenerator() {
+export function usePasswordGenerator(rememberOptions = true) {
   const [options, setOptions] = useState<PasswordOptions>(
     defaultPasswordOptions,
   )
@@ -32,14 +32,16 @@ export function usePasswordGenerator() {
   }, [])
 
   useEffect(() => {
-    const saved = loadPasswordOptions()
+    const saved = rememberOptions
+      ? loadPasswordOptions()
+      : defaultPasswordOptions
     setOptions(saved)
     setPassword(generatePassword(saved))
     return () => {
       copyAttempt.current++
       if (timer.current) clearTimeout(timer.current)
     }
-  }, [])
+  }, [rememberOptions])
 
   const regenerate = useCallback(() => {
     setPassword(generatePassword(options))
@@ -53,9 +55,9 @@ export function usePasswordGenerator() {
       setOptions(merged)
       setPassword(generatePassword(merged))
       resetCopy()
-      savePasswordOptions(merged)
+      if (rememberOptions) savePasswordOptions(merged)
     },
-    [options, resetCopy],
+    [options, resetCopy, rememberOptions],
   )
 
   const copy = useCallback(async () => {

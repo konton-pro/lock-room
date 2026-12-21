@@ -1,14 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  ArrowDownWideNarrow,
-  Dices,
-  LayoutGrid,
-  List,
-  LockKeyhole,
-  Plus,
-  Search,
-} from 'lucide-react'
+import { LockKeyhole } from 'lucide-react'
+import { VaultToolbar } from './vault-toolbar'
 import { vaultQueries } from '@/queries/vault'
 import { VaultArt } from '@/components/landing/vault-art'
 import { useDeleteVaultEntry } from '@/hooks/use-delete-vault-entry'
@@ -48,22 +41,18 @@ export const DashboardPage = () => {
     cancelDelete,
     confirmDelete,
   } = useDeleteVaultEntry({ selectedCardId, onCloseSelectedCard: closeDetails })
-  const modalOpen = !!(
-    creating ||
-    generating ||
-    selectedCardId ||
-    pendingEntry
-  )
+  const modalOpen = !!(creating || generating || selectedCardId || pendingEntry)
   const latest = getLatestCreatedAt(items)
-  const order = descending ? 'Newest first' : 'Oldest first'
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {
       if (
         event.key === '/' &&
         !modalOpen &&
         document.activeElement !== input.current &&
-        !(event.target instanceof HTMLElement &&
-          event.target.closest('input, textarea, [contenteditable="true"]')) &&
+        !(
+          event.target instanceof HTMLElement &&
+          event.target.closest('input, textarea, [contenteditable="true"]')
+        ) &&
         !document.querySelector('dialog[open]') &&
         !event.ctrlKey &&
         !event.metaKey &&
@@ -116,67 +105,21 @@ export const DashboardPage = () => {
               </div>
             </div>
           </section>
-          <section className="bar" aria-label="Vault tools">
-            <label className="vault-search">
-              <Search />
-              <input
-                ref={input}
-                type="search"
-                placeholder="Search entries"
-                aria-label="Search entries"
-                autoComplete="off"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-              <kbd>/</kbd>
-            </label>
-            <button
-              className="sort-order"
-              aria-label={order}
-              title={order}
-              onClick={() => setDescending(!descending)}
-            >
-              <ArrowDownWideNarrow
-                style={{ transform: descending ? undefined : 'scaleY(-1)' }}
-              />
-              <span>{order}</span>
-            </button>
-            <div className="switch">
-              {[false, true].map((list) => {
-                const name = list ? 'List view' : 'Grid view'
-                return (
-                  <button
-                    key={name}
-                    aria-label={name}
-                    title={name}
-                    aria-pressed={rows === list}
-                    onClick={() => setRows(list)}
-                  >
-                    {list ? <List /> : <LayoutGrid />}
-                  </button>
-                )
-              })}
-            </div>
-            <button
-              className="ghost generate"
-              aria-label="Generate a password"
-              title="Generate a password"
-              onClick={() => setGenerating(true)}
-            >
-              <Dices />
-              <span>Generate</span>
-            </button>
-            <button
-              className="primary add-entry"
-              onClick={() => {
-                setDraftBody('')
-                setCreating(true)
-              }}
-            >
-              <Plus />
-              New entry
-            </button>
-          </section>
+          <VaultToolbar
+            input={input}
+            query={query}
+            setQuery={setQuery}
+            rows={rows}
+            setRows={setRows}
+            descending={descending}
+            setDescending={setDescending}
+            showShortcut
+            onGenerate={() => setGenerating(true)}
+            onCreate={() => {
+              setDraftBody('')
+              setCreating(true)
+            }}
+          />
           {isError ? (
             <div className="empty">
               <h2>Couldn’t load entries.</h2>

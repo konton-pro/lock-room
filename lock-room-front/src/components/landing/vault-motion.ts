@@ -9,15 +9,22 @@ const { cos, sin, min, max } = Math
 function project(
   cloud: Particle[],
   out: Float32Array,
-  key: boolean,
+  shape: Shape,
   time: number,
   cursor: { x: number; y: number; weight: number },
 ) {
+  const key = shape === 'key'
+  const question = shape === 'question'
   const { x, y, weight } = cursor
   const phase = time * 0.52
   const turn = phase - (0.75 * sin(2 * phase)) / 2
-  const yaw = (key ? -0.35 - turn : 0.6 * sin(time * 0.94)) + weight * x * 0.003
-  const pitch = 0.16 * sin(time * 0.92) - weight * y * 0.002
+  // Keep the hook readable even with the pointer at the edge of the canvas.
+  const yaw = question
+    ? 0.64 * sin(time * 0.76 + 0.75) + weight * x * 0.0008
+    : (key ? -0.35 - turn : 0.6 * sin(time * 0.94)) + weight * x * 0.003
+  const pitch = question
+    ? 0.18 + 0.1 * sin(time * 0.86) - weight * y * 0.00065
+    : 0.16 * sin(time * 0.92) - weight * y * 0.002
   const roll = (key ? 0.67 : 0) + 0.045 * sin(time * 0.58)
   const cy = cos(yaw),
     sy = sin(yaw),
@@ -46,9 +53,10 @@ function project(
       u = (rx * cr - ry * sr) * scale
       v = (ry * cr + rx * sr) * scale + lift
       const highlight = 0.5 + 0.5 * (p.nx * cy + p.nz * sy)
-      alpha *= key
-        ? 0.32 + 0.35 * facing + 0.55 * highlight + 0.17 * (1 - facing) ** 4
-        : 0.68 + 0.28 * facing + 0.24 * highlight
+      alpha *=
+        key || question
+          ? 0.32 + 0.35 * facing + 0.55 * highlight + 0.17 * (1 - facing) ** 4
+          : 0.68 + 0.28 * facing + 0.24 * highlight
     }
     const perspective = 1150 / (1150 - z)
     u *= perspective
@@ -88,7 +96,7 @@ export function animateVault(host: HTMLDivElement, shape: Shape) {
     targetY = 0,
     hover = false
   function draw() {
-    render(project(cloud, points, shape === 'key', time, cursor))
+    render(project(cloud, points, shape, time, cursor))
   }
   function tick(now: number) {
     frame = requestAnimationFrame(tick)

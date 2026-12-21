@@ -19,6 +19,7 @@ const charClass = (char: string) =>
   /[0-9]/.test(char) ? 'digit' : /[a-zA-Z]/.test(char) ? undefined : 'symbol'
 
 type Props = {
+  rememberOptions?: boolean
   /** Called with the current password; shows the secondary action. */
   onUse?: (password: string) => void
   useLabel?: string
@@ -33,8 +34,9 @@ export function GeneratorPanel({
   useLabel = 'Save as entry',
   compact = false,
   standalone = false,
+  rememberOptions,
 }: Props) {
-  const g = usePasswordGenerator()
+  const g = usePasswordGenerator(rememberOptions)
   const selected = types.filter(([type]) => g.options[type]).length
   const [turns, setTurns] = useState(0)
   const page = standalone && !compact

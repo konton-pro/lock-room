@@ -1,5 +1,5 @@
 export const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#:*+-.=01><%@$0123456789'
-export type Shape = 'key' | 'fingerprint'
+export type Shape = 'key' | 'fingerprint' | 'question'
 
 const { cos, hypot, min, max, sin, PI } = Math
 export type Particle = {
@@ -183,6 +183,63 @@ function key(add: AddPoint) {
   tooth(18, 83, 181, 203)
 }
 
+// Sweep a tube along the hook. Its tangent sets the orientation of each ring.
+function question(add: AddPoint) {
+  const radius = 36
+  const spacing = 3.35
+  const count = Math.ceil((2 * PI * radius) / spacing)
+  let row = 0
+  function ring(x: number, y: number, dx: number, dy: number) {
+    const length = hypot(dx, dy)
+    for (let i = 0; i < count; i++) {
+      const a = (2 * PI * (i + (row % 2) / 2)) / count
+      const nx = (-dy / length) * cos(a)
+      const ny = (dx / length) * cos(a)
+      add(x + radius * nx, y + radius * ny, radius * sin(a), nx, ny, sin(a))
+    }
+    row++
+  }
+
+  // The top arch joins an S-shaped return with vertical tangents at both ends.
+  const arch = Math.ceil((PI * 104) / spacing)
+  for (let i = 0; i < arch; i++) {
+    const a = (PI * i) / arch
+    ring(-108 * cos(a), -82 - 100 * sin(a), 108 * sin(a), -100 * cos(a))
+  }
+  const bend = Math.ceil(194 / spacing)
+  for (let i = 0; i <= bend; i++) {
+    const t = i / bend
+    const u = 1 - t
+    ring(
+      108 * u * u * (1 + 2 * t),
+      -82 + 150 * (t + u * t * (1 - 2 * t)),
+      -648 * u * t,
+      300 * (u * u - u * t + t * t),
+    )
+  }
+  for (let y = 71; y <= 80; y += 3) ring(0, y, 0, 1)
+
+  // Both flat ends face down. The separate dot is a sphere.
+  for (let r = spacing / 2; r < radius; r += spacing) {
+    const n = Math.ceil((2 * PI * r) / spacing)
+    for (let j = 0; j < n; j++) {
+      const a = (2 * PI * j) / n
+      add(-108 + r * cos(a), -82, r * sin(a), 0, 1, 0)
+      add(r * cos(a), 80, r * sin(a), 0, 1, 0)
+    }
+  }
+  const dot = 42
+  const points = Math.ceil((4 * PI * dot ** 2) / spacing ** 2)
+  const goldenAngle = PI * (3 - Math.sqrt(5))
+  for (let i = 0; i < points; i++) {
+    const ny = 1 - (2 * i + 1) / points
+    const r = Math.sqrt(1 - ny * ny)
+    const nx = r * cos(i * goldenAngle)
+    const nz = r * sin(i * goldenAngle)
+    add(dot * nx, 175 + dot * ny, dot * nz, nx, ny, nz)
+  }
+}
+
 export function makeCloud(shape: Shape) {
   const particles: Particle[] = []
   let seed = 803
@@ -213,6 +270,7 @@ export function makeCloud(shape: Shape) {
     })
   }
   if (shape === 'key') key(add)
+  else if (shape === 'question') question(add)
   else fingerprint(add, random)
   // Zero normals mark free floating particles outside the solid surfaces.
   for (let i = 0; i < 2200; i++) {
