@@ -1,9 +1,18 @@
 import { AuthLayout } from '@/components/auth/auth-layout'
 import { AuthField, AuthSubmit } from '@/components/auth/auth-field'
 import { useLoginForm } from '@/hooks/use-login-form'
+import type { LoginError } from '@/hooks/use-login-form'
+
+const LOGIN_ERRORS: Record<LoginError, string> = {
+  credentials:
+    'Unable to sign in. Check your email and password and try again.',
+  'legacy-disabled':
+    'This vault needs a security upgrade. Use your recovery key to restore access.',
+  'rate-limited': 'Too many attempts. Wait a minute and try again.',
+}
 
 export const LoginForm = () => {
-  const { form, isError, resetMutation } = useLoginForm()
+  const { form, error, isError, resetMutation } = useLoginForm()
 
   return (
     <AuthLayout>
@@ -47,9 +56,9 @@ export const LoginForm = () => {
             )}
           </form.Field>
         </div>
-        {isError && (
+        {error && (
           <p className="auth-error" role="alert">
-            Unable to sign in. Check your email and password and try again.
+            {LOGIN_ERRORS[error]}
           </p>
         )}
         <form.Subscribe selector={(state) => state.isSubmitting}>

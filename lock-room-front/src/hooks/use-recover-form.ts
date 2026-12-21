@@ -4,12 +4,9 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 import { recoveryMutations } from '@/queries/recovery'
-import { deriveKeyFromPassword } from '@/lib/crypto/keys'
-import { encrypt } from '@/lib/crypto/cipher'
-import { toBase64 } from '@/lib/crypto/encoding'
+import { resetWithRecoveryKey } from '@/lib/opaque-recovery'
 import {
   hashRecoveryKey,
-  encryptMasterKeyWithRecoveryKey,
   decryptMasterKeyWithRecoveryKey,
   normalizeRecoveryKey,
 } from '@/lib/crypto/recovery-crypto'
@@ -43,6 +40,7 @@ const resetSchema = z
 
 export const useRecoverForm = () => {
   const [step, setStep] = useState<Step>('verify')
+  const [vaultVersion, setVaultVersion] = useState<string | null>(null)
   const [storedEmail, setStoredEmail] = useState('')
   const [storedRecoveryKey, setStoredRecoveryKey] = useState('')
   const [masterKey, setMasterKey] = useState<string | null>(null)
@@ -51,7 +49,6 @@ export const useRecoverForm = () => {
   const navigate = useNavigate()
 
   const { mutateAsync: verifyKey } = useMutation(recoveryMutations.verify())
-  const { mutateAsync: resetAccount } = useMutation(recoveryMutations.reset())
 
   const verifyForm = useForm({
     validators: { onSubmit: verifySchema },
@@ -71,6 +68,7 @@ export const useRecoverForm = () => {
           response.tag,
           normalized,
         )
+        setVaultVersion(response.vaultVersion ?? null)
         setStoredEmail(value.email.toLowerCase())
         setStoredRecoveryKey(normalized)
         setMasterKey(decrypted)
@@ -88,32 +86,12 @@ export const useRecoverForm = () => {
       if (!masterKey) return
       clearError()
       try {
-        const saltBytes = crypto.getRandomValues(new Uint8Array(16))
-        const wrapKey = await deriveKeyFromPassword(
-          value.newPassword,
-          saltBytes.buffer,
-        )
-        const { encrypted, iv, tag } = await encrypt(
-          new TextEncoder().encode(masterKey).buffer,
-          wrapKey,
-        )
-
-        const [recoveryKeyHash, newRecoveryPayload] = await Promise.all([
-          hashRecoveryKey(storedRecoveryKey),
-          encryptMasterKeyWithRecoveryKey(masterKey, storedRecoveryKey),
-        ])
-
-        await resetAccount({
+        await resetWithRecoveryKey({
           email: storedEmail,
-          recoveryKeyHash,
+          recoveryKey: storedRecoveryKey,
+          vaultKeyHex: masterKey,
+          vaultVersion,
           newPassword: value.newPassword,
-          newEncryptedPayload: newRecoveryPayload.encrypted,
-          newIv: newRecoveryPayload.iv,
-          newTag: newRecoveryPayload.tag,
-          newEncryptedMasterKey: encrypted,
-          newMasterKeyIv: iv,
-          newMasterKeyTag: tag,
-          newMasterKeySalt: toBase64(saltBytes.buffer),
         })
 
         navigate({ to: '/login' })

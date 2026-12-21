@@ -17,6 +17,8 @@ ENV VITE_APP_TITLE=${VITE_APP_TITLE}
 RUN pnpm run build
 
 FROM base AS production
+ARG VITE_API_URL
+ENV VITE_API_URL=${VITE_API_URL}
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/package.json ./package.json

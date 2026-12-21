@@ -1,0 +1,128 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>opaque spike: running</title></head>
+<body>
+<pre id="out">running…</pre>
+<script type="module">
+import * as opaque from "/opaque.js";
+
+const out = document.getElementById("out");
+const post = (path, body) =>
+  fetch(path, { method: "POST", body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json() }));
+const b64uToBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const ms = (t) => Math.round(performance.now() - t);
+const WRAP_INFO = new TextEncoder().encode("lock-room/v2/vault-key-wrap");
+const FORMAT_VERSION = "2";
+
+const deriveWrapKey = async (exportKey) => {
+  const ikm = b64uToBytes(exportKey);
+  const base = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveKey"]);
+  ikm.fill(0);
+  return crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: WRAP_INFO },
+    base,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+};
+const aad = (userId) => new TextEncoder().encode(`${userId}|${FORMAT_VERSION}`);
+
+const register = async (userId, password, keyStretching) => {
+  const { clientRegistrationState, registrationRequest } = opaque.client.startRegistration({ password });
+  const { body } = await post("/register/start", { userIdentifier: userId, registrationRequest });
+  const result = opaque.client.finishRegistration({
+    clientRegistrationState, registrationResponse: body.registrationResponse, password, keyStretching,
+  });
+  await post("/register/finish", { userIdentifier: userId, registrationRecord: result.registrationRecord });
+  return result;
+};
+
+const login = async (userId, password, keyStretching) => {
+  const { clientLoginState, startLoginRequest } = opaque.client.startLogin({ password });
+  const { body } = await post("/login/start", { userIdentifier: userId, startLoginRequest });
+  const result = opaque.client.finishLogin({ clientLoginState, loginResponse: body.loginResponse, password, keyStretching });
+  if (!result) return { result: undefined };
+  const finish = await post("/login/finish", { loginId: body.loginId, finishLoginRequest: result.finishLoginRequest });
+  return { result, finish, loginId: body.loginId };
+};
+
+const run = async () => {
+  await opaque.ready;
+  const report = { userAgent: navigator.userAgent, hardwareConcurrency: navigator.hardwareConcurrency, profiles: {}, checks: {} };
+  const { key: pinnedServerKey } = await fetch("/server-public-key").then((r) => r.json());
+  const password = "correct horse battery staple ✓ ação";
+  const exportKeys = [];
+
+  for (const profile of ["memory-constrained", "rfc-recommended"]) {
+    const userId = `user-${profile}`;
+    let t = performance.now();
+    const registration = await register(userId, password, profile);
+    const registerMs = ms(t);
+    exportKeys.push(registration.exportKey);
+
+    const vaultKeyRaw = crypto.getRandomValues(new Uint8Array(32));
+    const wrapKey = await deriveWrapKey(registration.exportKey);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const wrapped = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: aad(userId) }, wrapKey, vaultKeyRaw);
+
+    t = performance.now();
+    const ok = await login(userId, password, profile);
+    const loginMs = ms(t);
+
+    t = performance.now();
+    const unwrapKey = await deriveWrapKey(ok.result.exportKey);
+    const unwrapped = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: aad(userId) }, unwrapKey, wrapped));
+    const vaultKey = await crypto.subtle.importKey("raw", unwrapped, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+    const unwrapMs = ms(t);
+    const sameVaultKey = unwrapped.every((b, i) => b === vaultKeyRaw[i]);
+    unwrapped.fill(0);
+    vaultKeyRaw.fill(0);
+
+    const wrongAadRejected = await crypto.subtle
+      .decrypt({ name: "AES-GCM", iv, additionalData: aad("someone-else") }, unwrapKey, wrapped)
+      .then(() => false, () => true);
+    const vaultKeyNotExportable = await crypto.subtle.exportKey("raw", vaultKey).then(() => false, () => true);
+
+    report.profiles[profile] = { registerMs, loginMs, unwrapMs };
+    report.checks[profile] = {
+      serverAcceptedKE3: ok.finish.status === 200 && ok.finish.body.ok,
+      exportKeyStable: ok.result.exportKey === registration.exportKey,
+      exportKeyDiffersFromSessionKey: ok.result.exportKey !== ok.result.sessionKey,
+      serverKeyMatchesPin: ok.result.serverStaticPublicKey === pinnedServerKey,
+      sameVaultKeyAfterUnwrap: sameVaultKey,
+      wrongAadRejected,
+      vaultKeyExtractable: vaultKey.extractable,
+      vaultKeyNotExportable,
+    };
+
+    if (profile === "memory-constrained") {
+      const wrong = await login(userId, "wrong password", profile);
+      const unknown = await login("nobody", password, profile);
+      const replay = await post("/login/finish", { loginId: ok.loginId, finishLoginRequest: ok.result.finishLoginRequest });
+      const mismatchedKsf = await login(userId, password, { "argon2id-custom": { iterations: 2, memory: 65536, parallelism: 4 } });
+      Object.assign(report.checks[profile], {
+        wrongPasswordRejectedOnClient: wrong.result === undefined,
+        unknownAccountRejectedOnClient: unknown.result === undefined,
+        replayedKE3Rejected: replay.status === 401,
+        mismatchedKsfRejected: mismatchedKsf.result === undefined,
+      });
+    }
+  }
+
+  const wire = await fetch("/wire-log").then((r) => r.json());
+  report.checks.wire = {
+    requests: wire.length,
+    passwordNeverSent: wire.every((line) => !line.includes(password) && !line.includes(encodeURIComponent(password))),
+    exportKeyNeverSent: wire.every((line) => exportKeys.every((key) => !line.includes(key))),
+  };
+  return report;
+};
+
+run().then(
+  (report) => { out.textContent = JSON.stringify(report, null, 2); document.title = "opaque spike: done"; },
+  (error) => { out.textContent = `FAILED: ${error?.stack ?? error}`; document.title = "opaque spike: failed"; },
+);
+</script>
+</body>
+</html>

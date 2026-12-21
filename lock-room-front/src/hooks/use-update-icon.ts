@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { vaultMutations, vaultQueries } from '@/queries/vault'
-import { importRawKey } from '@/lib/crypto/keys'
 import { encryptHeader } from '@/lib/vault-header'
 import type { VaultHeader } from '@/lib/vault-header'
 import type { VaultListItem } from '@/services/vault'
@@ -10,7 +9,7 @@ export function useUpdateIcon(id: string, onSaved: () => void) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: async (header: VaultHeader) => {
-      const key = await importRawKey(vaultKeyStore.getKey() ?? '')
+      const key = vaultKeyStore.requireKey()
       const payload = await encryptHeader(header, key)
       await vaultMutations.updateHeader().mutationFn({ id, payload })
       return payload

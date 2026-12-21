@@ -12,6 +12,7 @@ export type StoreRecoveryInput = {
 export type ResetRecoveryInput = {
   email: string;
   recoveryKeyHash: string;
+  vaultVersion?: string | null;
   newPassword: string;
   newEncryptedPayload: string;
   newIv: string;

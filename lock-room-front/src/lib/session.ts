@@ -52,12 +52,6 @@ export const hasActiveSession = async (queryClient: QueryClient): Promise<boolea
   }
 }
 
-/**
- * A session is "unlocked" when the server cookie is valid AND the vault master
- * key is still in this tab's sessionStorage. The key is never persisted, so a
- * new tab or browser restart keeps the cookie but requires entering the
- * password again to decrypt the vault.
- */
 export const hasUnlockedSession = async (queryClient: QueryClient): Promise<boolean> => {
   if (typeof window === 'undefined') return false
   if (!vaultKeyStore.getKey()) return false

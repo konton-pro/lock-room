@@ -15,6 +15,7 @@ interface AuthFieldProps {
     | 'name'
     | 'email'
     | 'password'
+    | 'currentPassword'
     | 'confirmPassword'
     | 'newPassword'
     | 'recoveryKey'
@@ -64,7 +65,7 @@ export function AuthField({
             recovery
               ? 'off'
               : secret
-                ? login
+                ? login || id === 'currentPassword'
                   ? 'current-password'
                   : 'new-password'
                 : id

@@ -1,5 +1,9 @@
 const SENSITIVE_FIELDS = new Set([
   "password",
+  "currentPassword",
+  "encryptedMasterKey",
+  "recoveryEncryptedPayload",
+  "entries",
   "newPassword",
   "token",
   "secret",
@@ -13,7 +17,18 @@ const SENSITIVE_FIELDS = new Set([
   "tag",
   "newIv",
   "newTag",
+  "registrationRequest",
+  "registrationRecord",
+  "startLoginRequest",
+  "finishLoginRequest",
+  "wrappedVaultKey",
+  "wrappedVaultKeyIv",
+  "recoveryIv",
+  "recoveryTag",
+  "clientHeaderIv",
 ]);
+
+const CREDENTIAL_PATH_PREFIXES = ["/auth/", "/recovery/", "/v2/"];
 
 const redactSensitiveFields = (value: unknown): unknown => {
   if (value === null || typeof value !== "object") return value;
@@ -30,9 +45,7 @@ const redactSensitiveFields = (value: unknown): unknown => {
 };
 
 const isJsonRequest = (request: Request) =>
-  (request.headers.get("content-type") ?? "").includes(
-    "application/json",
-  );
+  (request.headers.get("content-type") ?? "").includes("application/json");
 
 const HEADER_ALLOWLIST = new Set([
   "host",
@@ -47,9 +60,7 @@ const HEADER_ALLOWLIST = new Set([
   "cookie",
 ]);
 
-export const sanitizeHeaders = (
-  headers: Headers,
-): Record<string, string> => {
+export const sanitizeHeaders = (headers: Headers): Record<string, string> => {
   const sanitized: Record<string, string> = {};
 
   headers.forEach((value, key) => {
@@ -62,7 +73,10 @@ export const sanitizeHeaders = (
 };
 
 export const parseBody = (request: Request): Promise<unknown> =>
-  isJsonRequest(request)
+  isJsonRequest(request) &&
+  !CREDENTIAL_PATH_PREFIXES.some((prefix) =>
+    new URL(request.url).pathname.startsWith(prefix),
+  )
     ? request
         .clone()
         .json()

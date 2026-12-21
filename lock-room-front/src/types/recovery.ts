@@ -20,12 +20,14 @@ export type VerifyRecoveryPayload = {
 }
 
 export type VerifyRecoveryResponse = {
+  vaultVersion?: string | null
   encryptedPayload: string
   iv: string
   tag: string
 }
 
 export type ResetRecoveryPayload = {
+  vaultVersion?: string | null
   email: string
   recoveryKeyHash: string
   newPassword: string
@@ -36,4 +38,15 @@ export type ResetRecoveryPayload = {
   newMasterKeyIv: string
   newMasterKeyTag: string
   newMasterKeySalt: string
+}
+
+export type OpaqueRecoveryResetPayload = {
+  flowId: string
+  vaultVersion: string | null
+  registrationRecord: string
+  wrappedVaultKey: string
+  wrappedVaultKeyIv: string
+  recoveryEncryptedPayload: string
+  recoveryIv: string
+  recoveryTag: string
 }

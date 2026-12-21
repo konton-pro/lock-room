@@ -30,10 +30,10 @@ describe('vault header', () => {
     const text = await decryptVaultField(
       first.encryptedHeader,
       first.clientHeaderIv,
-      master,
+      key,
     )
     expect(parseHeader(text, false)).toEqual(header)
-    expect(await decryptVaultField(body.ciphertext, body.iv, master)).toBe(
+    expect(await decryptVaultField(body.ciphertext, body.iv, key)).toBe(
       '  example  ',
     )
   })

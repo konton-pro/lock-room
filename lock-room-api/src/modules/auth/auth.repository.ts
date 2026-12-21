@@ -4,6 +4,40 @@ import { users } from "@schema/users.schema";
 import { userSessions } from "@schema/user-sessions.schema";
 import type { MasterKeyData, SessionInput } from "@modules/auth/auth.types";
 
+import { UnauthorizedException } from "@exceptions/unauthorized.exception";
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type User = typeof users.$inferSelect;
+
+export const credentialOf = (user: User) =>
+  user.authVersion === 2 ? (user.opaqueRecord ?? "") : (user.password ?? "");
+
+export async function lockAccount(
+  tx: Transaction,
+  cuid: string,
+  sessionIdHash: string,
+) {
+  const [user] = await tx
+    .select()
+    .from(users)
+    .where(eq(users.cuid, cuid))
+    .for("update");
+  if (!user) throw new UnauthorizedException("Invalid session");
+  const [session] = await tx
+    .select({ id: userSessions.id })
+    .from(userSessions)
+    .where(
+      and(
+        eq(userSessions.sessionIdHash, sessionIdHash),
+        eq(userSessions.userId, user.id),
+        gt(userSessions.expiresAt, new Date()),
+      ),
+    )
+    .for("update");
+  if (!session) throw new UnauthorizedException("Invalid session");
+  return user;
+}
+
 export const authRepository = {
   findByEmail: async (email: string) => {
     const [user] = await db.select().from(users).where(eq(users.email, email));
@@ -33,30 +67,28 @@ export const authRepository = {
     return user;
   },
 
-  createSession: async (session: SessionInput) => {
-    const user = await authRepository.findByCuid(session.userCuid);
-    if (!user) return null;
-
-    const [created] = await db
-      .insert(userSessions)
-      .values({
+  createSession: (session: SessionInput) =>
+    db.transaction(async (tx) => {
+      const [user] = await tx
+        .select()
+        .from(users)
+        .where(eq(users.cuid, session.userCuid))
+        .for("update");
+      if (
+        !user ||
+        !session.verifiedHash ||
+        credentialOf(user) !== session.verifiedHash
+      )
+        throw new UnauthorizedException("Invalid credentials");
+      await tx.delete(userSessions).where(eq(userSessions.userId, user.id));
+      await tx.insert(userSessions).values({
         userId: user.id,
         sessionIdHash: session.sessionIdHash,
         ipSubnet: session.ipSubnet,
         userAgentHash: session.userAgentHash,
         expiresAt: session.expiresAt,
-      })
-      .returning();
-
-    return created ?? null;
-  },
-
-  deleteSessionsByUserCuid: async (userCuid: string) => {
-    const user = await authRepository.findByCuid(userCuid);
-    if (!user) return;
-
-    await db.delete(userSessions).where(eq(userSessions.userId, user.id));
-  },
+      });
+    }),
 
   findActiveSessionByHash: async (sessionIdHash: string, now: Date) => {
     const [session] = await db

@@ -1,4 +1,6 @@
+import { opaqueConfig } from "@configs/opaque.config";
 import { ConflictException } from "@exceptions/conflict.exception";
+import { ForbiddenException } from "@exceptions/forbidden.exception";
 import { UnauthorizedException } from "@exceptions/unauthorized.exception";
 import { UnprocessableEntityException } from "@exceptions/unprocessable-entity.exception";
 import { authRepository } from "@modules/auth/auth.repository";
@@ -16,14 +18,25 @@ export const authService = {
     recoveryKeyData: RecoveryKeyData,
     crypto: ServerCrypto,
   ) => {
+    if (!opaqueConfig.legacyLogin)
+      throw new ForbiddenException(AUTH_ERRORS.LEGACY_DISABLED);
+
     const existing = await authRepository.findByEmail(email);
 
     if (existing) throw new ConflictException(AUTH_ERRORS.EMAIL_ALREADY_IN_USE);
 
     const hashedPassword = await Bun.password.hash(password);
-    const user = await authRepository.create(name, email, hashedPassword, masterKeyData);
+    const user = await authRepository.create(
+      name,
+      email,
+      hashedPassword,
+      masterKeyData,
+    );
 
-    const payloadBuffer = Buffer.from(recoveryKeyData.encryptedPayload, "base64");
+    const payloadBuffer = Buffer.from(
+      recoveryKeyData.encryptedPayload,
+      "base64",
+    );
     const l2 = crypto.encrypt(payloadBuffer);
 
     await recoveryRepository.upsert({
@@ -44,12 +57,18 @@ export const authService = {
     password: string,
   ): Promise<{
     userCuid: string;
+    verifiedHash: string;
+    vaultVersion: string | null;
     name: string;
     masterKeyData: MasterKeyData;
   }> => {
     const user = await authRepository.findByEmail(email);
 
-    if (!user) throw new UnauthorizedException(AUTH_ERRORS.INVALID_CREDENTIALS);
+    if (!user?.password || user.authVersion !== 1)
+      throw new UnauthorizedException(AUTH_ERRORS.INVALID_CREDENTIALS);
+
+    if (!opaqueConfig.legacyLogin)
+      throw new ForbiddenException(AUTH_ERRORS.LEGACY_DISABLED);
 
     const valid = await Bun.password.verify(password, user.password);
 
@@ -66,6 +85,8 @@ export const authService = {
 
     return {
       userCuid: user.cuid,
+      verifiedHash: user.password,
+      vaultVersion: user.vaultVersion,
       name: user.name,
       masterKeyData: {
         encryptedMasterKey: user.encryptedMasterKey,

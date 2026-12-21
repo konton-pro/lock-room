@@ -23,10 +23,15 @@ export const vaultRoutes = new Elysia({ prefix: "/vault" })
   .use(serverCryptoPlugin)
   .post(
     "/",
-    async ({ body, userId, serverCrypto, set }) => {
+    async ({ body, userId, serverCrypto, set, request }) => {
       const data = storeVaultSchema.body.parse(body);
 
-      const item = await vaultService.store(data, userId, serverCrypto);
+      const item = await vaultService.store(
+        data,
+        userId,
+        serverCrypto,
+        request.headers.get("x-vault-version"),
+      );
 
       set.status = HTTP_STATUS.CREATED;
       return { cuid: item.cuid };
@@ -51,30 +56,46 @@ export const vaultRoutes = new Elysia({ prefix: "/vault" })
   )
   .patch(
     "/:id",
-    async ({ params, body, userId, serverCrypto, set }) => {
+    async ({ params, body, userId, serverCrypto, set, request }) => {
       const { id } = vaultParamsSchema.params.parse(params);
       const data = updateVaultSchema.body.parse(body);
-      await vaultService.update(id, userId, data, serverCrypto);
+      await vaultService.update(
+        id,
+        userId,
+        data,
+        serverCrypto,
+        request.headers.get("x-vault-version"),
+      );
       set.status = HTTP_STATUS.NO_CONTENT;
     },
     updateVaultDocs,
   )
   .patch(
     "/:id/header",
-    async ({ params, body, userId, serverCrypto, set }) => {
+    async ({ params, body, userId, serverCrypto, set, request }) => {
       const { id } = vaultParamsSchema.params.parse(params);
       const data = updateVaultHeaderSchema.body.parse(body);
-      await vaultService.updateHeader(id, userId, data, serverCrypto);
+      await vaultService.updateHeader(
+        id,
+        userId,
+        data,
+        serverCrypto,
+        request.headers.get("x-vault-version"),
+      );
       set.status = HTTP_STATUS.NO_CONTENT;
     },
     updateVaultHeaderDocs,
   )
   .delete(
     "/:id",
-    async ({ params, userId, set }) => {
+    async ({ params, userId, set, request }) => {
       const { id } = vaultParamsSchema.params.parse(params);
 
-      await vaultService.remove(id, userId);
+      await vaultService.remove(
+        id,
+        userId,
+        request.headers.get("x-vault-version"),
+      );
 
       set.status = HTTP_STATUS.NO_CONTENT;
     },

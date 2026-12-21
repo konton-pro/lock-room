@@ -44,10 +44,12 @@ const createQueryClient = () =>
     },
   })
 
+const vaultKey = { type: 'secret' } as CryptoKey
+
 describe('useVaultCard copy helpers', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    getVaultKeyMock.mockReturnValue('master-key')
+    getVaultKeyMock.mockReturnValue(vaultKey)
     getVaultItemMock.mockResolvedValue(fullItem)
     decryptVaultFieldMock.mockResolvedValue('body-secret')
   })
@@ -68,7 +70,7 @@ describe('useVaultCard copy helpers', () => {
     expect(decryptVaultFieldMock).toHaveBeenCalledWith(
       fullItem.encryptedBody,
       fullItem.clientIv,
-      'master-key',
+      vaultKey,
     )
   })
 
