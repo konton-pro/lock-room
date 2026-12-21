@@ -1,0 +1,87 @@
+name: Quality checks
+
+on:
+  pull_request:
+    branches: [master]
+  # The release workflow validates its version commit before pushing to master.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: lock-room-front
+    env:
+      VITE_API_URL: http://localhost:3001
+      VITE_APP_TITLE: Lock Room
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+        with:
+          package_json_file: lock-room-front/package.json
+      - run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm run lint
+      - name: Tests
+        run: pnpm run test
+      - name: Build
+        run: pnpm run build
+
+  api:
+    name: API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: lock-room-api
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: lockroom_test
+          POSTGRES_PASSWORD: ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lockroom_test"
+          --health-interval 3s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:ci_only@127.0.0.1:5432/lockroom_test
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      - name: Lint
+        run: bun run lint
+      - name: Apply migrations to the test database
+        run: bun run db:migrate
+      - name: Tests
+        env:
+          NODE_ENV: test
+          LOG_LEVEL: silent
+          LOG_PRETTY: 'false'
+        run: SERVER_MASTER_KEY="$(openssl rand -hex 32)" bun run test
+      - name: Build
+        run: bun run build

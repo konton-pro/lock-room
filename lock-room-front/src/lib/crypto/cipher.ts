@@ -13,7 +13,7 @@ export type EncryptedPayload = {
 }
 
 const generateIv = (): Uint8Array<ArrayBuffer> =>
-  crypto.getRandomValues(new Uint8Array(IV_LENGTH)) as Uint8Array<ArrayBuffer>
+  crypto.getRandomValues(new Uint8Array(IV_LENGTH))
 
 export const encrypt = async (plaintext: ArrayBuffer, key: CryptoKey): Promise<EncryptedPayload> => {
   const iv = generateIv()
@@ -27,7 +27,7 @@ export const encrypt = async (plaintext: ArrayBuffer, key: CryptoKey): Promise<E
 
   return {
     encrypted: toBase64(ciphertext.slice(0, tagStart)),
-    iv: toBase64(iv.buffer as ArrayBuffer),
+    iv: toBase64(iv.buffer),
     tag: toBase64(ciphertext.slice(tagStart)),
   }
 }
@@ -48,7 +48,7 @@ export const decrypt = async (
   return crypto.subtle.decrypt(
     { name: ALGORITHM, iv: fromBase64(ivBase64), tagLength: TAG_LENGTH },
     key,
-    combined.buffer as ArrayBuffer,
+    combined.buffer,
   )
 }
 

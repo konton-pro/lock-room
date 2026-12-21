@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { classify, bump, manifests, run } from './release.mjs'
+import { classify, bump, manifests, run, runQualityChecks } from './release.mjs'
 
 import { parseTitle, checkName } from './pr-title.mjs'
 
@@ -69,6 +69,20 @@ test('package versions match and stable SemVer rolls over', () => {
     'chore(release): v3.0.0',
   ]) {
     assert.equal(classify(title), undefined)
+  }
+})
+
+test('a failed run or a different version commit must block the release', async () => {
+  for (const [head_sha, conclusion, message] of [
+    ['expected', 'failure', /Quality checks: failure/],
+    ['expected', 'cancelled', /Quality checks: cancelled/],
+    ['other', 'success', /another commit/],
+  ]) {
+    const request = async (path) =>
+      path.endsWith('/dispatches')
+        ? { workflow_run_id: 123 }
+        : { head_sha, status: 'completed', conclusion }
+    await assert.rejects(runQualityChecks(request, 'expected'), message)
   }
 })
 
@@ -148,6 +162,20 @@ test('a real atomic git push plus a simulated GitHub outage and retry', async (t
         payload.head_sha,
       )
       return {}
+    }
+    if (path === '/actions/workflows/quality.yml/dispatches') {
+      assert.equal(
+        payload.ref,
+        'automation/version-' + git('rev-parse', 'HEAD'),
+      )
+      return { workflow_run_id: 123, html_url: 'test/ci' }
+    }
+    if (path === '/actions/runs/123') {
+      return {
+        head_sha: git('rev-parse', 'HEAD'),
+        status: 'completed',
+        conclusion: 'success',
+      }
     }
     assert.equal(path, '/releases')
     if (offline) throw new Error('temporary failure')

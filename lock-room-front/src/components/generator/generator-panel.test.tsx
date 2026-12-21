@@ -10,7 +10,7 @@ import {
 } from '@testing-library/react'
 import { GeneratorPanel } from './generator-panel'
 
-const output = () => screen.getByLabelText('Generated password').textContent ?? ''
+const output = () => screen.getByLabelText('Generated password').textContent
 
 // Node's experimental localStorage is unavailable in jsdom without a file.
 const storage = new Map<string, string>()

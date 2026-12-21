@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { setTimeout } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 
 import { checkName, parseTitle } from './pr-title.mjs'
@@ -89,6 +90,7 @@ async function github(path, payload) {
     headers: {
       Authorization: 'Bearer ' + process.env.GITHUB_TOKEN,
       Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2026-03-10',
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(payload),
@@ -125,6 +127,30 @@ async function publish(request, tag) {
   console.log('Published', release.html_url)
 }
 
+// A push made with GITHUB_TOKEN does not start another push workflow.
+// Dispatch the same read-only CI as a PR, against the actual version commit.
+export async function runQualityChecks(request, sha) {
+  const dispatch = await request('/actions/workflows/quality.yml/dispatches', {
+    ref: 'automation/version-' + sha,
+  })
+  if (!Number.isSafeInteger(dispatch.workflow_run_id))
+    throw new Error('Missing quality workflow run ID')
+  console.log('Quality checks:', dispatch.html_url)
+  const deadline = Date.now() + 20 * 60_000
+  while (Date.now() < deadline) {
+    const run = await request('/actions/runs/' + dispatch.workflow_run_id)
+    if (run.head_sha !== sha)
+      throw new Error('Quality checks ran on another commit')
+    if (run.status === 'completed') {
+      if (run.conclusion !== 'success')
+        throw new Error('Quality checks: ' + run.conclusion)
+      return
+    }
+    await setTimeout(10_000)
+  }
+  throw new Error('Timed out waiting for release quality checks')
+}
+
 async function pushRelease(request, tag) {
   const sha = git('rev-parse', 'HEAD')
   const title = git('log', '-1', '--format=%s')
@@ -142,6 +168,7 @@ async function pushRelease(request, tag) {
       conclusion: 'success',
       output: { title: 'Valid release commit', summary: title },
     })
+    await runQualityChecks(request, sha)
     git(
       'push',
       '--atomic',

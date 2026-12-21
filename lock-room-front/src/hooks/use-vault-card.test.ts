@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
-import { createVaultBodyQueryOptions, DECRYPT_FAILED, resolveVaultBodyForCopy } from './use-vault-card'
-import { getVaultItem, type VaultItem, type VaultListItem } from '@/services/vault'
+import {
+  createVaultBodyQueryOptions,
+  DECRYPT_FAILED,
+  resolveVaultBodyForCopy,
+} from './use-vault-card'
+import { getVaultItem } from '@/services/vault'
+import type { VaultItem, VaultListItem } from '@/services/vault'
 import { decryptVaultField } from '@/lib/crypto/vault-crypto'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 

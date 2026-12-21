@@ -4,11 +4,8 @@ import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  DELETE_FAILED,
-  useDeleteVaultEntry,
-  type DeleteVaultEntryRequest,
-} from './use-delete-vault-entry'
+import { DELETE_FAILED, useDeleteVaultEntry } from './use-delete-vault-entry'
+import type { DeleteVaultEntryRequest } from './use-delete-vault-entry'
 
 const deleteMutationMock = vi.fn()
 
@@ -22,7 +19,9 @@ vi.mock('@/queries/vault', () => ({
 
 const createWrapper = (queryClient: QueryClient) =>
   function Wrapper({ children }: { children: ReactNode }) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    return (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
   }
 
 const pendingEntry: DeleteVaultEntryRequest = {
@@ -79,7 +78,9 @@ describe('useDeleteVaultEntry', () => {
     })
 
     expect(deleteMutationMock).toHaveBeenCalledWith('vault-entry-1234')
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['vault', 'list'] })
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: ['vault', 'list'],
+    })
     expect(removeQueriesSpy).toHaveBeenCalledWith({
       queryKey: ['vault', 'detail', 'vault-entry-1234'],
       exact: true,
