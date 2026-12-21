@@ -31,8 +31,8 @@ A primeira linha de texto abaixo desse cabeçalho substitui o título nas notas.
 
 Todo PR para `master` exige `PR title`, `Frontend` e `API`. O workflow [Quality checks](../.github/workflows/quality.yml) roda os dois projetos em paralelo em cada atualização de código, mesmo quando só um deles mudou. Um novo push cancela a execução anterior do mesmo PR.
 
-- **Frontend** instala as dependências com pnpm e executa `pnpm run lint`, `pnpm run test` e `pnpm run build`.
-- **API** instala as dependências com Bun, executa `bun run lint`, aplica as migrações em um PostgreSQL 17 temporário e roda `bun run test` e `bun run build`. Os testes usam uma chave gerada na execução. Para testar localmente, configure `DATABASE_URL` para um banco exclusivo de testes antes de migrar.
+- **Frontend** instala as dependências com pnpm e executa `pnpm run lint`, `pnpm run typecheck`, `pnpm run test` e `pnpm run build`.
+- **API** instala as dependências com Bun, executa `bun run lint` e `bun run typecheck`, aplica as migrações em um PostgreSQL 17 temporário e roda `bun run test` e `bun run build`. Os testes usam uma chave gerada na execução. Para testar localmente, configure `DATABASE_URL` para um banco exclusivo de testes antes de migrar.
 
 Os jobs usam lockfiles congelados e acesso de leitura. Para repetir as verificações sem publicar, selecione **Actions → Quality checks → Run workflow** e escolha a branch.
 

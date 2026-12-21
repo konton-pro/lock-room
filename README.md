@@ -227,6 +227,7 @@ pnpm dev
 ```bash
 # Backend
 bun run lint
+bun run typecheck
 bun run format
 bunx drizzle-kit generate   # generate migration from schema changes
 bunx drizzle-kit migrate    # apply migrations
@@ -234,6 +235,7 @@ bunx drizzle-kit migrate    # apply migrations
 # Frontend
 pnpm test
 pnpm lint
+pnpm run typecheck
 pnpm check   # format + lint fix
 ```
 

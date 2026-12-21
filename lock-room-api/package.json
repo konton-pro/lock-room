@@ -5,6 +5,7 @@
     "dev": "bun run --watch src/index.ts",
     "build": "bun build src/index.ts --target=bun --packages=external --outdir=build",
     "test": "bun test",
+    "typecheck": "tsc --noEmit",
     "lint": "bunx eslint src",
     "format": "bunx prettier --write src",
     "format:check": "bunx prettier --check src",
@@ -36,7 +37,8 @@
     "@typescript-eslint/parser": "^8.57.2",
     "bun-types": "latest",
     "eslint": "^10.1.0",
-    "prettier": "^3.8.1"
+    "prettier": "^3.8.1",
+    "typescript": "5.9.3"
   },
   "type": "module",
   "module": "src/index.js"
