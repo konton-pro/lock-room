@@ -6,7 +6,7 @@ export const generateRecoveryKey = (): string => generateRandomKey()
 export const hashRecoveryKey = (recoveryKey: string): Promise<string> => sha256Hex(recoveryKey)
 
 export const encryptMasterKeyWithRecoveryKey = (masterKey: string, recoveryKey: string) =>
-  encryptWithRawKey(new TextEncoder().encode(masterKey).buffer as ArrayBuffer, recoveryKey)
+  encryptWithRawKey(new TextEncoder().encode(masterKey).buffer, recoveryKey)
 
 export const decryptMasterKeyWithRecoveryKey = async (
   encryptedPayload: string,

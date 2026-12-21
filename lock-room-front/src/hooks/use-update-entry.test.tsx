@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateRandomKey, importRawKey } from '@/lib/crypto/keys'
 import { decryptVaultField } from '@/lib/crypto/vault-crypto'
 import { parseHeader } from '@/lib/vault-header'
+import type * as vaultQueries from '@/queries/vault'
 import type { VaultListItem } from '@/services/vault'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 import { useUpdateEntry } from './use-update-entry'
@@ -14,7 +15,7 @@ import { useUpdateEntry } from './use-update-entry'
 const updateMock = vi.fn()
 
 vi.mock('@/queries/vault', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/queries/vault')>()
+  const original = await importOriginal<typeof vaultQueries>()
   return {
     ...original,
     vaultMutations: {

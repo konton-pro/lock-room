@@ -1,6 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { HTTPError } from 'ky'
-import ky from 'ky'
+import ky, { HTTPError } from 'ky'
 import { env } from '@/env'
 import { getContext } from '@/integrations/tanstack-query/root-provider'
 import { authStore } from '@/stores/auth-store'

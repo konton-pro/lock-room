@@ -27,6 +27,15 @@ Experimente o cofre com dados fictícios antes de criar uma conta.
 
 A primeira linha de texto abaixo desse cabeçalho substitui o título nas notas. A release agrupa mudanças incompatíveis, novidades e correções, com links para os PRs e para a comparação entre versões.
 
+## Checks obrigatórios
+
+Todo PR para `master` exige `PR title`, `Frontend` e `API`. O workflow [Quality checks](../.github/workflows/quality.yml) roda os dois projetos em paralelo em cada atualização de código, mesmo quando só um deles mudou. Um novo push cancela a execução anterior do mesmo PR.
+
+- **Frontend** instala as dependências com pnpm e executa `pnpm run lint`, `pnpm run test` e `pnpm run build`.
+- **API** instala as dependências com Bun, executa `bun run lint`, aplica as migrações em um PostgreSQL 17 temporário e roda `bun run test` e `bun run build`. Os testes usam uma chave gerada na execução. Para testar localmente, configure `DATABASE_URL` para um banco exclusivo de testes antes de migrar.
+
+Os jobs usam lockfiles congelados e acesso de leitura. Para repetir as verificações sem publicar, selecione **Actions → Quality checks → Run workflow** e escolha a branch.
+
 ## Publicação e recuperação
 
 O workflow [Release](../.github/workflows/release.yml) consulta os PRs integrados desde a última tag e usa o maior incremento pendente. Assim, merges próximos podem sair em uma única release.
@@ -35,7 +44,7 @@ O workflow [Release](../.github/workflows/release.yml) consulta os PRs integrado
 2. Atualiza os três arquivos em um commit `chore(release): vX.Y.Z`. Envia o commit e a tag anotada juntos, sem sobrescrever referências. A tag aponta para o commit de versionamento.
 3. Publica a GitHub Release com o texto salvo na tag.
 
-O workflow usa o `GITHUB_TOKEN` do repositório. A regra de `master` exige o check `PR title` do GitHub Actions, inclusive em pushes diretos. Para validar o título `chore(release)` do commit de versão, o bot usa uma branch temporária `automation/version-<sha>`, registra o resultado no commit e remove a branch após a tentativa de publicação. O workflow de PR tem acesso somente de leitura.
+A proteção da `master` também vale para pushes diretos. O bot de release valida o título `chore(release)` e dispara o workflow de qualidade com `GITHUB_TOKEN` na branch temporária `automation/version-<sha>`. Ele só envia a versão quando o workflow termina com sucesso no mesmo commit. Depois da tentativa, o bot remove a branch temporária.
 
 Se a publicação falhar, abra **Actions → Release → Run workflow**, selecione `master` e execute. Se o envio da tag já tiver ocorrido, a automação recupera as notas para concluir a publicação. Se outro merge tiver chegado antes do envio, a próxima execução recalcula a versão. Não mova tags publicadas.
 

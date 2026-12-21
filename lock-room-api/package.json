@@ -3,6 +3,8 @@
   "version": "2.1.0",
   "scripts": {
     "dev": "bun run --watch src/index.ts",
+    "build": "bun build src/index.ts --target=bun --packages=external --outdir=build",
+    "test": "bun test",
     "lint": "bunx eslint src",
     "format": "bunx prettier --write src",
     "format:check": "bunx prettier --check src",
