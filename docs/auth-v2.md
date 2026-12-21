@@ -92,7 +92,7 @@ Run this in an isolated environment before the pilot and after any change to bac
 
 ## Legacy login flag
 
-`LEGACY_LOGIN_ENABLED` defaults to `false`. When it is off, `/auth/login`, `/auth/register` and the v1 recovery reset return `403`, and v1 users migrate through recovery. Turn it on only with a documented security approval and only while v1 accounts are migrating. The client never retries a failed v2 login against v1. It uses v1 only after the server answers `{ legacy: true }`.
+`LEGACY_LOGIN_ENABLED` defaults to `true`, so existing accounts can sign in once and migrate. Set it to `false` only after every v1 account has migrated. Users without a recovery key would otherwise be locked out. When it is off, `/auth/login`, `/auth/register` and the v1 recovery reset return `403`, and v1 users can only migrate through recovery. The client never retries a failed v2 login against v1. It uses v1 only after the server answers `{ legacy: true }`.
 
 ## Limits of the web client
 
@@ -108,7 +108,7 @@ OPAQUE keeps the password away from the server. It cannot protect against code r
 
 | Situation | Action |
 | --- | --- |
-| A vault key mismatch, lost access or a failed restore is reported | Set `LEGACY_LOGIN_ENABLED=false` to stop new upgrades. v2 logins keep working. Investigate before resuming |
+| A vault key mismatch, lost access or a failed restore is reported | Set `LEGACY_LOGIN_ENABLED=false` to pause new upgrades. v2 logins keep working, but v1 users cannot sign in until it is back on. Investigate before resuming |
 | A release must be rolled back | Roll back only to a version that serves v2 accounts, which means this release or later. Never restore a schema without the v2 columns |
 | The database must be restored | Restore it together with the matching `OPAQUE_SERVER_SETUP`. Follow the restore drill |
 | `OPAQUE_SERVER_SETUP` is lost | Restore it from the separate backup. If that is impossible, v2 users must reset with their recovery key |
@@ -121,4 +121,4 @@ During the pilot, track only counts, latency, unlock failures and incomplete upg
 - Key-stretching measurements on low-end phones.
 - Restore drill completed.
 - Recovery authorization still relies on `recoveryKeyHash`, which is a reusable value. Replace it with a single-use proof of possession of the recovery key before disabling v1.
-- Retire the v1 routes and columns once all accounts have migrated, and handle old backups that still contain v1 hashes.
+- Set `LEGACY_LOGIN_ENABLED=false`, then retire the v1 routes and columns once all accounts have migrated, and handle old backups that still contain v1 hashes.

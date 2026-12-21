@@ -137,7 +137,7 @@ HOST=0.0.0.0
 JWT_SECRET=change_me_to_a_long_random_string
 SERVER_MASTER_KEY=<64-char hex string>   # openssl rand -hex 32
 OPAQUE_SERVER_SETUP=<see below>           # keep outside the database, back it up separately
-LEGACY_LOGIN_ENABLED=false                # true only while v1 accounts migrate, with security approval
+LEGACY_LOGIN_ENABLED=true                 # lets v1 accounts sign in and migrate; false once all have migrated
 
 # CORS — set to your frontend domain
 CORS_ALLOWED_ORIGINS=https://lockroom.yourdomain.com
