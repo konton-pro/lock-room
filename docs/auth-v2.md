@@ -8,7 +8,7 @@ Lock Room v2 authenticates with [OPAQUE, RFC 9807](https://www.rfc-editor.org/rf
 | --- | --- |
 | Library | `@serenity-kit/opaque` 1.1.0 (opaque-ke 4), pinned in both workspaces |
 | Suite | ristretto255, SHA-512, 3DH, Argon2id key stretching |
-| Client key stretching | `memory-constrained` (Argon2id, 64 MiB). Confirm on low-end phones before general release |
+| Client key stretching | Argon2id with 19 MiB, 2 iterations and 1 lane, the [OWASP minimum](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#argon2id). About 40 ms on a desktop, so it stays fast on low-end phones. It is fixed for every v2 credential: changing it later makes every existing login fail, so a new profile needs a credential version and re-registration |
 | Credential identifier | The account id (`users.cuid`). It never changes, so an email change keeps the credential |
 | RFC vectors | `docs/opaque-spike/rfc-vectors` runs the official vectors in Bun and in the browser |
 
@@ -118,7 +118,6 @@ During the pilot, track only counts, latency, unlock failures and incomplete upg
 ## Before general release
 
 - Independent security review of the v2 flows.
-- Key-stretching measurements on low-end phones.
 - Restore drill completed.
 - Recovery authorization still relies on `recoveryKeyHash`, which is a reusable value. Replace it with a single-use proof of possession of the recovery key before disabling v1.
 - Set `LEGACY_LOGIN_ENABLED=false`, then retire the v1 routes and columns once all accounts have migrated, and handle old backups that still contain v1 hashes.

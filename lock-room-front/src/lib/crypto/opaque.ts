@@ -1,6 +1,8 @@
 import * as opaque from '@serenity-kit/opaque'
 
-const keyStretching = 'memory-constrained' as const
+const keyStretching = {
+  'argon2id-custom': { memory: 19456, iterations: 2, parallelism: 1 },
+} as const
 
 export const opaqueClient = {
   startLogin: async (password: string) => {
