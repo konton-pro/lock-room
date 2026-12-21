@@ -252,6 +252,39 @@ const v2Change = async () => {
   return { api, email, reauth, begin };
 };
 
+const addRecoveryKey = async (userId: number) => {
+  const keyHash = hex();
+  await db.insert(recoveryKeys).values({
+    userId,
+    recoveryKeyHash: keyHash,
+    encryptedPayload: randomBytes(64),
+    clientIv: randomBytes(12),
+    clientTag: randomBytes(16),
+    serverIv: randomBytes(12),
+    serverTag: randomBytes(16),
+  });
+  return keyHash;
+};
+
+const vaultRows = (userId: number) =>
+  db.select().from(vault).where(eq(vault.userId, userId)).orderBy(vault.id);
+
+const loginProof = async (email: string, password: string) => {
+  const start = opaque.client.startLogin({ password });
+  const res = await client().post("/v2/auth/login/start", {
+    email,
+    startLoginRequest: start.startLoginRequest,
+  });
+  const { flowId, loginResponse } = await res.json();
+  const result = opaque.client.finishLogin({
+    clientLoginState: start.clientLoginState,
+    loginResponse,
+    password,
+    keyStretching,
+  });
+  return { flowId, finishLoginRequest: result!.finishLoginRequest };
+};
+
 beforeAll(async () => {
   await opaque.ready;
   opaqueConfig.serverSetup ||= opaque.server.createSetup();
@@ -517,5 +550,252 @@ describe("OPAQUE v2 auth", () => {
     const fresh = await login(client(), email, "new horse");
     if (fresh.legacy) throw new Error("expected OPAQUE");
     expect(fresh.finish.status).toBe(401);
+  });
+});
+
+describe("OPAQUE v2: contratos, provas e migração", () => {
+  dbTransaction();
+
+  it("recusa campos de senha em todas as rotas v2", async () => {
+    const reg = opaque.client.startRegistration({ password: "x" });
+    const api = client();
+    expect(
+      (
+        await api.post("/v2/auth/register/start", {
+          email: `p-${hex().slice(0, 8)}@example.com`,
+          registrationRequest: reg.registrationRequest,
+          password: "correct horse",
+        })
+      ).status,
+    ).toBe(422);
+    expect(
+      (
+        await api.post("/v2/auth/login/start", {
+          email: "x@example.com",
+          startLoginRequest: opaque.client.startLogin({ password: "x" })
+            .startLoginRequest,
+          password: "correct horse",
+        })
+      ).status,
+    ).toBe(422);
+    expect(
+      (
+        await api.post("/v2/recovery/reset/start", {
+          email: "x@example.com",
+          recoveryKeyHash: hex(),
+          registrationRequest: reg.registrationRequest,
+          newPassword: "correct horse",
+        })
+      ).status,
+    ).toBe(422);
+
+    const { api: session, email, begin } = await v2Change();
+    const { body } = await begin();
+    const before = await userByEmail(email);
+    for (const extra of [
+      { currentPassword: "correct horse" },
+      { newPassword: "new horse" },
+    ])
+      expect(
+        (await session.post("/v2/auth/change-password", { ...body, ...extra }))
+          .status,
+      ).toBe(422);
+    expect(await userByEmail(email)).toEqual(before);
+  });
+
+  it("recusa prova de outra conta ou expirada sem criar sessão", async () => {
+    const alice = `al-${hex().slice(0, 8)}@example.com`;
+    const bob = `bo-${hex().slice(0, 8)}@example.com`;
+    await register(client(), alice, "alice horse");
+    await register(client(), bob, "bob horse");
+
+    const aliceStart = opaque.client.startLogin({ password: "alice horse" });
+    const api = client();
+    const started = await (
+      await api.post("/v2/auth/login/start", {
+        email: alice,
+        startLoginRequest: aliceStart.startLoginRequest,
+      })
+    ).json();
+    const bobProof = await loginProof(bob, "bob horse");
+    const crossed = await api.post("/v2/auth/login/finish", {
+      flowId: started.flowId,
+      finishLoginRequest: bobProof.finishLoginRequest,
+    });
+    expect(crossed.status).toBe(401);
+    expect(api.cookie()).toBe("");
+    const wrongFlow = await api.post("/v2/auth/login/finish", {
+      flowId: bobProof.flowId,
+      finishLoginRequest: opaque.client.finishLogin({
+        clientLoginState: aliceStart.clientLoginState,
+        loginResponse: started.loginResponse,
+        password: "alice horse",
+        keyStretching,
+      })!.finishLoginRequest,
+    });
+    expect(wrongFlow.status).toBe(401);
+    expect(api.cookie()).toBe("");
+
+    const late = await loginProof(alice, "alice horse");
+    await db
+      .update(opaqueFlows)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(opaqueFlows.id, late.flowId));
+    const expired = client();
+    expect((await expired.post("/v2/auth/login/finish", late)).status).toBe(
+      401,
+    );
+    expect(expired.cookie()).toBe("");
+  });
+
+  it("não aceita reautenticação de outra sessão ou expirada", async () => {
+    const owner = await v2Change();
+    const other = await v2Change();
+    const { finish } = await owner.reauth("correct horse");
+    const { reauthId } = await finish.json();
+    expect(
+      (await other.api.post("/v2/auth/change-password/prepare", { reauthId }))
+        .status,
+    ).toBe(401);
+
+    await db
+      .update(opaqueFlows)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(opaqueFlows.id, reauthId));
+    expect(
+      (await owner.api.post("/v2/auth/change-password/prepare", { reauthId }))
+        .status,
+    ).toBe(401);
+  });
+
+  it("migra cofre vazio e conta sem recovery key sem tocar nas entradas", async () => {
+    const empty = await legacyAccount();
+    expect(
+      (await (await upgrade(empty.api, empty.account.password)).commit())
+        .status,
+    ).toBe(204);
+    expect((await userByEmail(empty.account.email)).authVersion).toBe(2);
+
+    const full = await legacyAccount();
+    await new VaultFactory().setCount(5).create(full.account.cuid);
+    const user = await userByEmail(full.account.email);
+    expect(
+      await db
+        .select()
+        .from(recoveryKeys)
+        .where(eq(recoveryKeys.userId, user.id)),
+    ).toHaveLength(0);
+    const before = await vaultRows(user.id);
+    expect(
+      (await (await upgrade(full.api, full.account.password)).commit()).status,
+    ).toBe(204);
+    expect(await vaultRows(user.id)).toEqual(before);
+    expect(await userByEmail(full.account.email)).toMatchObject({
+      authVersion: 2,
+      vaultVersion: user.vaultVersion,
+    });
+  });
+
+  it("mantém a recovery key original válida depois da migração", async () => {
+    const { account, api } = await legacyAccount();
+    const user = await userByEmail(account.email);
+    const keyHash = await addRecoveryKey(user.id);
+    expect((await (await upgrade(api, account.password)).commit()).status).toBe(
+      204,
+    );
+
+    const reg = opaque.client.startRegistration({ password: "after upgrade" });
+    const start = await client().post("/v2/recovery/reset/start", {
+      email: account.email,
+      recoveryKeyHash: keyHash,
+      registrationRequest: reg.registrationRequest,
+    });
+    expect(start.status).toBe(200);
+    const { flowId, registrationResponse } = await start.json();
+    const { registrationRecord } = opaque.client.finishRegistration({
+      clientRegistrationState: reg.clientRegistrationState,
+      registrationResponse,
+      password: "after upgrade",
+      keyStretching,
+    });
+    const finish = await client().post("/v2/recovery/reset/finish", {
+      flowId,
+      vaultVersion: user.vaultVersion,
+      ...credential(registrationRecord),
+      ...recovery(),
+    });
+    expect(finish.status).toBe(204);
+    const signedIn = await login(client(), account.email, "after upgrade");
+    if (signedIn.legacy) throw new Error("expected OPAQUE");
+    expect(signedIn.finish.status).toBe(200);
+  });
+
+  it("entre duas abas, só a migração mais recente vale e a conta segue v1 até o commit", async () => {
+    const { account, api } = await legacyAccount();
+    const first = await upgrade(api, account.password);
+    const second = await upgrade(api, account.password);
+    expect((await first.commit()).status).toBe(401);
+    const user = await userByEmail(account.email);
+    expect(user.authVersion).toBe(1);
+    expect(
+      await db
+        .select()
+        .from(opaqueFlows)
+        .where(eq(opaqueFlows.userId, user.id)),
+    ).toHaveLength(1);
+    expect(second.clientAccepted).toBe(true);
+    expect(
+      (
+        await client().post("/auth/login", {
+          email: account.email,
+          password: account.password,
+        })
+      ).status,
+    ).toBe(200);
+  });
+
+  it("informa o resultado quando a resposta do commit se perde", async () => {
+    const { account, api } = await legacyAccount();
+    const status = async () =>
+      (await api.post("/v2/auth/upgrade/status", {})).json();
+    expect(await status()).toEqual({ status: "pending" });
+    await (await upgrade(api, account.password)).commit();
+    expect(await status()).toEqual({ status: "committed" });
+
+    const change = await v2Change();
+    const previousVersion = (await userByEmail(change.email)).vaultVersion;
+    const { changeId, body } = await change.begin();
+    await change.api.post("/v2/auth/change-password", body);
+    const resolved = await change.api.post("/auth/change-password/status", {
+      changeId,
+      previousVersion,
+    });
+    expect(await resolved.json()).toEqual({ status: "committed" });
+  });
+
+  it("clientes v1 não autenticam nem gravam credenciais em contas v2", async () => {
+    const { api, email } = await v2Change();
+    const before = await userByEmail(email);
+    expect(
+      (await client().post("/auth/login", { email, password: "correct horse" }))
+        .status,
+    ).toBe(401);
+    expect(
+      (
+        await api.post("/auth/change-password/prepare", {
+          currentPassword: "correct horse",
+        })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await api.post("/v2/auth/upgrade/start", {
+          registrationRequest: opaque.client.startRegistration({
+            password: "x",
+          }).registrationRequest,
+        })
+      ).status,
+    ).toBe(409);
+    expect(await userByEmail(email)).toEqual(before);
   });
 });

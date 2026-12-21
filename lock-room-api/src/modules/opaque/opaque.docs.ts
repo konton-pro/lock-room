@@ -37,6 +37,11 @@ export const upgradeCommitDocs = doc(
   "Commit the upgrade",
   "Verifies the independent login and atomically replaces the legacy credential",
 );
+export const upgradeStatusDocs = doc(
+  "Auth v2",
+  "Check the upgrade result",
+  "Lets a client whose commit response was lost learn whether the upgrade took effect",
+);
 export const reauthStartDocs = doc(
   "Auth v2",
   "Start re-authentication",

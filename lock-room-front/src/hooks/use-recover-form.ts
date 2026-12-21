@@ -4,12 +4,9 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 import { recoveryMutations } from '@/queries/recovery'
-import { opaqueClient } from '@/lib/crypto/opaque'
-import { wrapVaultKey } from '@/lib/crypto/vault-key-wrap'
-import { finishRecoveryReset, startRecoveryReset } from '@/services/opaque-auth'
+import { resetWithRecoveryKey } from '@/lib/opaque-recovery'
 import {
   hashRecoveryKey,
-  encryptMasterKeyWithRecoveryKey,
   decryptMasterKeyWithRecoveryKey,
   normalizeRecoveryKey,
 } from '@/lib/crypto/recovery-crypto'
@@ -89,33 +86,12 @@ export const useRecoverForm = () => {
       if (!masterKey) return
       clearError()
       try {
-        const recoveryKeyHash = await hashRecoveryKey(storedRecoveryKey)
-        const registration = await opaqueClient.startRegistration(
-          value.newPassword,
-        )
-        const started = await startRecoveryReset({
+        await resetWithRecoveryKey({
           email: storedEmail,
-          recoveryKeyHash,
-          registrationRequest: registration.registrationRequest,
-        })
-        const { registrationRecord, exportKey } =
-          await opaqueClient.finishRegistration(
-            registration.clientRegistrationState,
-            started.registrationResponse,
-            value.newPassword,
-          )
-        const [wrapped, recovery] = await Promise.all([
-          wrapVaultKey(exportKey, started.accountId, masterKey),
-          encryptMasterKeyWithRecoveryKey(masterKey, storedRecoveryKey),
-        ])
-        await finishRecoveryReset({
-          flowId: started.flowId,
+          recoveryKey: storedRecoveryKey,
+          vaultKeyHex: masterKey,
           vaultVersion,
-          registrationRecord,
-          ...wrapped,
-          recoveryEncryptedPayload: recovery.encrypted,
-          recoveryIv: recovery.iv,
-          recoveryTag: recovery.tag,
+          newPassword: value.newPassword,
         })
 
         navigate({ to: '/login' })

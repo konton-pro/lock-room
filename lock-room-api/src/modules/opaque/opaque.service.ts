@@ -184,6 +184,11 @@ export const opaqueService = {
     );
   },
 
+  upgradeStatus: async (scope: SessionScope) => {
+    const user = await requireUser(scope.cuid);
+    return { status: user.authVersion === 2 ? "committed" : "pending" };
+  },
+
   reauthStart: async (scope: SessionScope, startLoginRequest: string) => {
     const user = await requireUser(scope.cuid);
     if (user.authVersion !== 2)

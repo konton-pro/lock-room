@@ -10,7 +10,7 @@ A secure vault for storing and sharing secrets with dual-layer end-to-end encryp
 
 ## What is Lock Room?
 
-Lock Room is a personal vault for passwords, API keys, notes and secrets. The browser encrypts entry titles and contents before uploading them. The API receives passwords for authentication, so the backend must be trusted and deployed over HTTPS.
+Lock Room is a personal vault for passwords, API keys, notes and secrets. The browser encrypts entry titles and contents before uploading them. Authentication uses OPAQUE (RFC 9807), so the master password never leaves the device. See [Authentication v2](docs/auth-v2.md).
 
 ---
 
@@ -24,9 +24,10 @@ All encryption happens in the browser using the native **Web Cryptography API (S
 
 - **Algorithm**: AES-256-GCM
 - **Key Derivation**: PBKDF2 with 600,000 iterations + SHA-256
-- Your password is used to derive a key, which encrypts a randomly generated **Master Key**
-- The Master Key is what actually encrypts/decrypts your vault entries
-- The browser sends the wrapped Master Key and the API stores a password hash for authentication
+- A randomly generated **Master Key** (the vault key) encrypts and decrypts your vault entries
+- OPAQUE gives the browser an `export_key` that only it knows. HKDF turns it into an AES-256-GCM key that wraps the Master Key, bound to your account id
+- The API stores the OPAQUE registration record and the wrapped Master Key. It never sees the password or the raw key
+- Accounts created before v2 used PBKDF2 (600,000 iterations) and a password hash. They upgrade on their next sign-in, see [Authentication v2](docs/auth-v2.md)
 
 ### Layer 2 — Server-Side
 
@@ -44,11 +45,11 @@ During registration, a **256-bit recovery key** is generated. This key:
 
 ### Changing your master password
 
-Open the account menu in the dashboard and choose **Settings → Security**. Enter the current password, the new password and its confirmation. The browser creates independent vault and recovery keys and re-encrypts every entry with fresh IVs. Save the replacement recovery key offline and keep the old one until the change succeeds.
+Open the account menu in the dashboard and choose **Settings → Security**. Enter the current password, the new password and its confirmation. v2 accounts prove the current password with a fresh OPAQUE login, so neither password is sent. The browser creates independent vault and recovery keys and re-encrypts every entry with fresh IVs. Save the replacement recovery key offline and keep the old one until the change succeeds.
 
-The API commits the new password hash, wrapped keys, re-encrypted entries and revocation of other sessions in one PostgreSQL transaction. An edit made while the browser is working invalidates the snapshot. If the response is lost, **Check status** waits for an in-flight transaction or cancels a pending change before allowing a retry.
+The API commits the new credential, wrapped keys, re-encrypted entries and revocation of other sessions in one PostgreSQL transaction. An edit made while the browser is working invalidates the snapshot. If the response is lost, **Check status** waits for an in-flight transaction or cancels a pending change before allowing a retry.
 
-Apply migration `0007_password_change` before deploying the API and frontend together. The browser limits the serialized upload to 16 MiB. Configure the reverse proxy accordingly. After rotation, clients must send the login response's `vaultVersion` in `X-Vault-Version` on vault writes and recovery-key storage. Recovery resets pass the version returned by verification in the JSON body.
+Apply migrations `0007_password_change` and `0008_opaque_auth` before deploying the API and frontend together. The browser limits the serialized upload to 16 MiB. Configure the reverse proxy accordingly. After rotation, clients must send the login response's `vaultVersion` in `X-Vault-Version` on vault writes and recovery-key storage. Recovery resets pass the version returned by verification in the JSON body.
 
 ---
 
@@ -79,10 +80,13 @@ The API is publicly accessible at `https://lockroom.api.konton.pro`.
 
 | Method | Path | Description | Auth |
 |--------|------|-------------|------|
-| POST | `/auth/register` | Register a new account | No |
-| POST | `/auth/login` | Start a session and receive the encrypted master key | No |
-| POST | `/auth/change-password/prepare` | Verify the current password and fetch the encrypted snapshot | Session |
-| POST | `/auth/change-password` | Commit the complete replacement vault | Session |
+| POST | `/v2/auth/register/start`, `/finish` | Register with OPAQUE | No |
+| POST | `/v2/auth/login/start`, `/finish` | Sign in with OPAQUE and receive the wrapped master key | No |
+| POST | `/v2/auth/upgrade/*` | Move a v1 account to OPAQUE | Session |
+| POST | `/v2/auth/reauth/*`, `/v2/auth/change-password/*` | Change the master password of a v2 account | Session |
+| POST | `/v2/recovery/reset/start`, `/finish` | Reset the password with the recovery key | No |
+| POST | `/auth/register`, `/auth/login` | Legacy v1, only while `LEGACY_LOGIN_ENABLED=true` | No |
+| POST | `/auth/change-password/prepare`, `/auth/change-password` | Legacy v1 password change | Session |
 | POST | `/auth/change-password/status` | Confirm the commit or cancel a pending change | Session |
 | POST | `/vault` | Create a vault entry | Session |
 | GET | `/vault` | List all vault entries (headers only) | Session |
@@ -132,6 +136,8 @@ HOST=0.0.0.0
 # Security — generate these values, never use defaults
 JWT_SECRET=change_me_to_a_long_random_string
 SERVER_MASTER_KEY=<64-char hex string>   # openssl rand -hex 32
+OPAQUE_SERVER_SETUP=<see below>           # keep outside the database, back it up separately
+LEGACY_LOGIN_ENABLED=false                # true only while v1 accounts migrate, with security approval
 
 # CORS — set to your frontend domain
 CORS_ALLOWED_ORIGINS=https://lockroom.yourdomain.com
@@ -152,6 +158,14 @@ openssl rand -hex 32
 ```
 
 > `SERVER_MASTER_KEY` must be exactly 64 hexadecimal characters (32 bytes). Keep this secret — losing it means losing access to all stored data.
+
+**Generate `OPAQUE_SERVER_SETUP`:**
+
+```bash
+cd lock-room-api && bun -e "import * as o from '@serenity-kit/opaque'; await o.ready; console.log(o.server.createSetup())"
+```
+
+> Losing `OPAQUE_SERVER_SETUP` breaks every v2 login until users reset with their recovery key. Back it up apart from the database and restore both together. See [Authentication v2](docs/auth-v2.md#server-secrets).
 
 ### 3. Run database migrations
 
@@ -227,8 +241,10 @@ pnpm check   # format + lint fix
 
 ## Security Notes
 
-- Passwords reach the API over HTTPS. Keep request bodies out of reverse proxy and application logs. The raw vault and recovery keys stay in the browser.
-- PBKDF2 with 600,000 iterations makes brute-force attacks against your password expensive
+- The master password, the raw vault key and the recovery key stay in the browser. Only the legacy v1 login, behind `LEGACY_LOGIN_ENABLED`, still sends a password. Keep request bodies out of reverse proxy logs
+- OPAQUE uses Argon2id key stretching, so guessing a password from a stolen database is expensive and also needs the server setup
+- The vault key lives in memory as a non-extractable `CryptoKey`. Reloading the page or logging out requires a new sign-in
+- The frontend sends a strict Content Security Policy with a nonce per request. Read the [limits of the web client](docs/auth-v2.md#limits-of-the-web-client)
 - AES-256-GCM provides authenticated encryption — tampered ciphertext will fail to decrypt
 - Rate limiting on auth endpoints mitigates credential stuffing
 - All requests are XSS-sanitized on the server side

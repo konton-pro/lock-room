@@ -59,6 +59,11 @@ export const commitUpgrade = (flowId: string, finishLoginRequest: string) =>
     })
     .then(() => undefined)
 
+export const upgradeStatus = () =>
+  http
+    .post('v2/auth/upgrade/status', sessionOptions())
+    .json<{ status: 'committed' | 'pending' }>()
+
 export const startReauth = (startLoginRequest: string) =>
   http
     .post('v2/auth/reauth/start', {

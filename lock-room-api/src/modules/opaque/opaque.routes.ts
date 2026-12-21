@@ -40,6 +40,7 @@ import {
   registerStartDocs,
   upgradeCommitDocs,
   upgradeStartDocs,
+  upgradeStatusDocs,
   upgradeVerifyDocs,
 } from "@modules/opaque/opaque.docs";
 
@@ -154,6 +155,12 @@ const sessionRoutes = new Elysia()
       set.status = HTTP_STATUS.NO_CONTENT;
     },
     upgradeCommitDocs,
+  )
+  .post(
+    "/auth/upgrade/status",
+    ({ userId, sessionIdHash }) =>
+      opaqueService.upgradeStatus({ cuid: userId, sessionIdHash }),
+    upgradeStatusDocs,
   )
   .post(
     "/auth/reauth/start",

@@ -2,13 +2,14 @@ import { useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { HTTPError } from 'ky'
 import { opaqueClient } from '@/lib/crypto/opaque'
-import { decryptVaultField } from '@/lib/crypto/vault-crypto'
 import { unwrapVaultKey, wrapVaultKey } from '@/lib/crypto/vault-key-wrap'
 import type { WrappedVaultKey } from '@/lib/crypto/vault-key-wrap'
+import { checkVaultHeaders } from '@/lib/vault-check'
 import { listVaultItems } from '@/services/vault'
 import {
   commitUpgrade,
   startUpgrade,
+  upgradeStatus,
   verifyUpgrade,
 } from '@/services/opaque-auth'
 import { legacyUpgradeStore } from '@/stores/legacy-upgrade-store'
@@ -28,22 +29,11 @@ type Candidate = WrappedVaultKey & {
   registrationRecord: string
 }
 
-const decryptsWith = async (
-  item: {
-    encryptedHeader: string
-    clientHeaderIv?: string | null
-    clientIv: string
-  },
-  key: CryptoKey,
-) =>
-  decryptVaultField(
-    item.encryptedHeader,
-    item.clientHeaderIv ?? item.clientIv,
-    key,
-  ).then(
-    () => true,
-    () => false,
-  )
+const confirmCommitted = async (error: unknown) => {
+  if (error instanceof HTTPError) throw error
+  const { status } = await upgradeStatus()
+  if (status !== 'committed') throw error
+}
 
 export const useVaultUpgrade = () => {
   const navigate = useNavigate()
@@ -100,15 +90,10 @@ export const useVaultUpgrade = () => {
     }
   }
 
-  const verifyEntries = async (key: CryptoKey) => {
-    const items = await listVaultItems()
-    setProgress({ done: 0, total: items.length })
-    for (const [index, item] of items.entries()) {
-      if (!(await decryptsWith(item, key))) return null
-      setProgress({ done: index + 1, total: items.length })
-    }
-    return items.length
-  }
+  const verifyEntries = async (key: CryptoKey) =>
+    checkVaultHeaders(await listVaultItems(), key, (done, total) =>
+      setProgress({ done, total }),
+    )
 
   const confirm = async () => {
     const pending = legacyUpgradeStore.get()
@@ -154,7 +139,9 @@ export const useVaultUpgrade = () => {
         fail('Some entries couldn’t be checked.')
         return
       }
-      await commitUpgrade(staged.flowId, result.finishLoginRequest)
+      await commitUpgrade(staged.flowId, result.finishLoginRequest).catch(
+        confirmCommitted,
+      )
       legacyUpgradeStore.clear()
       candidate.current = null
       setConfirmation('')

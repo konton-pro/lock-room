@@ -17,7 +17,18 @@ const SENSITIVE_FIELDS = new Set([
   "tag",
   "newIv",
   "newTag",
+  "registrationRequest",
+  "registrationRecord",
+  "startLoginRequest",
+  "finishLoginRequest",
+  "wrappedVaultKey",
+  "wrappedVaultKeyIv",
+  "recoveryIv",
+  "recoveryTag",
+  "clientHeaderIv",
 ]);
+
+const CREDENTIAL_PATH_PREFIXES = ["/auth/", "/recovery/", "/v2/"];
 
 const redactSensitiveFields = (value: unknown): unknown => {
   if (value === null || typeof value !== "object") return value;
@@ -63,7 +74,9 @@ export const sanitizeHeaders = (headers: Headers): Record<string, string> => {
 
 export const parseBody = (request: Request): Promise<unknown> =>
   isJsonRequest(request) &&
-  !new URL(request.url).pathname.startsWith("/auth/change-password")
+  !CREDENTIAL_PATH_PREFIXES.some((prefix) =>
+    new URL(request.url).pathname.startsWith(prefix),
+  )
     ? request
         .clone()
         .json()
