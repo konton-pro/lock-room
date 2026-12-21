@@ -82,6 +82,12 @@ function notes(repository, previous, tag, changes) {
   return paragraphs.join('\n\n')
 }
 
+// Dispatch needs a run ID. The newer API omits merge_commit_sha from
+// commit-to-PR lookups, so keep the release endpoints on their existing contract.
+export function apiVersion(path) {
+  return path.endsWith('/dispatches') ? '2026-03-10' : '2022-11-28'
+}
+
 async function github(path, payload) {
   const url =
     'https://api.github.com/repos/' + process.env.GITHUB_REPOSITORY + path
@@ -90,7 +96,7 @@ async function github(path, payload) {
     headers: {
       Authorization: 'Bearer ' + process.env.GITHUB_TOKEN,
       Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2026-03-10',
+      'X-GitHub-Api-Version': apiVersion(path),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(payload),
