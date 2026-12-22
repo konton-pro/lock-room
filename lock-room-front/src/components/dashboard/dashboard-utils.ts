@@ -16,3 +16,5 @@ export function getLatestCreatedAt(items: VaultListItem[]) {
   )
 }
 export const formatId = (cuid: string) => 'VT-' + cuid.slice(-4).toUpperCase()
+export const normalizeSearchText = (value: string) =>
+  value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()

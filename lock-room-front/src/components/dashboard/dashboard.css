@@ -553,12 +553,18 @@ body:has(.dashboard dialog[open]) {
     grid-column: 1/-1;
     text-align: center;
     border: 1px dashed #333;
-    padding: 64px 0;
+    padding: 64px 24px;
   }
   .empty h2 {
     font-size: 30px;
     letter-spacing: -0.04em;
     margin-bottom: 20px;
+  }
+  .empty-detail {
+    color: var(--mid);
+    margin: -10px auto 20px;
+    max-width: 42ch;
+    overflow-wrap: anywhere;
   }
   dialog {
     margin: auto;

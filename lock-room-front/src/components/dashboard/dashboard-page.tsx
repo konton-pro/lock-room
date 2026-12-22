@@ -45,21 +45,29 @@ export const DashboardPage = () => {
   const latest = getLatestCreatedAt(items)
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {
-      if (
+      if (modalOpen || document.querySelector('dialog[open]')) return
+      const isCmdOrCtrlK =
+        event.key.toLowerCase() === 'k' &&
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey
+      const isSlash =
         event.key === '/' &&
-        !modalOpen &&
         document.activeElement !== input.current &&
         !(
           event.target instanceof HTMLElement &&
-          event.target.closest('input, textarea, [contenteditable="true"]')
+          (event.target.isContentEditable ||
+            event.target.closest(
+              'input, textarea, select, [contenteditable="true"], [contenteditable=""]',
+            ))
         ) &&
-        !document.querySelector('dialog[open]') &&
         !event.ctrlKey &&
         !event.metaKey &&
         !event.altKey
-      ) {
+
+      if (isCmdOrCtrlK || isSlash) {
         event.preventDefault()
         input.current?.focus()
+        if (isCmdOrCtrlK) input.current?.select()
       }
     }
     document.addEventListener('keydown', focusSearch)
