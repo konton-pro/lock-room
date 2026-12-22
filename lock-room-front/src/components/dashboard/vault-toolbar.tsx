@@ -45,6 +45,12 @@ export function VaultToolbar({
           autoComplete="off"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && query) {
+              event.preventDefault()
+              setQuery('')
+            }
+          }}
         />
         {showShortcut && <kbd>/</kbd>}
       </label>
