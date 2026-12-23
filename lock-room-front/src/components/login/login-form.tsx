@@ -1,3 +1,4 @@
+import { Install } from '@/components/install'
 import { AuthLayout } from '@/components/auth/auth-layout'
 import { AuthField, AuthSubmit } from '@/components/auth/auth-field'
 import { useLoginForm } from '@/hooks/use-login-form'
@@ -65,6 +66,7 @@ export const LoginForm = () => {
           {(pending) => <AuthSubmit pending={pending} label="Access vault" />}
         </form.Subscribe>
       </form>
+      <Install placement="login" />
     </AuthLayout>
   )
 }

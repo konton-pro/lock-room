@@ -1,0 +1,70 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, fireEvent } from '@testing-library/react'
+import { afterEach, it, expect, vi } from 'vitest'
+import { Install, InstallProvider } from './install'
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
+function mount(
+  ua = '',
+  standalone = false,
+  media: EventTarget = document.createDocumentFragment(),
+) {
+  vi.stubGlobal('navigator', { userAgent: ua, standalone })
+  vi.stubGlobal('matchMedia', () => media)
+  return render(
+    <InstallProvider>
+      <Install placement="banner" />
+      <Install placement="settings" />
+    </InstallProvider>,
+  )
+}
+it('uses a native prompt once', () => {
+  mount()
+  expect(screen.queryByRole('button')).toBeNull()
+  const prompt = vi.fn().mockResolvedValue({ outcome: 'dismissed' })
+  fireEvent(window, Object.assign(new Event('beforeinstallprompt'), { prompt }))
+  fireEvent.click(screen.getByText('Instalar'))
+  expect(prompt).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('button')).toBeNull()
+})
+it('keeps settings after dismissal and reload', () => {
+  mount('iPhone').unmount()
+  mount('iPhone')
+  fireEvent.click(screen.getByText('Agora não'))
+  cleanup()
+  mount('iPhone')
+  expect(screen.queryByText('Agora não')).toBeNull()
+  fireEvent.click(screen.getByText('Instalar aplicativo'))
+  expect(screen.getByText(/Adicionar à Tela de Início/)).toBeTruthy()
+})
+it('explains the Dock and hides after installation', () => {
+  mount('Macintosh Version/18 Safari/')
+  fireEvent.click(screen.getByText('Instalar'))
+  expect(screen.getByText(/Adicionar ao Dock/)).toBeTruthy()
+  fireEvent(window, new Event('appinstalled'))
+  expect(screen.queryByRole('button')).toBeNull()
+})
+it('hides in standalone', () => {
+  mount('iPhone', true)
+  expect(screen.queryByRole('button')).toBeNull()
+})
+it('uses an early prompt without restoring it on display changes', () => {
+  const display = Object.assign(document.createDocumentFragment(), {
+    matches: false,
+  })
+  const prompt = vi.fn().mockResolvedValue({ outcome: 'dismissed' })
+  Object.assign(window, {
+    lockRoomPrompt: Object.assign(new Event('beforeinstallprompt'), { prompt }),
+  })
+  mount('', false, display)
+  fireEvent.click(screen.getByText('Instalar'))
+  display.matches = true
+  fireEvent(display, new Event('change'))
+  display.matches = false
+  fireEvent(display, new Event('change'))
+  expect(screen.queryByRole('button')).toBeNull()
+})

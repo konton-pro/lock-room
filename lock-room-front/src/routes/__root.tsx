@@ -1,3 +1,4 @@
+import { InstallProvider } from '@/components/install'
 import {
   HeadContent,
   Scripts,
@@ -29,6 +30,12 @@ interface MyRouterContext {
   queryClient: QueryClient
 }
 
+// Keep the browser event if installation becomes available before hydration.
+const INSTALL_INIT_SCRIPT = `window.addEventListener('beforeinstallprompt',function(event){
+  event.preventDefault()
+  window.lockRoomPrompt=event
+},{once:true})`
+
 const THEME_INIT_SCRIPT = `(function(){try{var stored=window.localStorage.getItem('theme');var mode=(stored==='light'||stored==='dark'||stored==='auto')?stored:'auto';var prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=mode==='auto'?(prefersDark?'dark':'light'):mode;var root=document.documentElement;root.classList.remove('light','dark');root.classList.add(resolved);if(mode==='auto'){root.removeAttribute('data-theme')}else{root.setAttribute('data-theme',mode)}root.style.colorScheme=resolved;}catch(e){}})();`
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
@@ -36,6 +43,10 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     meta: [
       {
         charSet: 'utf-8',
+      },
+      {
+        name: 'theme-color',
+        content: '#030303',
       },
       {
         name: 'viewport',
@@ -129,6 +140,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
         />
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: INSTALL_INIT_SCRIPT }}
+        />
         <HeadContent />
       </head>
       <body
@@ -136,7 +151,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         style={{ fontFamily: 'var(--font-mono)' }}
       >
         <TanStackQueryProvider>
-          <AppShell>{children}</AppShell>
+          <InstallProvider>
+            <AppShell>{children}</AppShell>
+          </InstallProvider>
           <TanStackDevtools
             config={{
               position: 'bottom-right',
