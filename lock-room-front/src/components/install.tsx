@@ -117,7 +117,7 @@ export function Install({
       lang="pt-BR"
       className={
         placement === 'login'
-          ? 'mt-4 text-center text-sm'
+          ? 'login-install text-center text-sm'
           : 'my-4 flex flex-wrap items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-sm'
       }
     >
@@ -140,9 +140,13 @@ export function Install({
         type="button"
         aria-expanded={manual ? expanded : undefined}
         onClick={install}
-        className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border-strong)] px-3 py-2 hover:bg-[var(--surface-hover)]"
+        className={
+          placement === 'login'
+            ? 'site-button install-action'
+            : 'inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border-strong)] px-3 py-2 hover:bg-[var(--surface-hover)]'
+        }
       >
-        <Download size={16} aria-hidden />
+        <Download size={placement === 'login' ? 19 : 16} aria-hidden />
         {banner ? 'Instalar' : 'Instalar aplicativo'}
       </button>
       {banner && (
