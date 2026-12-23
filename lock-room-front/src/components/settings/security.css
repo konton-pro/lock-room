@@ -11,7 +11,8 @@
     display: grid;
     align-items: center;
     grid-template-columns: minmax(0, 43fr) minmax(0, 48fr);
-    gap: 9%;
+    column-gap: 9%;
+    row-gap: 48px;
     padding: clamp(28px, 5vh, 68px) 0 clamp(42px, 7vh, 98px);
   }
   .security-title .tag::after {
@@ -154,7 +155,6 @@
   }
   .session-security-panel {
     grid-column: 1 / -1;
-    margin-top: 24px;
     padding-top: 32px;
     border-top: 1px solid var(--line);
   }
