@@ -459,6 +459,12 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
+.demo-strip-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
 .demo-strip > span::before {
   content: '';
   width: 6px;

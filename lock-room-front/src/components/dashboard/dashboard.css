@@ -129,13 +129,18 @@ body:has(.dashboard dialog[open]) {
     color: #aaa;
     padding: 10px;
   }
-  .account-menu nav a {
+  .account-menu nav a,
+  .account-menu nav button {
     display: flex;
+    width: 100%;
+    justify-content: flex-start;
     gap: 12px;
     align-items: center;
     padding: 12px 10px;
+    font-size: 13px;
   }
-  .account-menu nav a:is(:hover, :focus-visible) {
+  .account-menu nav a:is(:hover, :focus-visible),
+  .account-menu nav button:is(:hover, :focus-visible) {
     background: #222;
   }
   .logout {
@@ -1264,6 +1269,185 @@ body:has(.dashboard dialog[open]) {
   .tag-suggestion:hover {
     border-color: #888;
     color: #fff;
+  }
+  .transfer-warning {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    border: 1px solid #665222;
+    background: #141108;
+    color: #f3d284;
+  }
+  .transfer-warning svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    margin-top: 2px;
+  }
+  .transfer-warning strong {
+    display: block;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .transfer-warning p {
+    color: #dfd0a8;
+    font-size: 14px;
+    margin: 0;
+  }
+  .transfer-note {
+    margin: 14px 0;
+    color: #cfcfcf;
+  }
+  .transfer-note strong {
+    color: #fff;
+  }
+  dialog label.transfer-confirm {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 16px;
+    text-transform: none;
+    letter-spacing: 0;
+    font:
+      14px/1.45 'Space Grotesk',
+      sans-serif;
+    color: #dcdcdc;
+    cursor: pointer;
+  }
+  dialog label.transfer-confirm input {
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    padding: 0;
+    flex: none;
+    accent-color: #fff;
+  }
+  dialog label.transfer-file input[type='file'] {
+    padding: 12px;
+    font:
+      13px 'IBM Plex Mono',
+      monospace;
+    cursor: pointer;
+  }
+  .transfer-summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .transfer-badge {
+    padding: 3px 9px;
+    border: 1px solid #4a4a4a;
+    background: #141414;
+    color: #f5f5f5;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .transfer-filename {
+    color: #9e9e9e;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .transfer-list {
+    list-style: none;
+    margin: 14px 0;
+    padding: 0;
+    max-height: 190px;
+    overflow: auto;
+    border: 1px solid #2b2b2b;
+    background: #080808;
+  }
+  .transfer-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    border-bottom: 1px solid #1c1c1c;
+    font-size: 13px;
+  }
+  .transfer-list li:last-child {
+    border-bottom: 0;
+  }
+  .transfer-entry-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #f2f2f2;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .transfer-entry-title svg {
+    width: 13px;
+    height: 13px;
+    flex: none;
+    fill: currentColor;
+  }
+  .transfer-entry-tags {
+    color: #969696;
+    font-size: 11px;
+    flex: none;
+  }
+  .transfer-more {
+    justify-content: center;
+    color: #8f8f8f;
+    font-size: 12px;
+  }
+  .transfer-invalid {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid #4b2b2b;
+    background: #140b0b;
+    font-size: 12px;
+  }
+  .transfer-invalid p {
+    margin: 0 0 8px;
+    color: #f1a8a8;
+    font-size: 13px;
+  }
+  .transfer-invalid ul {
+    margin: 0;
+    padding-left: 18px;
+    max-height: 130px;
+    overflow: auto;
+    color: #d6b6b6;
+  }
+  .transfer-invalid li {
+    margin-bottom: 4px;
+  }
+  .transfer-invalid li span {
+    color: #fff;
+  }
+  .transfer-progress {
+    display: grid;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .transfer-progress progress {
+    width: 100%;
+    height: 8px;
+    accent-color: #fff;
+  }
+  .transfer-success {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    color: #e8e8e8;
+  }
+  .transfer-success svg {
+    width: 18px;
+    height: 18px;
+    color: #9bea99;
+    flex: none;
   }
   .edit-icon {
     gap: 8px;
