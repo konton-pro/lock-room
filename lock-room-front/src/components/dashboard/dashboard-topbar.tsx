@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, LogOut, Shield } from 'lucide-react'
+import { ChevronDown, Download, LogOut, Shield, Upload } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { useOperatorName } from '@/hooks/use-operator-name'
 import { useLogout } from '@/hooks/use-logout'
 
-export const DashboardTopBar = () => {
+type Props = {
+  onExport?: () => void
+  onImport?: () => void
+}
+
+export const DashboardTopBar = ({ onExport, onImport }: Props) => {
   const operator = useOperatorName()
   const logout = useLogout()
   const [open, setOpen] = useState(false)
@@ -61,6 +66,28 @@ export const DashboardTopBar = () => {
             <Link to="/settings/security" onClick={() => setOpen(false)}>
               <Shield size={16} /> Security
             </Link>
+            {onImport && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false)
+                  onImport()
+                }}
+              >
+                <Upload size={16} /> Import vault
+              </button>
+            )}
+            {onExport && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false)
+                  onExport()
+                }}
+              >
+                <Download size={16} /> Export vault
+              </button>
+            )}
           </nav>
         )}
       </div>

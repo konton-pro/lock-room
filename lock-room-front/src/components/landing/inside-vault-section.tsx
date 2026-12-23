@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { Download, RotateCcw, Upload } from 'lucide-react'
 import { VaultToolbar } from '@/components/dashboard/vault-toolbar'
 import { VaultEntries } from '@/components/dashboard/vault-entries'
 import { VaultCardView } from '@/components/dashboard/vault-card-view'
 import { VaultDialog } from '@/components/dashboard/vault-dialog'
 import { EntryDialog } from '@/components/dashboard/entry-dialog'
+import { ExportVaultModal } from '@/components/dashboard/export-vault-modal'
+import { ImportVaultModal } from '@/components/dashboard/import-vault-modal'
 import type { EntryDraft } from '@/components/dashboard/entry-dialog'
 import { normalizeTags } from '@/lib/vault-header'
+import {
+  createExportFilename,
+  serializeVaultExport,
+} from '@/lib/vault-transfer'
 import { GeneratorPanel } from '@/components/generator/generator-panel'
 import { SectionIndex } from './site-elements'
 import '../generator/generator.css'
@@ -75,6 +81,8 @@ type Panel =
   | { kind: 'generate' }
   | { kind: 'create'; body?: string }
   | { kind: 'edit' | 'delete'; entry: Sample }
+  | { kind: 'export' }
+  | { kind: 'import' }
 
 function SampleCard({
   entry,
@@ -195,10 +203,20 @@ function DemoVault({ onReset }: { onReset: () => void }) {
           Demo vault <span>/</span> {items.length}{' '}
           {items.length === 1 ? 'entry' : 'entries'}
         </span>
-        <button type="button" onClick={onReset}>
-          <RotateCcw />
-          Reset demo
-        </button>
+        <div className="demo-strip-actions">
+          <button type="button" onClick={() => setPanel({ kind: 'import' })}>
+            <Upload />
+            Import
+          </button>
+          <button type="button" onClick={() => setPanel({ kind: 'export' })}>
+            <Download />
+            Export
+          </button>
+          <button type="button" onClick={onReset}>
+            <RotateCcw />
+            Reset demo
+          </button>
+        </div>
       </div>
       <VaultToolbar
         input={input}
@@ -272,6 +290,59 @@ function DemoVault({ onReset }: { onReset: () => void }) {
           suggestedTags={availableTags}
           onClose={close}
           submit={save}
+        />
+      )}
+      {panel?.kind === 'export' && (
+        <ExportVaultModal
+          demo
+          itemCount={items.length}
+          onClose={close}
+          runExportOverride={async (onProgress) => {
+            onProgress({ done: items.length, total: items.length })
+            const entries = items.map(
+              ({ title, icon, favorite, tags, body, createdAt }) => ({
+                title,
+                icon,
+                favorite,
+                tags,
+                body,
+                createdAt,
+              }),
+            )
+            return {
+              entries,
+              failed: [],
+              json: serializeVaultExport(entries),
+              filename: createExportFilename(),
+            }
+          }}
+        />
+      )}
+      {panel?.kind === 'import' && (
+        <ImportVaultModal
+          demo
+          onClose={close}
+          runImportOverride={async (candidates, onProgress) => {
+            const created = candidates.map((candidate) => ({
+              title: candidate.title,
+              icon: candidate.icon,
+              favorite: candidate.favorite,
+              tags: candidate.tags,
+              body: candidate.body,
+              cuid: String(++nextId.current).padStart(4, '0'),
+              createdAt: new Date().toISOString(),
+            }))
+            setItems((current) => [...created, ...current])
+            setQuery('')
+            setSelectedTag(null)
+            onProgress({
+              done: candidates.length,
+              total: candidates.length,
+              created: candidates.length,
+              failed: 0,
+            })
+            return { created: candidates.length, failed: [] }
+          }}
         />
       )}
       {panel?.kind === 'delete' && (

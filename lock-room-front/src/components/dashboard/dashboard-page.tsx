@@ -9,7 +9,9 @@ import { animateLayers } from './vault-layers'
 import { DashboardTopBar } from './dashboard-topbar'
 import { DashboardVaultContent } from './dashboard-vault-content'
 import { DashboardFooterMetrics } from './dashboard-footer-metrics'
+import { ExportVaultModal } from './export-vault-modal'
 import { GeneratorDialog } from './generator-dialog'
+import { ImportVaultModal } from './import-vault-modal'
 import { NewEntryModal } from './new-entry-modal'
 import { DeleteVaultConfirmModal } from './delete-vault-confirm-modal'
 import { formatDate, getLatestCreatedAt } from './dashboard-utils'
@@ -26,6 +28,8 @@ export const DashboardPage = () => {
   } = useQuery(vaultQueries.list())
   const [creating, setCreating] = useState(false)
   const [generating, setGenerating] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const [importing, setImporting] = useState(false)
   const [draftBody, setDraftBody] = useState('')
   const [selectedCardId, setSelected] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -42,7 +46,14 @@ export const DashboardPage = () => {
     cancelDelete,
     confirmDelete,
   } = useDeleteVaultEntry({ selectedCardId, onCloseSelectedCard: closeDetails })
-  const modalOpen = !!(creating || generating || selectedCardId || pendingEntry)
+  const modalOpen = !!(
+    creating ||
+    generating ||
+    exporting ||
+    importing ||
+    selectedCardId ||
+    pendingEntry
+  )
   const latest = getLatestCreatedAt(items)
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {
@@ -78,7 +89,10 @@ export const DashboardPage = () => {
   return (
     <div className="dashboard">
       <div className="dash-width">
-        <DashboardTopBar />
+        <DashboardTopBar
+          onExport={() => setExporting(true)}
+          onImport={() => setImporting(true)}
+        />
         <main>
           <section className="dashboard-hero">
             <div>
@@ -192,6 +206,13 @@ export const DashboardPage = () => {
             onConfirm={confirmDelete}
           />
         )}
+        {exporting && (
+          <ExportVaultModal
+            itemCount={items.length}
+            onClose={() => setExporting(false)}
+          />
+        )}
+        {importing && <ImportVaultModal onClose={() => setImporting(false)} />}
       </div>
     </div>
   )
