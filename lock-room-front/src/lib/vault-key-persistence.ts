@@ -3,10 +3,17 @@ import type { AutoLockMinutes } from './auto-lock'
 const DB_NAME = 'lock-room-vault'
 const DB_VERSION = 1
 const STORE_NAME = 'session'
-const RECORD_KEY = 'active'
+const ACTIVE_RECORD_KEY = 'active'
+
+export type WrappedKeyEnvelope = {
+  ciphertext: string
+  iv: string
+}
 
 export type PersistedVaultSession = {
   key: CryptoKey
+  wrapKey?: CryptoKey | null
+  wrappedKey?: WrappedKeyEnvelope | null
   version: string | null
   accountId: string | null
   authVersion: 1 | 2
@@ -77,6 +84,25 @@ async function runTransaction<T, TFallback = T>(
   })
 }
 
+export function readVaultIdbRecord(key: string): Promise<unknown> {
+  return runTransaction<unknown, null>(
+    'readonly',
+    (store) => store.get(key),
+    null,
+  )
+}
+
+export async function writeVaultIdbRecord(
+  key: string,
+  value: unknown,
+): Promise<void> {
+  await runTransaction('readwrite', (store) => store.put(value, key), undefined)
+}
+
+export async function deleteVaultIdbRecord(key: string): Promise<void> {
+  await runTransaction('readwrite', (store) => store.delete(key), undefined)
+}
+
 export function isPersistedSessionExpired(
   lastActivityAt: number,
   timeoutMinutes: AutoLockMinutes,
@@ -90,30 +116,18 @@ export function isPersistedSessionExpired(
 export async function savePersistedVaultSession(
   session: PersistedVaultSession,
 ): Promise<void> {
-  await runTransaction(
-    'readwrite',
-    (store) => store.put(session, RECORD_KEY),
-    undefined,
-  )
+  await writeVaultIdbRecord(ACTIVE_RECORD_KEY, session)
 }
 
 export async function clearPersistedVaultSession(): Promise<void> {
-  await runTransaction(
-    'readwrite',
-    (store) => store.delete(RECORD_KEY),
-    undefined,
-  )
+  await deleteVaultIdbRecord(ACTIVE_RECORD_KEY)
 }
 
 export async function loadPersistedVaultSession(
   timeoutMinutes: AutoLockMinutes,
   now = Date.now(),
 ): Promise<PersistedVaultSession | null> {
-  const raw = await runTransaction<unknown>(
-    'readonly',
-    (store) => store.get(RECORD_KEY),
-    null,
-  )
+  const raw = await readVaultIdbRecord(ACTIVE_RECORD_KEY)
 
   if (
     !raw ||
@@ -135,6 +149,17 @@ export async function loadPersistedVaultSession(
 
   return {
     key: record.key,
+    wrapKey:
+      record.wrapKey && typeof record.wrapKey === 'object'
+        ? record.wrapKey
+        : null,
+    wrappedKey:
+      record.wrappedKey &&
+      typeof record.wrappedKey === 'object' &&
+      typeof record.wrappedKey.ciphertext === 'string' &&
+      typeof record.wrappedKey.iv === 'string'
+        ? record.wrappedKey
+        : null,
     version: typeof record.version === 'string' ? record.version : null,
     accountId: typeof record.accountId === 'string' ? record.accountId : null,
     authVersion: record.authVersion === 1 ? 1 : 2,

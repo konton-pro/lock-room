@@ -1,8 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Download, LogOut, Shield, Upload } from 'lucide-react'
-import { Link } from '@tanstack/react-router'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  ChevronDown,
+  Download,
+  LockKeyhole,
+  LogOut,
+  Shield,
+  Upload,
+} from 'lucide-react'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useOperatorName } from '@/hooks/use-operator-name'
 import { useLogout } from '@/hooks/use-logout'
+import { lockClientVault } from '@/lib/session'
+import { vaultKeyStore } from '@/stores/vault-key-store'
+
+const subscribePin = (listener: () => void) => vaultKeyStore.subscribe(listener)
+const getPinSnapshot = () => vaultKeyStore.hasPinEnabled()
+const getServerPinSnapshot = () => false
 
 type Props = {
   onExport?: () => void
@@ -12,6 +25,12 @@ type Props = {
 export const DashboardTopBar = ({ onExport, onImport }: Props) => {
   const operator = useOperatorName()
   const logout = useLogout()
+  const navigate = useNavigate()
+  const hasPin = useSyncExternalStore(
+    subscribePin,
+    getPinSnapshot,
+    getServerPinSnapshot,
+  )
   const [open, setOpen] = useState(false)
   const menu = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -66,6 +85,18 @@ export const DashboardTopBar = ({ onExport, onImport }: Props) => {
             <Link to="/settings/security" onClick={() => setOpen(false)}>
               <Shield size={16} /> Security
             </Link>
+            {hasPin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false)
+                  lockClientVault()
+                  void navigate({ to: '/unlock', replace: true })
+                }}
+              >
+                <LockKeyhole size={16} /> Lock vault
+              </button>
+            )}
             {onImport && (
               <button
                 type="button"

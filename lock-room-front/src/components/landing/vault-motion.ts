@@ -15,17 +15,22 @@ function project(
 ) {
   const key = shape === 'key'
   const question = shape === 'question'
+  const keypad = shape === 'keypad'
   const { x, y, weight } = cursor
   const phase = time * 0.52
   const turn = phase - (0.75 * sin(2 * phase)) / 2
-  // Keep the hook readable even with the pointer at the edge of the canvas.
+  // Keep the hook and keypad readable even with the pointer at the canvas edge.
   const yaw = question
     ? 0.64 * sin(time * 0.76 + 0.75) + weight * x * 0.0008
-    : (key ? -0.35 - turn : 0.6 * sin(time * 0.94)) + weight * x * 0.003
+    : keypad
+      ? -0.28 + 0.48 * sin(time * 0.72) + weight * x * 0.0014
+      : (key ? -0.35 - turn : 0.6 * sin(time * 0.94)) + weight * x * 0.003
   const pitch = question
     ? 0.18 + 0.1 * sin(time * 0.86) - weight * y * 0.00065
-    : 0.16 * sin(time * 0.92) - weight * y * 0.002
-  const roll = (key ? 0.67 : 0) + 0.045 * sin(time * 0.58)
+    : keypad
+      ? 0.14 + 0.11 * sin(time * 0.84) - weight * y * 0.0011
+      : 0.16 * sin(time * 0.92) - weight * y * 0.002
+  const roll = (key ? 0.67 : keypad ? -0.07 : 0) + 0.045 * sin(time * 0.58)
   const cy = cos(yaw),
     sy = sin(yaw),
     cx = cos(pitch),
@@ -33,7 +38,7 @@ function project(
     cr = cos(roll),
     sr = sin(roll)
   const lift = sin(time * 1.1) * 4
-  const scale = key ? 0.87 : 1
+  const scale = key ? 0.87 : keypad ? 0.94 : 1
   const drift = 0.1 * sin(phase)
   let i = 0
   for (const p of cloud) {
@@ -54,7 +59,7 @@ function project(
       v = (ry * cr + rx * sr) * scale + lift
       const highlight = 0.5 + 0.5 * (p.nx * cy + p.nz * sy)
       alpha *=
-        key || question
+        key || question || keypad
           ? 0.32 + 0.35 * facing + 0.55 * highlight + 0.17 * (1 - facing) ** 4
           : 0.68 + 0.28 * facing + 0.24 * highlight
     }

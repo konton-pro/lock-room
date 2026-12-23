@@ -14,6 +14,7 @@ import { DashboardTopBar } from '@/components/dashboard/dashboard-topbar'
 import { DashboardFooterMetrics } from '@/components/dashboard/dashboard-footer-metrics'
 import { VaultArt } from '@/components/landing/vault-art'
 import { RecoveryKeyModal } from '@/components/register/recovery-key-modal'
+import { PinSettingsPanel } from './pin-settings-panel'
 import { usePasswordChange } from '@/hooks/use-password-change'
 import {
   AUTO_LOCK_OPTIONS,
@@ -221,6 +222,7 @@ export function SecurityPage() {
                   clipboard still holds the copied value.
                 </p>
               </div>
+              <PinSettingsPanel />
             </div>
           </section>
         </main>

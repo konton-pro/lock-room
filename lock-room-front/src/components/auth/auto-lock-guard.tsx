@@ -2,7 +2,8 @@ import { useCallback } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { LockKeyhole } from 'lucide-react'
 import { useAutoLock } from '@/hooks/use-auto-lock'
-import { clearClientSessionState } from '@/lib/session'
+import { clearClientSessionState, lockClientVault } from '@/lib/session'
+import { vaultKeyStore } from '@/stores/vault-key-store'
 import './auto-lock-guard.css'
 
 type Props = {
@@ -12,10 +13,16 @@ type Props = {
 export function AutoLockGuard({ onLock }: Props) {
   const navigate = useNavigate()
   const handleLock = useCallback(() => {
-    clearClientSessionState()
     if (onLock) {
+      clearClientSessionState()
       onLock()
+      return
+    }
+    if (vaultKeyStore.hasPinEnabled()) {
+      lockClientVault()
+      void navigate({ to: '/unlock', replace: true })
     } else {
+      clearClientSessionState()
       void navigate({ to: '/login', replace: true })
     }
   }, [navigate, onLock])

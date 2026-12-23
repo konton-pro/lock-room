@@ -1,5 +1,5 @@
 export const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#:*+-.=01><%@$0123456789'
-export type Shape = 'key' | 'fingerprint' | 'question'
+export type Shape = 'key' | 'fingerprint' | 'question' | 'keypad'
 
 const { cos, hypot, min, max, sin, PI } = Math
 export type Particle = {
@@ -240,6 +240,192 @@ function question(add: AddPoint) {
   }
 }
 
+// Machined handheld security keypad with recessed OLED readout and 12 extruded
+// mechanical keycaps so directional light catches every bevel as it turns.
+function keypad(add: AddPoint) {
+  const halfW = 108
+  const halfH = 156
+  const halfD = 22
+  const corner = 16
+  const innerW = halfW - corner
+  const innerH = halfH - corner
+
+  const inRoundedChassis = (x: number, y: number, pad = 0) => {
+    const ax = Math.abs(x)
+    const ay = Math.abs(y)
+    const limW = halfW - pad
+    const limH = halfH - pad
+    if (ax > limW || ay > limH) return false
+    const cx = max(0, ax - (limW - corner))
+    const cy = max(0, ay - (limH - corner))
+    return hypot(cx, cy) <= corner
+  }
+
+  // Sample the outer rounded-rectangle side wall + front/back bevel rims.
+  const perimeter: [number, number, number, number][] = []
+  const pushEdge = (
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    nx: number,
+    ny: number,
+  ) => {
+    const len = hypot(x1 - x0, y1 - y0)
+    const steps = Math.ceil(len / 4.4)
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps
+      perimeter.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, nx, ny])
+    }
+  }
+  const pushArc = (cx: number, cy: number, start: number, end: number) => {
+    const steps = Math.ceil((corner * Math.abs(end - start)) / 4.2)
+    for (let i = 0; i < steps; i++) {
+      const a = start + ((end - start) * i) / steps
+      const nx = cos(a)
+      const ny = sin(a)
+      perimeter.push([cx + corner * nx, cy + corner * ny, nx, ny])
+    }
+  }
+
+  pushEdge(-innerW, -halfH, innerW, -halfH, 0, -1)
+  pushArc(innerW, -innerH, -PI / 2, 0)
+  pushEdge(halfW, -innerH, halfW, innerH, 1, 0)
+  pushArc(innerW, innerH, 0, PI / 2)
+  pushEdge(innerW, halfH, -innerW, halfH, 0, 1)
+  pushArc(-innerW, innerH, PI / 2, PI)
+  pushEdge(-halfW, innerH, -halfW, -innerH, -1, 0)
+  pushArc(-innerW, -innerH, PI, (3 * PI) / 2)
+
+  for (const [px, py, nx, ny] of perimeter) {
+    for (let z = -halfD + 4; z <= halfD - 4; z += 4.8) {
+      add(px, py, z, nx, ny, 0, 4.4, 0.78)
+    }
+    // Bright front and rear chamfer edges catch rim highlights.
+    add(px * 0.99, py * 0.99, halfD, nx * 0.65, ny * 0.65, 0.76, 4.9, 0.94)
+    add(px * 0.99, py * 0.99, -halfD, nx * 0.65, ny * 0.65, -0.76, 4.4, 0.72)
+  }
+
+  // Solid backplate (sparse) so deep tilts keep architectural volume.
+  for (let x = -halfW + 6; x <= halfW - 6; x += 8) {
+    for (let y = -halfH + 6; y <= halfH - 6; y += 8) {
+      if (!inRoundedChassis(x, y, 4)) continue
+      add(x, y, -halfD, 0, 0, -1, 4.5, 0.6)
+    }
+  }
+
+  // Front faceplate frame around the recessed display and keypad bay.
+  const screenLeft = -86
+  const screenRight = 86
+  const screenTop = -134
+  const screenBottom = -82
+  const bayLeft = -90
+  const bayRight = 90
+  const bayTop = -64
+  const bayBottom = 140
+
+  for (let x = -halfW + 5; x <= halfW - 5; x += 5.4) {
+    for (let y = -halfH + 5; y <= halfH - 5; y += 5.4) {
+      if (!inRoundedChassis(x, y, 4)) continue
+      const inScreen =
+        x > screenLeft - 2 &&
+        x < screenRight + 2 &&
+        y > screenTop - 2 &&
+        y < screenBottom + 2
+      const inKeyBay =
+        x > bayLeft && x < bayRight && y > bayTop && y < bayBottom
+      if (inScreen || inKeyBay) continue
+      add(x, y, halfD, 0, 0, 1, 4.3, 0.62)
+    }
+  }
+
+  // Recessed OLED bezel perimeter walls.
+  for (let x = screenLeft; x <= screenRight; x += 4.6) {
+    for (let z = halfD - 9; z <= halfD; z += 4.5) {
+      add(x, screenTop, z, 0, 0.85, 0.52, 4.4, 0.78)
+      add(x, screenBottom, z, 0, -0.85, 0.52, 4.4, 0.78)
+    }
+  }
+  for (let y = screenTop; y <= screenBottom; y += 4.6) {
+    for (let z = halfD - 9; z <= halfD; z += 4.5) {
+      add(screenLeft, y, z, 0.85, 0, 0.52, 4.4, 0.78)
+      add(screenRight, y, z, -0.85, 0, 0.52, 4.4, 0.78)
+    }
+  }
+
+  // Four luminous 3D PIN asterisks floating inside the dark OLED readout.
+  const screenY = (screenTop + screenBottom) / 2
+  const screenZ = halfD - 4
+  const spokes = [0, PI / 3, (2 * PI) / 3]
+  for (const cx of [-54, -18, 18, 54]) {
+    add(cx, screenY, screenZ + 2, 0, 0, 1, 5.8, 1)
+    for (const angle of spokes) {
+      for (const dist of [-10, -5, 5, 10]) {
+        add(
+          cx + cos(angle) * dist,
+          screenY + sin(angle) * dist,
+          screenZ + 1,
+          0,
+          0,
+          1,
+          5.3,
+          0.98,
+        )
+      }
+    }
+  }
+
+  // 3x4 grid of extruded 3D tactile keycaps with beveled side walls.
+  const cols = [-60, 0, 60]
+  const rows = [-38, 12, 62, 112]
+  const keyHalfW = 24
+  const keyHalfH = 20
+
+  for (let r = 0; r < rows.length; r++) {
+    for (let c = 0; c < cols.length; c++) {
+      const cx = cols[c]
+      const cy = rows[r]
+      // Slightly depress the bottom-right keycap for tactile hardware realism.
+      const depressed = r === 3 && c === 2
+      const topZ = halfD + (depressed ? 7 : 16)
+      const capOpacity = depressed ? 0.65 : 0.9
+
+      // Keycap top surface
+      for (let dx = -keyHalfW + 3; dx <= keyHalfW - 3; dx += 5.4) {
+        for (let dy = -keyHalfH + 3; dy <= keyHalfH - 3; dy += 5.4) {
+          const isEdge =
+            Math.abs(dx) >= keyHalfW - 7 || Math.abs(dy) >= keyHalfH - 7
+          add(
+            cx + dx,
+            cy + dy,
+            topZ,
+            0,
+            0,
+            1,
+            isEdge ? 4.8 : 4.2,
+            isEdge ? capOpacity : capOpacity * 0.72,
+          )
+        }
+      }
+
+      // Keycap beveled side walls catching directional highlights
+      const wallStepZ = depressed ? 3.5 : 4.6
+      for (let dx = -keyHalfW; dx <= keyHalfW; dx += 5.4) {
+        for (let z = halfD + 2; z <= topZ; z += wallStepZ) {
+          add(cx + dx, cy - keyHalfH, z, 0, -0.92, 0.39, 4.3, capOpacity * 0.85)
+          add(cx + dx, cy + keyHalfH, z, 0, 0.92, 0.39, 4.3, capOpacity * 0.85)
+        }
+      }
+      for (let dy = -keyHalfH + 4; dy <= keyHalfH - 4; dy += 5.4) {
+        for (let z = halfD + 2; z <= topZ; z += wallStepZ) {
+          add(cx - keyHalfW, cy + dy, z, -0.92, 0, 0.39, 4.3, capOpacity * 0.85)
+          add(cx + keyHalfW, cy + dy, z, 0.92, 0, 0.39, 4.3, capOpacity * 0.85)
+        }
+      }
+    }
+  }
+}
+
 export function makeCloud(shape: Shape) {
   const particles: Particle[] = []
   let seed = 803
@@ -271,6 +457,7 @@ export function makeCloud(shape: Shape) {
   }
   if (shape === 'key') key(add)
   else if (shape === 'question') question(add)
+  else if (shape === 'keypad') keypad(add)
   else fingerprint(add, random)
   // Zero normals mark free floating particles outside the solid surfaces.
   for (let i = 0; i < 2200; i++) {
