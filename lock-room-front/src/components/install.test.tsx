@@ -17,7 +17,7 @@ function mount(
   vi.stubGlobal('matchMedia', () => media)
   return render(
     <InstallProvider>
-      <Install placement="banner" />
+      <Install placement="floating" />
       <Install placement="settings" />
     </InstallProvider>,
   )
@@ -27,23 +27,23 @@ it('uses a native prompt once', () => {
   expect(screen.queryByRole('button')).toBeNull()
   const prompt = vi.fn().mockResolvedValue({ outcome: 'dismissed' })
   fireEvent(window, Object.assign(new Event('beforeinstallprompt'), { prompt }))
-  fireEvent.click(screen.getByText('Instalar'))
+  fireEvent.click(screen.getByText('Install app'))
   expect(prompt).toHaveBeenCalledOnce()
   expect(screen.queryByRole('button')).toBeNull()
 })
 it('keeps settings after dismissal and reload', () => {
   mount('iPhone').unmount()
   mount('iPhone')
-  fireEvent.click(screen.getByText('Agora não'))
+  fireEvent.click(screen.getByLabelText('Ocultar atalho de instalação'))
   cleanup()
   mount('iPhone')
-  expect(screen.queryByText('Agora não')).toBeNull()
+  expect(screen.queryByText('Install app')).toBeNull()
   fireEvent.click(screen.getByText('Instalar aplicativo'))
   expect(screen.getByText(/Adicionar à Tela de Início/)).toBeTruthy()
 })
 it('explains the Dock and hides after installation', () => {
   mount('Macintosh Version/18 Safari/')
-  fireEvent.click(screen.getByText('Instalar'))
+  fireEvent.click(screen.getByText('Install app'))
   expect(screen.getByText(/Adicionar ao Dock/)).toBeTruthy()
   fireEvent(window, new Event('appinstalled'))
   expect(screen.queryByRole('button')).toBeNull()
@@ -61,7 +61,7 @@ it('uses an early prompt without restoring it on display changes', () => {
     lockRoomPrompt: Object.assign(new Event('beforeinstallprompt'), { prompt }),
   })
   mount('', false, display)
-  fireEvent.click(screen.getByText('Instalar'))
+  fireEvent.click(screen.getByText('Install app'))
   display.matches = true
   fireEvent(display, new Event('change'))
   display.matches = false

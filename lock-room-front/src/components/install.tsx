@@ -91,15 +91,11 @@ export function InstallProvider({ children }: { children: ReactNode }) {
   return <Context.Provider value={value}>{children}</Context.Provider>
 }
 
-export function Install({
-  placement,
-}: {
-  placement: 'login' | 'settings' | 'banner'
-}) {
+export function Install({ placement }: { placement: 'floating' | 'settings' }) {
   const state = useContext(Context)
   const [expanded, setExpanded] = useState(false)
-  const banner = placement === 'banner'
-  if (!state?.option || (banner && state.dismissed)) return null
+  const floating = placement === 'floating'
+  if (!state?.option || (floating && state.dismissed)) return null
   const { option, dismiss, consume } = state
   const manual = typeof option === 'string'
   function install() {
@@ -116,47 +112,36 @@ export function Install({
     <div
       lang="pt-BR"
       className={
-        placement === 'login'
-          ? 'login-install text-center text-sm'
+        floating
+          ? 'install-float'
           : 'my-4 flex flex-wrap items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-sm'
       }
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setExpanded(false)
+      }}
     >
-      {banner && (
-        <p className="flex-auto">
-          Acesse seu cofre diretamente pela tela inicial.
-        </p>
-      )}
-      {placement === 'settings' && <h2 className="mr-auto">Aplicativo</h2>}
-      {banner && (
-        <button
-          type="button"
-          onClick={dismiss}
-          className="cursor-pointer p-2 hover:underline"
-        >
-          Agora não
-        </button>
-      )}
+      {!floating && <h2 className="mr-auto">Aplicativo</h2>}
       <button
         type="button"
         aria-expanded={manual ? expanded : undefined}
         onClick={install}
         className={
-          placement === 'login'
-            ? 'site-button install-action'
+          floating
+            ? 'install-trigger'
             : 'inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border-strong)] px-3 py-2 hover:bg-[var(--surface-hover)]'
         }
       >
-        <Download size={placement === 'login' ? 19 : 16} aria-hidden />
-        {banner ? 'Instalar' : 'Instalar aplicativo'}
+        <Download size={18} aria-hidden />
+        {floating ? <span lang="en">Install app</span> : 'Instalar aplicativo'}
       </button>
-      {banner && (
+      {floating && (
         <button
           type="button"
-          aria-label="Fechar aviso de instalação"
-          className="cursor-pointer p-2"
+          aria-label="Ocultar atalho de instalação"
+          title="Ocultar atalho de instalação"
           onClick={dismiss}
         >
-          <X size={16} />
+          <X size={15} aria-hidden />
         </button>
       )}
       {manual && expanded && (

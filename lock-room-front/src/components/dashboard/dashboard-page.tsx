@@ -1,4 +1,3 @@
-import { Install } from '@/components/install'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { LockKeyhole } from 'lucide-react'
@@ -95,7 +94,6 @@ export const DashboardPage = () => {
           onImport={() => setImporting(true)}
         />
         <main>
-          <Install placement="banner" />
           <section className="dashboard-hero">
             <div>
               <div className="tag">[ Vault_01 ]</div>

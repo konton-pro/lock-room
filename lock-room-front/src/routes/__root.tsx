@@ -1,4 +1,4 @@
-import { InstallProvider } from '@/components/install'
+import { Install, InstallProvider } from '@/components/install'
 import {
   HeadContent,
   Scripts,
@@ -125,6 +125,9 @@ function AppShell({ children }: { children: React.ReactNode }) {
       {!hasOwnLayout && <Header />}
       {children}
       {!hasOwnLayout && <Footer />}
+      {!pathname.startsWith('/settings/') && (
+        <Install key={pathname} placement="floating" />
+      )}
       <AutoLockGuard />
     </>
   )
