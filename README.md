@@ -245,7 +245,7 @@ pnpm check   # format + lint fix
 
 - The master password, the raw vault key and the recovery key stay in the browser. Only the legacy v1 login, behind `LEGACY_LOGIN_ENABLED`, still sends a password. Keep request bodies out of reverse proxy logs
 - OPAQUE uses Argon2id key stretching, so guessing a password from a stolen database is expensive and also needs the server setup
-- The vault key lives in memory as a non-extractable `CryptoKey`. Reloading the page or logging out requires a new sign-in
+- The vault key is a non-extractable `CryptoKey` kept in memory and persisted in IndexedDB only within the configured auto-lock window. Auto-lock expiration, logging out or password rotation clears it everywhere
 - The frontend sends a strict Content Security Policy with a nonce per request. Read the [limits of the web client](docs/auth-v2.md#limits-of-the-web-client)
 - AES-256-GCM provides authenticated encryption — tampered ciphertext will fail to decrypt
 - Rate limiting on auth endpoints mitigates credential stuffing

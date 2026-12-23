@@ -7,9 +7,14 @@ import { authStore } from '@/stores/auth-store'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 import type { RecoveryStatusResponse } from '@/types/recovery'
 
-export const clearClientSessionState = (): void => {
+export const clearClientSessionState = (options?: {
+  broadcast?: boolean
+}): void => {
   authStore.clearSessionState()
   vaultKeyStore.clearKey()
+  if (options?.broadcast !== false) {
+    vaultKeyStore.broadcastLock()
+  }
   void clearCopiedClipboardNow()
 
   if (typeof window !== 'undefined') {
@@ -65,6 +70,9 @@ export const hasUnlockedSession = async (
   queryClient: QueryClient,
 ): Promise<boolean> => {
   if (typeof window === 'undefined') return false
-  if (!vaultKeyStore.getKey()) return false
+  if (!vaultKeyStore.getKey()) {
+    const restored = await vaultKeyStore.restore()
+    if (!restored) return false
+  }
   return hasActiveSession(queryClient)
 }

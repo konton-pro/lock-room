@@ -171,18 +171,26 @@ export function useAutoLock({ onLock, timeoutMinutes, enabled }: Options) {
         enterWarning(deadlineRef.current)
         return
       }
+      vaultKeyStore.touchActivity(now)
       scheduleFromNow(timeoutMs)
     }
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         handleActivity()
+      } else {
+        vaultKeyStore.touchActivity(lastActivityRef.current, true)
       }
+    }
+
+    const handlePageHide = () => {
+      vaultKeyStore.touchActivity(lastActivityRef.current, true)
     }
 
     for (const eventName of ACTIVITY_EVENTS) {
       window.addEventListener(eventName, handleActivity, { passive: true })
     }
+    window.addEventListener('pagehide', handlePageHide)
     document.addEventListener('visibilitychange', handleVisibilityChange)
 
     return () => {
@@ -190,12 +198,14 @@ export function useAutoLock({ onLock, timeoutMinutes, enabled }: Options) {
       for (const eventName of ACTIVITY_EVENTS) {
         window.removeEventListener(eventName, handleActivity)
       }
+      window.removeEventListener('pagehide', handlePageHide)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [active, minutes, clearTimers, enterWarning, scheduleFromNow, triggerLock])
 
   const stayUnlocked = useCallback(() => {
     if (!active) return
+    vaultKeyStore.touchActivity(Date.now(), true)
     scheduleFromNow(minutes * 60_000)
   }, [active, minutes, scheduleFromNow])
 
