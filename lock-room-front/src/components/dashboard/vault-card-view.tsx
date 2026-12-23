@@ -1,6 +1,7 @@
 import { Check, Copy, Eye, EyeOff, Pencil, Star, Trash2 } from 'lucide-react'
 
 import type { useVaultCard } from '@/hooks/use-vault-card'
+import { getVaultBodyPreview } from '@/lib/vault-body'
 import type { VaultHeader } from '@/lib/vault-header'
 import { formatDate, formatId } from './dashboard-utils'
 import { EntryIcon } from './entry-icon'
@@ -133,6 +134,8 @@ export function VaultCardView({
               'Loading…'
             ) : isBodyDecryptFailed ? (
               'Content unavailable'
+            ) : body !== null ? (
+              getVaultBodyPreview(body)
             ) : (
               body
             )}

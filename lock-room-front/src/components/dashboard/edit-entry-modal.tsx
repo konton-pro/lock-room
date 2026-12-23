@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Save, Star } from 'lucide-react'
 import { useUpdateEntry } from '@/hooks/use-update-entry'
@@ -6,10 +6,19 @@ import {
   createVaultBodyQueryOptions,
   isDecryptFailure,
 } from '@/hooks/vault-card-utils'
+import {
+  ENTRY_TYPE_DEFAULT_ICON,
+  convertEntryBodyType,
+  hasEntryBodyContent,
+  isDefaultIconForAnyType,
+  parseVaultBody,
+  serializeVaultBody,
+} from '@/lib/vault-body'
+import type { EntryType, VaultEntryBody } from '@/lib/vault-body'
 import type { VaultHeader, VaultIcon } from '@/lib/vault-header'
 import type { VaultListItem } from '@/services/vault'
 import { IconPicker } from './entry-icon'
-import { PasswordGenerator } from './password-generator'
+import { EntryTypeFields } from './entry-type-fields'
 import { TagEditor } from './tag-editor'
 import { VaultDialog } from './vault-dialog'
 
@@ -76,26 +85,54 @@ function EditEntryForm({
   suggestedTags: string[]
   onClose: () => void
 }) {
+  const initialParsed = useMemo(
+    () => parseVaultBody(initialBody),
+    [initialBody],
+  )
+  const initialSerialized = useMemo(
+    () => serializeVaultBody(initialParsed.entry),
+    [initialParsed],
+  )
+
   const [title, setTitle] = useState(header.title)
   const [icon, setIcon] = useState<VaultIcon>(header.icon)
   const [favorite, setFavorite] = useState(header.favorite)
   const [tags, setTags] = useState<string[]>(header.tags)
-  const [body, setBody] = useState(initialBody)
+  const [entryBody, setEntryBody] = useState<VaultEntryBody>(
+    initialParsed.entry,
+  )
   const update = useUpdateEntry(id, onClose)
+
+  const handleSelectType = (nextType: EntryType) => {
+    setEntryBody((current) => convertEntryBodyType(current, nextType))
+    if (isDefaultIconForAnyType(icon)) {
+      setIcon(ENTRY_TYPE_DEFAULT_ICON[nextType])
+    }
+  }
+
+  const serializedBody = serializeVaultBody(entryBody)
   const changed =
     title.trim() !== header.title ||
     icon !== header.icon ||
     favorite !== header.favorite ||
     !sameTags(tags, header.tags) ||
-    body !== initialBody
-  const valid = !!title.trim() && !!body.trim()
+    serializedBody !== initialSerialized
+  const valid = Boolean(title.trim()) && hasEntryBodyContent(entryBody)
+
   return (
     <form
       autoComplete="off"
       onSubmit={(event) => {
         event.preventDefault()
-        if (!update.isPending && valid && changed)
-          update.mutate({ title: title.trim(), icon, favorite, tags, body })
+        if (!update.isPending && valid && changed) {
+          update.mutate({
+            title: title.trim(),
+            icon,
+            favorite,
+            tags,
+            body: serializedBody,
+          })
+        }
       }}
     >
       <fieldset disabled={update.isPending}>
@@ -109,33 +146,37 @@ function EditEntryForm({
             placeholder="Label your entry"
           />
         </label>
-        <IconPicker title={title} icon={icon} onChange={setIcon} />
-        <div className="favorite-field">
-          <button
-            type="button"
-            className={
-              favorite ? 'ghost favorite-check active' : 'ghost favorite-check'
-            }
-            aria-pressed={favorite}
-            onClick={() => setFavorite((value) => !value)}
-          >
-            <Star />
-            {favorite ? 'Favorited' : 'Mark as favorite'}
-          </button>
-        </div>
-        <TagEditor tags={tags} onChange={setTags} suggestions={suggestedTags} />
-        <label>
-          Content
-          <textarea
-            rows={4}
-            spellCheck={false}
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            required
-            placeholder="Secret content"
+        <EntryTypeFields
+          value={entryBody}
+          onChange={setEntryBody}
+          onSelectType={handleSelectType}
+        />
+        <div className="entry-meta-section">
+          <div className="entry-section-divider" aria-hidden="true">
+            <span>[ Metadata ]</span>
+          </div>
+          <IconPicker title={title} icon={icon} onChange={setIcon} />
+          <div className="favorite-field">
+            <button
+              type="button"
+              className={
+                favorite
+                  ? 'ghost favorite-check active'
+                  : 'ghost favorite-check'
+              }
+              aria-pressed={favorite}
+              onClick={() => setFavorite((value) => !value)}
+            >
+              <Star />
+              {favorite ? 'Favorited' : 'Mark as favorite'}
+            </button>
+          </div>
+          <TagEditor
+            tags={tags}
+            onChange={setTags}
+            suggestions={suggestedTags}
           />
-        </label>
-        <PasswordGenerator onGenerate={setBody} />
+        </div>
         {update.isError && (
           <p role="alert">Couldn’t save your changes. Try again.</p>
         )}

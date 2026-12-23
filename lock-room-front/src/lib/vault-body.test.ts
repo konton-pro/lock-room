@@ -1,0 +1,188 @@
+import { describe, expect, it } from 'vitest'
+import {
+  ENTRY_TYPE_DEFAULT_ICON,
+  convertEntryBodyType,
+  createEmptyEntryBody,
+  formatCardNumberDisplay,
+  getSafeExternalUrl,
+  getVaultBodyCopyValue,
+  getVaultBodyPreview,
+  hasEntryBodyContent,
+  parseVaultBody,
+  serializeVaultBody,
+} from './vault-body'
+
+describe('vault-body structured format & legacy compatibility', () => {
+  it('round-trips login, note, card, and api_key entries inside the encrypted body', () => {
+    const samples = [
+      {
+        type: 'login' as const,
+        username: 'david@konton.dev',
+        password: 'correct-horse-battery',
+        url: 'https://github.com/login',
+        notes: '2FA enabled',
+      },
+      {
+        type: 'note' as const,
+        content: 'Recovery codes:\nPINE-0462\nLAKE-9273',
+        url: 'https://accounts.example.com/recovery',
+      },
+      {
+        type: 'card' as const,
+        cardholder: 'David Oliveira',
+        number: '4242424242424242',
+        expiry: '12/29',
+        cvv: '731',
+        url: 'https://bank.example.com',
+        notes: 'Corporate virtual card',
+      },
+      {
+        type: 'api_key' as const,
+        key: 'sk_live_51demo_secret_token',
+        prefix: 'Authorization: Bearer',
+        endpoint: 'https://api.stripe.com',
+        notes: 'Billing read/write',
+      },
+    ]
+
+    for (const sample of samples) {
+      const serialized = serializeVaultBody(sample)
+      const parsed = parseVaultBody(serialized)
+      expect(parsed.legacy).toBe(false)
+      expect(parsed.entry).toEqual(sample)
+      expect(hasEntryBodyContent(parsed.entry)).toBe(true)
+    }
+  })
+
+  it('treats legacy plaintext and non-Lock-Room JSON entries losslessly as notes without server migration', () => {
+    const legacyPlain = parseVaultBody('maple-river-42')
+    expect(legacyPlain).toEqual({
+      legacy: true,
+      entry: { type: 'note', content: 'maple-river-42', url: '' },
+    })
+
+    const legacyMultiline = parseVaultBody(
+      'URL: https://github.com\nUsername: octocat\nPassword: secret',
+    )
+    expect(legacyMultiline.legacy).toBe(true)
+    expect(legacyMultiline.entry).toEqual({
+      type: 'note',
+      content: 'URL: https://github.com\nUsername: octocat\nPassword: secret',
+      url: '',
+    })
+
+    const userJson = '{"api":"https://example.com","token":"abc"}'
+    const parsedUserJson = parseVaultBody(userJson)
+    expect(parsedUserJson).toEqual({
+      legacy: true,
+      entry: { type: 'note', content: userJson, url: '' },
+    })
+
+    const invalidEnvelope = '{"$lockRoom":"entry","v":99,"type":"login"}'
+    expect(parseVaultBody(invalidEnvelope).legacy).toBe(true)
+
+    const brokenJson = '{not-valid-json'
+    expect(parseVaultBody(brokenJson)).toEqual({
+      legacy: true,
+      entry: { type: 'note', content: brokenJson, url: '' },
+    })
+  })
+
+  it('extracts the primary secret for quick copy and card preview instead of raw JSON', () => {
+    const loginRaw = serializeVaultBody({
+      type: 'login',
+      username: 'octocat',
+      password: 'gh-secret-password',
+      url: 'https://github.com',
+      notes: '',
+    })
+    expect(getVaultBodyCopyValue(loginRaw)).toBe('gh-secret-password')
+    expect(getVaultBodyPreview(loginRaw)).toBe('gh-secret-password')
+
+    const cardRaw = serializeVaultBody({
+      type: 'card',
+      cardholder: 'David',
+      number: '4242424242424242',
+      expiry: '08/28',
+      cvv: '123',
+      url: 'https://bank.example.com',
+      notes: '',
+    })
+    expect(getVaultBodyCopyValue(cardRaw)).toBe('4242424242424242')
+    expect(getVaultBodyPreview(cardRaw)).toBe('4242 4242 4242 4242')
+    expect(formatCardNumberDisplay('4242424242424242')).toBe(
+      '4242 4242 4242 4242',
+    )
+
+    const apiKeyRaw = serializeVaultBody({
+      type: 'api_key',
+      key: 'sk_live_demo',
+      prefix: 'pk_live_demo',
+      endpoint: 'https://api.stripe.com',
+      notes: '',
+    })
+    expect(getVaultBodyCopyValue(apiKeyRaw)).toBe('sk_live_demo')
+    expect(getVaultBodyPreview(apiKeyRaw)).toBe('sk_live_demo')
+
+    expect(getVaultBodyCopyValue('legacy-secret')).toBe('legacy-secret')
+    expect(getVaultBodyPreview('legacy-secret')).toBe('legacy-secret')
+  })
+
+  it('converts between entry types without losing entered secrets and maps default icons', () => {
+    expect(ENTRY_TYPE_DEFAULT_ICON).toEqual({
+      login: 'auto',
+      note: 'note',
+      card: 'card',
+      api_key: 'key',
+    })
+
+    const fromNote = convertEntryBodyType(
+      {
+        type: 'note',
+        content: 'super-secret-123',
+        url: 'https://app.example.com',
+      },
+      'login',
+    )
+    expect(fromNote).toEqual({
+      type: 'login',
+      username: '',
+      password: 'super-secret-123',
+      url: 'https://app.example.com',
+      notes: '',
+    })
+
+    const toApiKey = convertEntryBodyType(
+      {
+        type: 'login',
+        username: 'client-1',
+        password: 'token-xyz',
+        url: 'https://api.example.com',
+        notes: 'prod',
+      },
+      'api_key',
+    )
+    expect(toApiKey).toEqual({
+      type: 'api_key',
+      key: 'token-xyz',
+      prefix: 'client-1',
+      endpoint: 'https://api.example.com',
+      notes: 'prod',
+    })
+
+    expect(hasEntryBodyContent(createEmptyEntryBody('login'))).toBe(false)
+    expect(hasEntryBodyContent(createEmptyEntryBody('card'))).toBe(false)
+  })
+
+  it('allows only safe http/https URLs for external links', () => {
+    expect(getSafeExternalUrl('https://github.com/konton-pro')).toBe(
+      'https://github.com/konton-pro',
+    )
+    expect(getSafeExternalUrl('github.com/login')).toBe(
+      'https://github.com/login',
+    )
+    expect(getSafeExternalUrl('javascript:alert(1)')).toBeNull()
+    expect(getSafeExternalUrl('data:text/html,hi')).toBeNull()
+    expect(getSafeExternalUrl('   ')).toBeNull()
+  })
+})

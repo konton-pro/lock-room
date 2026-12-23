@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import type { VaultListItem } from '@/services/vault'
 import { copySecretToClipboard } from '@/lib/clipboard-clear'
+import { getVaultBodyCopyValue } from '@/lib/vault-body'
 import {
   createVaultBodyQueryOptions,
   isDecryptFailure,
@@ -81,7 +82,10 @@ export const useVaultCard = (
 
       if (!value || value === DECRYPT_FAILED) return
 
-      await copySecretToClipboard(value)
+      const copyValue = getVaultBodyCopyValue(value)
+      if (!copyValue) return
+
+      await copySecretToClipboard(copyValue)
       triggerCopiedFeedback()
     } catch {
       // Keep the card state unchanged when copy prerequisites fail.

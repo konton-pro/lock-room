@@ -8,6 +8,7 @@ import { EntryDialog } from '@/components/dashboard/entry-dialog'
 import { ExportVaultModal } from '@/components/dashboard/export-vault-modal'
 import { ImportVaultModal } from '@/components/dashboard/import-vault-modal'
 import type { EntryDraft } from '@/components/dashboard/entry-dialog'
+import { getVaultBodyCopyValue } from '@/lib/vault-body'
 import { normalizeTags } from '@/lib/vault-header'
 import {
   createExportFilename,
@@ -113,7 +114,7 @@ function SampleCard({
   const copy = async () => {
     setCopying(true)
     try {
-      await navigator.clipboard.writeText(entry.body)
+      await navigator.clipboard.writeText(getVaultBodyCopyValue(entry.body))
       setFeedback('copied')
     } catch {
       setFeedback('failed')
