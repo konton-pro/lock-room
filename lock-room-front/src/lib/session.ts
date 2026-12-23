@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import ky, { HTTPError } from 'ky'
 import { env } from '@/env'
 import { getContext } from '@/integrations/tanstack-query/root-provider'
+import { clearCopiedClipboardNow } from '@/lib/clipboard-clear'
 import { authStore } from '@/stores/auth-store'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 import type { RecoveryStatusResponse } from '@/types/recovery'
@@ -9,8 +10,14 @@ import type { RecoveryStatusResponse } from '@/types/recovery'
 export const clearClientSessionState = (): void => {
   authStore.clearSessionState()
   vaultKeyStore.clearKey()
+  void clearCopiedClipboardNow()
 
   if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.clear()
+    } catch {
+      // Ignore storage errors in restricted contexts.
+    }
     getContext().queryClient.clear()
   }
 }
@@ -29,12 +36,15 @@ export const handleUnauthorizedSession = (): void => {
 export const isUnauthorizedError = (error: unknown): error is HTTPError =>
   error instanceof HTTPError && error.response.status === 401
 
-export const hasActiveSession = async (queryClient: QueryClient): Promise<boolean> => {
+export const hasActiveSession = async (
+  queryClient: QueryClient,
+): Promise<boolean> => {
   const baseUrl = env.VITE_API_URL ?? 'http://localhost:3001'
   const sessionCheckQuery = {
     queryKey: ['recovery', 'status'] as const,
     queryFn: () =>
-      ky.get('recovery/status', { prefixUrl: baseUrl, credentials: 'include' })
+      ky
+        .get('recovery/status', { prefixUrl: baseUrl, credentials: 'include' })
         .json<RecoveryStatusResponse>(),
   }
 
@@ -51,7 +61,9 @@ export const hasActiveSession = async (queryClient: QueryClient): Promise<boolea
   }
 }
 
-export const hasUnlockedSession = async (queryClient: QueryClient): Promise<boolean> => {
+export const hasUnlockedSession = async (
+  queryClient: QueryClient,
+): Promise<boolean> => {
   if (typeof window === 'undefined') return false
   if (!vaultKeyStore.getKey()) return false
   return hasActiveSession(queryClient)

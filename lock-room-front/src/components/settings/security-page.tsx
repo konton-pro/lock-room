@@ -1,11 +1,29 @@
+import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight, Check, KeyRound, Monitor } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ClipboardCheck,
+  Clock,
+  KeyRound,
+  Monitor,
+} from 'lucide-react'
 import { AuthField, AuthSubmit } from '@/components/auth/auth-field'
 import { DashboardTopBar } from '@/components/dashboard/dashboard-topbar'
 import { DashboardFooterMetrics } from '@/components/dashboard/dashboard-footer-metrics'
 import { VaultArt } from '@/components/landing/vault-art'
 import { RecoveryKeyModal } from '@/components/register/recovery-key-modal'
 import { usePasswordChange } from '@/hooks/use-password-change'
+import {
+  AUTO_LOCK_OPTIONS,
+  formatAutoLockOption,
+  isAutoLockMinutes,
+  loadAutoLockMinutes,
+  saveAutoLockMinutes,
+} from '@/lib/auto-lock'
+import type { AutoLockMinutes } from '@/lib/auto-lock'
+import { CLIPBOARD_CLEAR_DELAY_MS } from '@/lib/clipboard-clear'
 import '../landing/landing.css'
 import '../dashboard/dashboard.css'
 import '../auth/auth.css'
@@ -33,6 +51,17 @@ export function SecurityPage() {
     locked,
   } = usePasswordChange()
   const { done, total } = progress
+  const [autoLockMinutes, setAutoLockMinutes] = useState<AutoLockMinutes>(() =>
+    loadAutoLockMinutes(),
+  )
+  const clipboardSeconds = Math.round(CLIPBOARD_CLEAR_DELAY_MS / 1000)
+
+  const updateAutoLock = (rawValue: string) => {
+    const parsed = Number(rawValue)
+    if (!isAutoLockMinutes(parsed)) return
+    setAutoLockMinutes(parsed)
+    saveAutoLockMinutes(parsed)
+  }
   return (
     <div className="dashboard security-page">
       <div className="dash-width">
@@ -150,6 +179,49 @@ export function SecurityPage() {
                 <p>Keep this page open until the change is confirmed.</p>
               </div>
             )}
+          </section>
+          <section
+            aria-label="Auto-lock and clipboard"
+            className="session-security-panel"
+            inert={locked}
+          >
+            <div className="tag">[ Session_Guard ]</div>
+            <div className="session-security-grid">
+              <div className="session-security-control">
+                <label htmlFor="auto-lock-timeout">
+                  <Clock size={15} aria-hidden="true" />
+                  Auto-lock timeout
+                </label>
+                <p>
+                  Lock the vault and return to sign in after inactivity on
+                  mouse, keyboard and tab focus. A warning appears before
+                  locking.
+                </p>
+                <select
+                  id="auto-lock-timeout"
+                  aria-label="Auto-lock timeout"
+                  value={autoLockMinutes}
+                  onChange={(event) => updateAutoLock(event.target.value)}
+                >
+                  {AUTO_LOCK_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {formatAutoLockOption(option)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="session-security-control">
+                <div className="session-security-label">
+                  <ClipboardCheck size={15} aria-hidden="true" />
+                  Clipboard auto-clear
+                </div>
+                <p>
+                  Secrets copied from your vault are automatically cleared after{' '}
+                  <strong>{clipboardSeconds} seconds</strong>, only if the
+                  clipboard still holds the copied value.
+                </p>
+              </div>
+            </div>
           </section>
         </main>
         <DashboardFooterMetrics />

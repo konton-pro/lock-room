@@ -1,0 +1,98 @@
+.auto-lock-banner {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 60;
+  width: min(440px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 20px;
+  background: #0a0a0a;
+  color: #f6f6f6;
+  border: 1px solid #555;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+  font:
+    13px/1.5 'IBM Plex Mono',
+    monospace;
+}
+
+.auto-lock-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.auto-lock-copy svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 2px;
+  color: #f6f6f6;
+}
+
+.auto-lock-copy strong {
+  display: block;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
+}
+
+.auto-lock-copy p {
+  margin: 0;
+  color: #bcbcbc;
+}
+
+.auto-lock-copy span {
+  color: #fff;
+  font-weight: 600;
+}
+
+.auto-lock-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.auto-lock-banner button {
+  height: 38px;
+  padding: 0 16px;
+  font:
+    12px 'IBM Plex Mono',
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.auto-lock-secondary {
+  border: 1px solid #3c3c3c;
+  background: #0e0e0e;
+  color: #d6d6d6;
+}
+
+.auto-lock-secondary:hover {
+  border-color: #888;
+  color: #fff;
+}
+
+.auto-lock-primary {
+  border: 1px solid #f5f5f5;
+  background: #f5f5f5;
+  color: #090909;
+}
+
+.auto-lock-primary:hover {
+  background: #d8d8d8;
+}
+
+@media (max-width: 600px) {
+  .auto-lock-banner {
+    right: 16px;
+    left: 16px;
+    bottom: 16px;
+    width: auto;
+  }
+}
