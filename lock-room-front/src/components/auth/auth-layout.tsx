@@ -5,9 +5,11 @@ import { VaultArt } from '@/components/landing/vault-art'
 import { ClientStatus } from '@/components/landing/site-elements'
 import landingCss from '@/components/landing/landing.css?url'
 import { useRedirectAuthenticated } from '@/hooks/use-redirect-authenticated'
+import { formatPageTitle } from '@/lib/page-title'
 import authCss from './auth.css?url'
 
-export const authHead = () => ({
+export const authHead = (pageTitle?: string) => ({
+  meta: pageTitle ? [{ title: formatPageTitle(pageTitle) }] : undefined,
   links: [landingCss, authCss].map((href) => ({ rel: 'stylesheet', href })),
 })
 
