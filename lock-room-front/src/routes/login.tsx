@@ -4,5 +4,5 @@ import { authHead } from '@/components/auth/auth-layout'
 
 export const Route = createFileRoute('/login')({
   component: LoginForm,
-  head: authHead,
+  head: () => authHead('Sign in'),
 })

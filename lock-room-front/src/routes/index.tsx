@@ -10,11 +10,19 @@ import { CtaSection } from '@/components/landing/cta-section'
 import { SiteHeader } from '@/components/landing/site-header'
 import { SiteFooter } from '@/components/landing/site-footer'
 import { useRedirectAuthenticated } from '@/hooks/use-redirect-authenticated'
+import { APP_NAME, TITLE_SEPARATOR } from '@/lib/page-title'
 import landingCss from '@/components/landing/landing.css?url'
 
 export const Route = createFileRoute('/')({
   component: LandingPage,
-  head: () => ({ links: [{ rel: 'stylesheet', href: landingCss }] }),
+  head: () => ({
+    meta: [
+      {
+        title: `${APP_NAME}${TITLE_SEPARATOR}Zero-Knowledge Password Vault`,
+      },
+    ],
+    links: [{ rel: 'stylesheet', href: landingCss }],
+  }),
 })
 
 function LandingPage() {

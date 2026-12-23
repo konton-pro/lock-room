@@ -4,5 +4,5 @@ import { authHead } from '@/components/auth/auth-layout'
 
 export const Route = createFileRoute('/recover')({
   component: RecoverForm,
-  head: authHead,
+  head: () => authHead('Recover access'),
 })

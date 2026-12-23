@@ -4,5 +4,5 @@ import { authHead } from '@/components/auth/auth-layout'
 
 export const Route = createFileRoute('/register')({
   component: RegisterForm,
-  head: authHead,
+  head: () => authHead('Create vault'),
 })

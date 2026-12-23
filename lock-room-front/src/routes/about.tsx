@@ -1,6 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { formatPageTitle } from '@/lib/page-title'
 
 export const Route = createFileRoute('/about')({
+  head: () => ({
+    meta: [{ title: formatPageTitle('About') }],
+  }),
   component: About,
 })
 
