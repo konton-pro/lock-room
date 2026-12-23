@@ -434,18 +434,11 @@ body:has(.dashboard dialog[open]) {
     color: #555;
   }
   .open-entry {
-    margin-left: auto;
-    align-self: flex-start;
-    color: #888;
-    padding: 1px 0 10px 10px;
-  }
-  .open-entry:after {
-    content: '';
     position: absolute;
     inset: 0;
-  }
-  article:hover .open-entry {
-    color: #fff;
+    width: 100%;
+    height: 100%;
+    padding: 0;
   }
   .secret {
     margin-top: 23px;
@@ -472,6 +465,7 @@ body:has(.dashboard dialog[open]) {
   }
   .actions {
     position: relative;
+    z-index: 1;
     gap: 4px;
     margin-right: -8px;
   }
@@ -499,17 +493,8 @@ body:has(.dashboard dialog[open]) {
   .rows .entry-title {
     width: 45%;
   }
-  .rows .open-entry {
-    position: absolute;
-    inset: 0;
-    padding: 0 23px;
-    justify-content: flex-end;
-    align-self: stretch;
-    height: 100%;
-    width: 100%;
-  }
   .rows .secret {
-    margin: 0 48px 0 0;
+    margin: 0;
     padding: 0;
     flex: 1;
     border: 0;
@@ -715,12 +700,6 @@ body:has(.dashboard dialog[open]) {
     }
     .rows .entry-title {
       width: 100%;
-    }
-    .rows .open-entry {
-      position: static;
-      width: auto;
-      height: auto;
-      padding: 0;
     }
     .rows .secret {
       margin: 16px 0 0;
@@ -1030,6 +1009,261 @@ body:has(.dashboard dialog[open]) {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 15px;
+    gap: 12px;
+  }
+  .detail-meta-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .detail-favorite {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #333;
+    background: #111;
+    color: #999;
+  }
+  .detail-favorite:hover,
+  .detail-favorite.active {
+    border-color: #fff;
+    color: #fff;
+  }
+  .detail-favorite.active svg,
+  .favorite-toggle.active svg,
+  .favorite-check.active svg {
+    fill: currentColor;
+  }
+  .favorite-toggle {
+    position: relative;
+    z-index: 1;
+    margin-left: auto;
+    align-self: flex-start;
+    width: 28px;
+    height: 28px;
+    margin-top: -3px;
+    margin-right: -4px;
+    color: #888;
+    flex: none;
+  }
+  .favorite-toggle svg {
+    width: 17px;
+    height: 17px;
+  }
+  .favorite-toggle:hover {
+    color: #fff;
+    background: #242424;
+  }
+  .favorite-toggle.active {
+    color: #fff;
+  }
+  .rows .favorite-toggle {
+    align-self: center;
+    margin-top: 0;
+  }
+  article.is-favorite {
+    border-color: #4a4a4a;
+  }
+  .tag-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: -8px 0 22px;
+  }
+  .tag-filter-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8f8f8f;
+    margin-right: 4px;
+  }
+  .tag-filter-label svg {
+    width: 13px;
+    height: 13px;
+  }
+  .tag-pill {
+    height: 30px;
+    padding: 0 11px;
+    gap: 6px;
+    border: 1px solid #303030;
+    background: #0a0a0a;
+    color: #bcbcbc;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+  .tag-pill:hover {
+    border-color: #777;
+    color: #fff;
+  }
+  .tag-pill.active {
+    background: #f5f5f5;
+    border-color: #f5f5f5;
+    color: #090909;
+  }
+  .tag-count {
+    font-size: 11px;
+    opacity: 0.65;
+  }
+  .entries-group {
+    margin-bottom: 32px;
+  }
+  .entries-group .entries {
+    margin-bottom: 0;
+  }
+  .entries-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #bcbcbc;
+  }
+  .entries-heading svg {
+    width: 13px;
+    height: 13px;
+    fill: currentColor;
+  }
+  .entries-heading em {
+    font-style: normal;
+    color: #7e7e7e;
+  }
+  .entries-heading:after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #242424;
+  }
+  .entry-tags {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .entry-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid #2d2d2d;
+    background: #121212;
+    color: #b5b5b5;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+  button.entry-tag:hover {
+    border-color: #777;
+    color: #fff;
+  }
+  button.entry-tag.active {
+    background: #f5f5f5;
+    border-color: #f5f5f5;
+    color: #090909;
+  }
+  .rows .entry-tags {
+    margin-top: 0;
+    flex-shrink: 1;
+  }
+  .favorite-field {
+    margin-top: 18px;
+  }
+  .favorite-check {
+    height: 40px;
+    padding: 0 16px;
+    gap: 9px;
+  }
+  .favorite-check svg {
+    width: 15px;
+    height: 15px;
+  }
+  .favorite-check.active {
+    border-color: #fff;
+    color: #fff;
+  }
+  dialog .tag-editor {
+    margin-top: 20px;
+  }
+  dialog .tag-editor.compact {
+    margin-top: 16px;
+  }
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .detail-tags {
+    margin-top: 14px;
+  }
+  .tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 6px 0 10px;
+    border: 1px solid #383838;
+    background: #121212;
+    color: #e5e5e5;
+    font-size: 12px;
+  }
+  .tag-chip button {
+    width: 20px;
+    height: 20px;
+    color: #999;
+  }
+  .tag-chip button:hover {
+    color: #fff;
+    background: #262626;
+  }
+  .tag-chip button svg {
+    width: 13px;
+    height: 13px;
+  }
+  .tag-input-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    align-items: stretch;
+  }
+  dialog .tag-input-row input {
+    margin-top: 0;
+    padding: 10px 12px;
+    font-size: 14px;
+    flex: 1;
+    min-width: 0;
+  }
+  .tag-add {
+    height: auto;
+    padding: 0 14px;
+    gap: 6px;
+    flex: none;
+  }
+  .tag-add svg {
+    width: 14px;
+    height: 14px;
+  }
+  .tag-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .tag-suggestion {
+    height: 24px;
+    padding: 0 8px;
+    border: 1px dashed #353535;
+    color: #9e9e9e;
+    font-size: 11px;
+  }
+  .tag-suggestion:hover {
+    border-color: #888;
+    color: #fff;
   }
   .edit-icon {
     gap: 8px;

@@ -13,7 +13,10 @@ const secret = 'dados 🔒'.repeat(20000)
 async function fixture() {
   const oldKey = generateRandomKey()
   const key = await importRawKey(oldKey)
-  const header = await encryptHeader({ title: 'Example', icon: 'mail' }, key)
+  const header = await encryptHeader(
+    { title: 'Example', icon: 'mail', favorite: true, tags: ['work'] },
+    key,
+  )
   const body = await encryptVaultField(secret, key)
   // A literal legacy title, without a separate header IV.
   const legacy = await encryptVaultField('Example', key)
@@ -82,6 +85,8 @@ describe('vault rotation', () => {
       expect(parseHeader(title, false)).toEqual({
         title: 'Example',
         icon: cuid === 'modern' ? 'mail' : 'auto',
+        favorite: cuid === 'modern',
+        tags: cuid === 'modern' ? ['work'] : [],
       })
       expect(
         await decryptVaultField(data.encryptedBody, data.clientIv, nextKey),

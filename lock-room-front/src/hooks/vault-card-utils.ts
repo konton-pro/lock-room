@@ -11,7 +11,12 @@ export const decryptVaultTitle = async (
   item: VaultListItem,
 ): Promise<VaultHeader> => {
   const masterKey = vaultKeyStore.getKey()
-  const failed: VaultHeader = { title: DECRYPT_FAILED, icon: 'lock' }
+  const failed: VaultHeader = {
+    title: DECRYPT_FAILED,
+    icon: 'lock',
+    favorite: false,
+    tags: [],
+  }
   if (!masterKey) return failed
   return decryptVaultField(
     item.encryptedHeader,

@@ -15,7 +15,18 @@ export const iconLabels = {
   wifi: 'Wi-Fi',
 } as const
 export type VaultIcon = keyof typeof iconLabels
-export type VaultHeader = { title: string; icon: VaultIcon }
+export type VaultHeader = {
+  title: string
+  icon: VaultIcon
+  favorite: boolean
+  tags: string[]
+}
+export type VaultHeaderInput = {
+  title: string
+  icon: VaultIcon
+  favorite?: boolean
+  tags?: readonly string[]
+}
 
 const matches: Array<[RegExp, VaultIcon]> = [
   [/\bgithub\b/i, 'github'],
@@ -29,21 +40,44 @@ const matches: Array<[RegExp, VaultIcon]> = [
   [/\b(card|cartão)\b/i, 'card'],
   [/\b(notes?|notas?)\b/i, 'note'],
 ]
-export function resolveIcon({ title, icon }: VaultHeader): VaultIcon {
+export function resolveIcon({
+  title,
+  icon,
+}: Pick<VaultHeader, 'title' | 'icon'>): VaultIcon {
   return icon === 'auto'
     ? (matches.find(([pattern]) => pattern.test(title))?.[1] ?? 'lock')
     : icon
 }
 
+export function normalizeTag(tag: string): string {
+  return tag.trim().replace(/\s+/g, ' ')
+}
+
+export function normalizeTags(tags?: readonly unknown[]): string[] {
+  if (!tags?.length) return []
+  const seen = new Set<string>()
+  const normalized: string[] = []
+  for (const raw of tags) {
+    if (typeof raw !== 'string') continue
+    const clean = normalizeTag(raw)
+    if (!clean) continue
+    const key = clean.toLocaleLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    normalized.push(clean)
+  }
+  return normalized
+}
+
 // The optional header IV distinguishes legacy titles (including JSON-looking text).
 export function parseHeader(text: string, legacy: boolean): VaultHeader {
-  if (legacy) return { title: text, icon: 'auto' }
+  if (legacy) return { title: text, icon: 'auto', favorite: false, tags: [] }
   const data: unknown = JSON.parse(text)
   if (
     !data ||
     typeof data !== 'object' ||
     !('v' in data) ||
-    data.v !== 1 ||
+    (data.v !== 1 && data.v !== 2) ||
     !('title' in data) ||
     typeof data.title !== 'string'
   )
@@ -54,15 +88,23 @@ export function parseHeader(text: string, legacy: boolean): VaultHeader {
     Object.hasOwn(iconLabels, data.icon)
       ? (data.icon as VaultIcon)
       : 'auto'
-  return { title: data.title, icon }
+  if (data.v === 1)
+    return { title: data.title, icon, favorite: false, tags: [] }
+  const favorite = 'favorite' in data && data.favorite === true
+  const tags =
+    'tags' in data && Array.isArray(data.tags) ? normalizeTags(data.tags) : []
+  return { title: data.title, icon, favorite, tags }
 }
 
-export async function encryptHeader(
-  { title, icon }: VaultHeader,
-  key: CryptoKey,
-) {
+export async function encryptHeader(header: VaultHeaderInput, key: CryptoKey) {
   const { ciphertext, iv } = await encryptVaultField(
-    JSON.stringify({ v: 1, title, icon }),
+    JSON.stringify({
+      v: 2,
+      title: header.title,
+      icon: header.icon,
+      favorite: Boolean(header.favorite),
+      tags: normalizeTags(header.tags),
+    }),
     key,
   )
   return { encryptedHeader: ciphertext, clientHeaderIv: iv }

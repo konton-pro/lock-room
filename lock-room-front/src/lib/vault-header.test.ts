@@ -1,13 +1,83 @@
 import { describe, expect, it } from 'vitest'
 import { generateRandomKey, importRawKey } from './crypto/keys'
 import { decryptVaultField, encryptVaultField } from './crypto/vault-crypto'
-import { encryptHeader, parseHeader, resolveIcon } from './vault-header'
+import {
+  encryptHeader,
+  normalizeTags,
+  parseHeader,
+  resolveIcon,
+} from './vault-header'
 
 describe('vault header', () => {
   it('preserves legacy titles, including text resembling a new header', () => {
     const text = '{"v":1,"title":"example","icon":"mail"}'
-    expect(parseHeader(text, true)).toEqual({ title: text, icon: 'auto' })
+    expect(parseHeader(text, true)).toEqual({
+      title: text,
+      icon: 'auto',
+      favorite: false,
+      tags: [],
+    })
   })
+
+  it('reads v1 headers with default favorite and empty tags for backward compatibility', () => {
+    expect(
+      parseHeader('{"v":1,"title":"Legacy v1","icon":"github"}', false),
+    ).toEqual({
+      title: 'Legacy v1',
+      icon: 'github',
+      favorite: false,
+      tags: [],
+    })
+  })
+
+  it('reads v2 headers with favorites and sanitized tags and rejects unknown versions', () => {
+    expect(
+      parseHeader(
+        JSON.stringify({
+          v: 2,
+          title: 'Production API',
+          icon: 'key',
+          favorite: true,
+          tags: ['  Work ', 'prod', 'WORK', '', 123, 'cloud  infra'],
+        }),
+        false,
+      ),
+    ).toEqual({
+      title: 'Production API',
+      icon: 'key',
+      favorite: true,
+      tags: ['Work', 'prod', 'cloud infra'],
+    })
+
+    expect(
+      parseHeader(
+        JSON.stringify({
+          v: 2,
+          title: 'Minimal v2',
+          icon: 'auto',
+          favorite: 'yes',
+          tags: 'not-an-array',
+        }),
+        false,
+      ),
+    ).toEqual({
+      title: 'Minimal v2',
+      icon: 'auto',
+      favorite: false,
+      tags: [],
+    })
+
+    expect(() =>
+      parseHeader('{"v":3,"title":"Future","icon":"auto"}', false),
+    ).toThrow('Invalid vault header')
+  })
+
+  it('normalizes tags by trimming, collapsing spaces and deduplicating case-insensitively', () => {
+    expect(
+      normalizeTags(['  Finance ', 'work', 'FINANCE', '  ', 'Dev   Ops']),
+    ).toEqual(['Finance', 'work', 'Dev Ops'])
+  })
+
   it('resolves local icons with manual priority and safe fallbacks', () => {
     expect(resolveIcon({ title: 'GitHub work', icon: 'auto' })).toBe('github')
     expect(resolveIcon({ title: 'GitHub work', icon: 'wifi' })).toBe('wifi')
@@ -17,13 +87,22 @@ describe('vault header', () => {
       parseHeader('{"v":1,"title":"work","icon":"constructor"}', false).icon,
     ).toBe('auto')
   })
-  it('round trips the icon with the title independently of the body', async () => {
+
+  it('round trips v2 headers (title, icon, favorite, tags) independently of the body', async () => {
     const master = generateRandomKey()
     const key = await importRawKey(master)
-    const header = { title: 'E-mail ✦', icon: 'key' } as const
+    const header = {
+      title: 'E-mail ✦',
+      icon: 'key',
+      favorite: true,
+      tags: ['Work', 'Critical'],
+    } as const
     const first = await encryptHeader(header, key)
     const body = await encryptVaultField('  example  ', key)
-    const second = await encryptHeader({ ...header, icon: 'mail' }, key)
+    const second = await encryptHeader(
+      { ...header, icon: 'mail', favorite: false, tags: ['Work'] },
+      key,
+    )
     expect(
       new Set([first.clientHeaderIv, second.clientHeaderIv, body.iv]).size,
     ).toBe(3)
@@ -32,7 +111,13 @@ describe('vault header', () => {
       first.clientHeaderIv,
       key,
     )
-    expect(parseHeader(text, false)).toEqual(header)
+    expect(JSON.parse(text)).toMatchObject({ v: 2 })
+    expect(parseHeader(text, false)).toEqual({
+      title: 'E-mail ✦',
+      icon: 'key',
+      favorite: true,
+      tags: ['Work', 'Critical'],
+    })
     expect(await decryptVaultField(body.ciphertext, body.iv, key)).toBe(
       '  example  ',
     )

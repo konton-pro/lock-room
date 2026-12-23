@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Save } from 'lucide-react'
+import { Save, Star } from 'lucide-react'
 import { useUpdateEntry } from '@/hooks/use-update-entry'
 import {
   createVaultBodyQueryOptions,
@@ -10,16 +10,24 @@ import type { VaultHeader, VaultIcon } from '@/lib/vault-header'
 import type { VaultListItem } from '@/services/vault'
 import { IconPicker } from './entry-icon'
 import { PasswordGenerator } from './password-generator'
+import { TagEditor } from './tag-editor'
 import { VaultDialog } from './vault-dialog'
 
 type Props = {
   item: VaultListItem
   header: VaultHeader
   formattedId: string
+  suggestedTags?: string[]
   onClose: () => void
 }
 
-export function EditEntryModal({ item, header, formattedId, onClose }: Props) {
+export function EditEntryModal({
+  item,
+  header,
+  formattedId,
+  suggestedTags = [],
+  onClose,
+}: Props) {
   const bodyQuery = useQuery(createVaultBodyQueryOptions(item))
   const loaded = bodyQuery.data
   const unavailable =
@@ -28,7 +36,9 @@ export function EditEntryModal({ item, header, formattedId, onClose }: Props) {
     <VaultDialog tag={formattedId} title="Edit entry." onClose={onClose}>
       {unavailable ? (
         <>
-          <p role="alert">This entry can’t be edited because its content is unavailable.</p>
+          <p role="alert">
+            This entry can’t be edited because its content is unavailable.
+          </p>
           <div className="bottom">
             <button type="button" className="ghost" onClick={onClose}>
               Close
@@ -42,6 +52,7 @@ export function EditEntryModal({ item, header, formattedId, onClose }: Props) {
           id={item.cuid}
           header={header}
           initialBody={loaded}
+          suggestedTags={suggestedTags}
           onClose={onClose}
         />
       )}
@@ -49,24 +60,33 @@ export function EditEntryModal({ item, header, formattedId, onClose }: Props) {
   )
 }
 
+const sameTags = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((tag, index) => tag === b[index])
+
 function EditEntryForm({
   id,
   header,
   initialBody,
+  suggestedTags,
   onClose,
 }: {
   id: string
   header: VaultHeader
   initialBody: string
+  suggestedTags: string[]
   onClose: () => void
 }) {
   const [title, setTitle] = useState(header.title)
   const [icon, setIcon] = useState<VaultIcon>(header.icon)
+  const [favorite, setFavorite] = useState(header.favorite)
+  const [tags, setTags] = useState<string[]>(header.tags)
   const [body, setBody] = useState(initialBody)
   const update = useUpdateEntry(id, onClose)
   const changed =
     title.trim() !== header.title ||
     icon !== header.icon ||
+    favorite !== header.favorite ||
+    !sameTags(tags, header.tags) ||
     body !== initialBody
   const valid = !!title.trim() && !!body.trim()
   return (
@@ -75,7 +95,7 @@ function EditEntryForm({
       onSubmit={(event) => {
         event.preventDefault()
         if (!update.isPending && valid && changed)
-          update.mutate({ title: title.trim(), icon, body })
+          update.mutate({ title: title.trim(), icon, favorite, tags, body })
       }}
     >
       <fieldset disabled={update.isPending}>
@@ -90,6 +110,20 @@ function EditEntryForm({
           />
         </label>
         <IconPicker title={title} icon={icon} onChange={setIcon} />
+        <div className="favorite-field">
+          <button
+            type="button"
+            className={
+              favorite ? 'ghost favorite-check active' : 'ghost favorite-check'
+            }
+            aria-pressed={favorite}
+            onClick={() => setFavorite((value) => !value)}
+          >
+            <Star />
+            {favorite ? 'Favorited' : 'Mark as favorite'}
+          </button>
+        </div>
+        <TagEditor tags={tags} onChange={setTags} suggestions={suggestedTags} />
         <label>
           Content
           <textarea
@@ -101,7 +135,7 @@ function EditEntryForm({
             placeholder="Secret content"
           />
         </label>
-          <PasswordGenerator onGenerate={setBody} />
+        <PasswordGenerator onGenerate={setBody} />
         {update.isError && (
           <p role="alert">Couldn’t save your changes. Try again.</p>
         )}

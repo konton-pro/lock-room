@@ -4,10 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { VaultCard } from './vault-card'
 import { useVaultCard } from '@/hooks/use-vault-card'
+import { useUpdateHeader } from '@/hooks/use-update-header'
 import type { VaultListItem } from '@/services/vault'
 
 vi.mock('@/hooks/use-vault-card', () => ({
   useVaultCard: vi.fn(),
+}))
+
+vi.mock('@/hooks/use-update-header', () => ({
+  useUpdateHeader: vi.fn(),
 }))
 
 vi.mock('./edit-entry-modal', () => ({
@@ -19,6 +24,7 @@ vi.mock('./vault-detail-modal', () => ({
 }))
 
 const useVaultCardMock = vi.mocked(useVaultCard)
+const useUpdateHeaderMock = vi.mocked(useUpdateHeader)
 
 const listItem: VaultListItem = {
   cuid: 'vault-entry-1234',
@@ -33,6 +39,7 @@ describe('VaultCard actions', () => {
   const onOpenDetailsMock = vi.fn()
   const onCloseDetailsMock = vi.fn()
   const onRequestDeleteMock = vi.fn()
+  const mutateHeaderMock = vi.fn()
 
   beforeEach(() => {
     copyMock.mockReset()
@@ -40,6 +47,12 @@ describe('VaultCard actions', () => {
     onOpenDetailsMock.mockReset()
     onCloseDetailsMock.mockReset()
     onRequestDeleteMock.mockReset()
+    mutateHeaderMock.mockReset()
+
+    useUpdateHeaderMock.mockReturnValue({
+      mutate: mutateHeaderMock,
+      isPending: false,
+    } as unknown as ReturnType<typeof useUpdateHeader>)
 
     useVaultCardMock.mockReturnValue({
       title: 'ACHE-JA-SUPERADMIN',
@@ -64,7 +77,12 @@ describe('VaultCard actions', () => {
     render(
       <VaultCard
         item={listItem}
-        header={{ title: 'ACHE-JA-SUPERADMIN', icon: 'auto' }}
+        header={{
+          title: 'ACHE-JA-SUPERADMIN',
+          icon: 'auto',
+          favorite: false,
+          tags: [],
+        }}
         isSelected={false}
         onOpenDetails={onOpenDetailsMock}
         onCloseDetails={onCloseDetailsMock}
@@ -77,6 +95,36 @@ describe('VaultCard actions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit entry' }))
 
     expect(screen.getByText('edit-modal')).toBeTruthy()
+    expect(onOpenDetailsMock).not.toHaveBeenCalled()
+  })
+
+  it('toggles favorite from the card via header update without opening details', () => {
+    render(
+      <VaultCard
+        item={listItem}
+        header={{
+          title: 'ACHE-JA-SUPERADMIN',
+          icon: 'key',
+          favorite: false,
+          tags: ['admin'],
+        }}
+        isSelected={false}
+        onOpenDetails={onOpenDetailsMock}
+        onCloseDetails={onCloseDetailsMock}
+        onRequestDelete={onRequestDeleteMock}
+        isDeleting={false}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add to favorites' }))
+
+    expect(mutateHeaderMock).toHaveBeenCalledTimes(1)
+    expect(mutateHeaderMock).toHaveBeenCalledWith({
+      title: 'ACHE-JA-SUPERADMIN',
+      icon: 'key',
+      favorite: true,
+      tags: ['admin'],
+    })
     expect(onOpenDetailsMock).not.toHaveBeenCalled()
   })
 
@@ -98,7 +146,9 @@ describe('VaultCard actions', () => {
     )
 
     expect(
-      screen.getByRole('button', { name: 'Edit entry' }).hasAttribute('disabled'),
+      screen
+        .getByRole('button', { name: 'Edit entry' })
+        .hasAttribute('disabled'),
     ).toBe(true)
   })
 

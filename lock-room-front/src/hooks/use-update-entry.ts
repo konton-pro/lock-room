@@ -1,20 +1,26 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { vaultMutations, vaultQueries } from '@/queries/vault'
 import { encryptVaultField } from '@/lib/crypto/vault-crypto'
-import { encryptHeader } from '@/lib/vault-header'
-import type { VaultHeader } from '@/lib/vault-header'
+import { encryptHeader, normalizeTags } from '@/lib/vault-header'
+import type { VaultHeader, VaultHeaderInput } from '@/lib/vault-header'
 import type { VaultListItem } from '@/services/vault'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 
-export type EntryEdit = VaultHeader & { body: string }
+export type EntryEdit = VaultHeaderInput & { body: string }
 
 export function useUpdateEntry(id: string, onSaved: () => void) {
   const client = useQueryClient()
   return useMutation({
     // Header and body get fresh IVs on every edit; only ciphertext is sent.
-    mutationFn: async ({ title, icon, body }: EntryEdit) => {
+    mutationFn: async ({ title, icon, favorite, tags, body }: EntryEdit) => {
       const key = vaultKeyStore.requireKey()
-      const header = await encryptHeader({ title, icon }, key)
+      const nextHeader: VaultHeader = {
+        title,
+        icon,
+        favorite: Boolean(favorite),
+        tags: normalizeTags(tags),
+      }
+      const header = await encryptHeader(nextHeader, key)
       const content = await encryptVaultField(body, key)
       const payload = {
         ...header,
@@ -22,11 +28,15 @@ export function useUpdateEntry(id: string, onSaved: () => void) {
         clientIv: content.iv,
       }
       await vaultMutations.update().mutationFn({ id, payload })
-      return { payload, body }
+      return { payload, body, header: nextHeader }
     },
-    onSuccess: async ({ payload, body }) => {
+    onSuccess: async ({ payload, body, header }) => {
       const { queryKey } = vaultQueries.list()
       await client.cancelQueries({ queryKey })
+      client.setQueryData(
+        ['vault', 'title', id, payload.clientHeaderIv],
+        header,
+      )
       client.setQueryData<VaultListItem[]>(queryKey, (items) =>
         items?.map((item) =>
           item.cuid === id
