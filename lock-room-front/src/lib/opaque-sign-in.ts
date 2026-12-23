@@ -1,7 +1,6 @@
 import { opaqueClient } from '@/lib/crypto/opaque'
 import { unwrapVaultKey } from '@/lib/crypto/vault-key-wrap'
 import { finishLogin, startLogin } from '@/services/opaque-auth'
-import { authStore } from '@/stores/auth-store'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 
 export class InvalidCredentialsError extends Error {}
@@ -30,7 +29,7 @@ export const signInWithOpaque = async (
     version: session.vaultVersion,
     accountId: session.accountId,
     authVersion: 2,
+    name: session.name,
   })
-  authStore.setName(session.name)
   return { legacy: false }
 }

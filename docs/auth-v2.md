@@ -24,7 +24,7 @@ recovery key ──▶ second copy of the vault key (unchanged from v1)
 
 The `session_key` is shared with the server, so it never protects the vault. The client uses the `export_key` only after `finishLogin` authenticates the server.
 
-In the browser, the vault key is a non-extractable `CryptoKey` held in memory only. Nothing about it is written to `sessionStorage` or `localStorage`. Reloading the page or logging out drops it, so the user signs in again.
+In the browser, the vault key is a non-extractable `CryptoKey` held in memory and persisted as a non-extractable handle in IndexedDB so reloading or reopening a tab within the configured auto-lock window does not require signing in again. Nothing about it is written to `sessionStorage` or `localStorage`. Auto-lock expiration, logging out or rotating the vault deletes it from memory and IndexedDB.
 
 ## Endpoints
 

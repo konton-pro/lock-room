@@ -5,7 +5,6 @@ import { useNavigate } from '@tanstack/react-router'
 import { HTTPError } from 'ky'
 import { z } from 'zod'
 import { authMutations } from '@/queries/auth'
-import { authStore } from '@/stores/auth-store'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 import { legacyUpgradeStore } from '@/stores/legacy-upgrade-store'
 import { unwrapMasterKey } from '@/lib/crypto/master-key'
@@ -42,8 +41,8 @@ export const useLoginForm = () => {
       version: data.vaultVersion ?? null,
       accountId: null,
       authVersion: 1,
+      name: data.name,
     })
-    authStore.setName(data.name)
     legacyUpgradeStore.set({ password, vaultKeyHex })
   }
 

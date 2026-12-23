@@ -9,8 +9,12 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { useEffect } from 'react'
 import { AutoLockGuard } from '@/components/auth/auto-lock-guard'
-import { handleUnauthorizedSession } from '@/lib/session'
-import { vaultKeyStore } from '@/stores/vault-key-store'
+import {
+  clearClientSessionState,
+  handleUnauthorizedSession,
+  redirectToLogin,
+} from '@/lib/session'
+import { LOCK_BROADCAST_STORAGE, vaultKeyStore } from '@/stores/vault-key-store'
 import Footer from '../components/Footer'
 import Header from '../components/Header'
 
@@ -76,8 +80,18 @@ function AppShell({ children }: { children: React.ReactNode }) {
         event.newValue &&
         vaultKeyStore.getKey() &&
         vaultKeyStore.getVersion() !== event.newValue
-      )
+      ) {
         handleUnauthorizedSession()
+        return
+      }
+      if (
+        event.key === LOCK_BROADCAST_STORAGE &&
+        event.newValue &&
+        vaultKeyStore.getKey()
+      ) {
+        clearClientSessionState({ broadcast: false })
+        redirectToLogin()
+      }
     }
     window.addEventListener('storage', onRotation)
     return () => window.removeEventListener('storage', onRotation)
