@@ -10,6 +10,7 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { useEffect } from 'react'
 import { AutoLockGuard } from '@/components/auth/auto-lock-guard'
+import { formatPageTitle } from '@/lib/page-title'
 import {
   clearClientSessionState,
   handleUnauthorizedSession,
@@ -53,7 +54,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'LOCK-ROOM — Zero-Knowledge Password Vault',
+        title: formatPageTitle(),
       },
     ],
     links: [
