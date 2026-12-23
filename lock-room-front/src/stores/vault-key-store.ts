@@ -17,6 +17,9 @@ const empty: VaultSession = {
 }
 
 let current: VaultSession = { ...empty }
+let listeners: Array<() => void> = []
+
+const notify = () => listeners.forEach((fn) => fn())
 
 export const vaultKeyStore = {
   getKey: (): CryptoKey | null => current.key,
@@ -33,12 +36,15 @@ export const vaultKeyStore = {
   ): Promise<void> => {
     const key = await importRawKey(vaultKeyHex)
     current = { ...session, key }
+    notify()
   },
   setVersion: (version: string | null): void => {
     current = { ...current, version }
+    notify()
   },
   markUpgraded: (accountId: string): void => {
     current = { ...current, accountId, authVersion: 2 }
+    notify()
   },
   notifyRotation: (version: string): void => {
     try {
@@ -48,6 +54,21 @@ export const vaultKeyStore = {
     }
   },
   clearKey: (): void => {
+    if (
+      current.key === null &&
+      current.version === null &&
+      current.accountId === null &&
+      current.authVersion === 2
+    ) {
+      return
+    }
     current = { ...empty }
+    notify()
+  },
+  subscribe: (listener: () => void): (() => void) => {
+    listeners = [...listeners, listener]
+    return () => {
+      listeners = listeners.filter((fn) => fn !== listener)
+    }
   },
 }

@@ -9,6 +9,7 @@ import {
   loadPasswordOptions,
   savePasswordOptions,
 } from '@/lib/generator-preferences'
+import { copySecretToClipboard } from '@/lib/clipboard-clear'
 
 const COPIED_FEEDBACK_MS = 1500
 const TYPES = ['lowercase', 'uppercase', 'numbers', 'symbols'] as const
@@ -65,7 +66,7 @@ export function usePasswordGenerator(rememberOptions = true) {
     const attempt = ++copyAttempt.current
     if (timer.current) clearTimeout(timer.current)
     try {
-      await navigator.clipboard.writeText(password)
+      await copySecretToClipboard(password)
     } catch {
       if (attempt === copyAttempt.current) setCopyState('failed')
       return

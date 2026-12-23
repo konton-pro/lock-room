@@ -12,6 +12,7 @@ import { vaultKeyStore } from '@/stores/vault-key-store'
 import { wrapMasterKey } from '@/lib/crypto/master-key'
 import { generateRandomKey, importRawKey } from '@/lib/crypto/keys'
 import { decryptVaultField, encryptVaultField } from '@/lib/crypto/vault-crypto'
+import { loadAutoLockMinutes, resetAutoLockMinutes } from '@/lib/auto-lock'
 import { SecurityPage } from './security-page'
 
 const holdsKey = async (hex: string) => {
@@ -67,6 +68,7 @@ describe('Security settings', () => {
   let oldKey: string
   beforeEach(async () => {
     vi.resetAllMocks()
+    resetAutoLockMinutes()
     HTMLDialogElement.prototype.showModal = function () {
       this.open = true
     }
@@ -134,5 +136,12 @@ describe('Security settings', () => {
     await confirm()
     await screen.findByText(/vault are unchanged/)
     expect(await holdsKey(oldKey)).toBe(true)
+  })
+  it('lets the user configure the auto-lock timeout', () => {
+    const select = screen.getByLabelText<HTMLSelectElement>('Auto-lock timeout')
+    expect(select.value).toBe('15')
+    fireEvent.change(select, { target: { value: '5' } })
+    expect(select.value).toBe('5')
+    expect(loadAutoLockMinutes()).toBe(5)
   })
 })

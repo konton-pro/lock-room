@@ -8,6 +8,7 @@ import {
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { useEffect } from 'react'
+import { AutoLockGuard } from '@/components/auth/auto-lock-guard'
 import { handleUnauthorizedSession } from '@/lib/session'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 import Footer from '../components/Footer'
@@ -93,6 +94,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
       {!hasOwnLayout && <Header />}
       {children}
       {!hasOwnLayout && <Footer />}
+      <AutoLockGuard />
     </>
   )
 }
