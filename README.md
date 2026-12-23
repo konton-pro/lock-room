@@ -254,6 +254,30 @@ pnpm check   # format + lint fix
 
 ---
 
+## Roadmap
+
+### [v1.1 milestone](https://github.com/konton-pro/lock-room/milestone/1)
+
+- [x] Edit vault entry content ([#5](https://github.com/konton-pro/lock-room/issues/5))
+- [x] Change master password with atomic vault rotation ([#6](https://github.com/konton-pro/lock-room/issues/6))
+- [x] OPAQUE authentication (RFC 9807) and zero-loss account migration ([#16](https://github.com/konton-pro/lock-room/issues/16))
+- [x] Client-side password generator ([#9](https://github.com/konton-pro/lock-room/issues/9))
+- [x] Dashboard title search with keyboard shortcuts ([#7](https://github.com/konton-pro/lock-room/issues/7))
+- [x] Encrypted favorites and tags with dashboard filtering ([#8](https://github.com/konton-pro/lock-room/issues/8))
+- [ ] Structured entry types — login, note, card, API key ([#10](https://github.com/konton-pro/lock-room/issues/10))
+- [ ] Export and import vault — JSON, Bitwarden CSV and Chrome CSV ([#11](https://github.com/konton-pro/lock-room/issues/11))
+- [ ] Auto-lock on inactivity and clipboard auto-clear ([#12](https://github.com/konton-pro/lock-room/issues/12))
+- [x] Project roadmap in the README ([#13](https://github.com/konton-pro/lock-room/issues/13))
+
+### Planned (v1.2)
+
+- [ ] Two-factor authentication (2FA)
+- [ ] Active sessions overview and remote revocation
+- [ ] Password breach checking
+- [ ] Vault entry version history
+
+---
+
 ## Releases
 
 See [Release automation](docs/releases.md) for PR titles, versioning and release notes.
