@@ -1,9 +1,16 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, fireEvent } from '@testing-library/react'
-import { afterEach, it, expect, vi } from 'vitest'
+import { afterEach, beforeAll, it, expect, vi } from 'vitest'
 import { Install, InstallProvider } from './install'
 
+import { INSTALL_INIT_SCRIPT } from '@/lib/install-prompt'
+
+beforeAll(() => {
+  window.eval(INSTALL_INIT_SCRIPT)
+})
+
 afterEach(() => {
+  if (window.lockRoomInstall) window.lockRoomInstall.installed = false
   cleanup()
   vi.unstubAllGlobals()
   localStorage.clear()
@@ -57,9 +64,12 @@ it('uses an early prompt without restoring it on display changes', () => {
     matches: false,
   })
   const prompt = vi.fn().mockResolvedValue({ outcome: 'dismissed' })
-  Object.assign(window, {
-    lockRoomPrompt: Object.assign(new Event('beforeinstallprompt'), { prompt }),
-  })
+  const event = Object.assign(
+    new Event('beforeinstallprompt', { cancelable: true }),
+    { prompt },
+  )
+  fireEvent(window, event)
+  expect(event.defaultPrevented).toBe(true)
   mount('', false, display)
   fireEvent.click(screen.getByText('Install app'))
   display.matches = true
@@ -67,4 +77,18 @@ it('uses an early prompt without restoring it on display changes', () => {
   display.matches = false
   fireEvent(display, new Event('change'))
   expect(screen.queryByRole('button')).toBeNull()
+})
+
+it('captures each new invitation once after mount', () => {
+  mount()
+  for (let i = 0; i < 2; i++) {
+    const prompt = vi.fn().mockResolvedValue({ outcome: 'dismissed' })
+    const event = Object.assign(new Event('beforeinstallprompt'), { prompt })
+    const prevent = vi.spyOn(event, 'preventDefault')
+    fireEvent(window, event)
+    expect(prevent).toHaveBeenCalledOnce()
+    expect(prompt).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('Install app'))
+    expect(prompt).toHaveBeenCalledOnce()
+  }
 })

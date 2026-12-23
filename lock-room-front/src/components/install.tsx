@@ -1,14 +1,9 @@
+import { INSTALL_CHANGE } from '@/lib/install-prompt'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Download, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-type PromptEvent = Event & { prompt: () => Promise<{ outcome: string }> }
-declare global {
-  interface Window {
-    lockRoomPrompt?: PromptEvent
-  }
-}
-type Option = PromptEvent | string | null
+type Option = NonNullable<Window['lockRoomInstall']> | string | null
 const dismissal = 'lock-room:install-dismissed'
 
 function manualInstructions() {
@@ -31,25 +26,17 @@ function useInstallation() {
   const [dismissed, setDismissed] = useState(false)
   useEffect(() => {
     const display = window.matchMedia('(display-mode: standalone)')
-    let installed = false
+    const state = window.lockRoomInstall
     function refresh() {
       const standalone =
         display.matches || ('standalone' in navigator && navigator.standalone)
       setOption(
-        installed || standalone
+        state?.installed || standalone
           ? null
-          : (window.lockRoomPrompt ?? manualInstructions()),
+          : state?.available
+            ? state
+            : manualInstructions(),
       )
-    }
-    function capture(event: Event) {
-      event.preventDefault()
-      window.lockRoomPrompt = event as PromptEvent
-      refresh()
-    }
-    function finish() {
-      installed = true
-      delete window.lockRoomPrompt
-      refresh()
     }
     try {
       setDismissed(localStorage.getItem(dismissal) === '1')
@@ -57,12 +44,10 @@ function useInstallation() {
       /* Storage restricted */
     }
     refresh()
-    window.addEventListener('beforeinstallprompt', capture)
-    window.addEventListener('appinstalled', finish)
+    window.addEventListener(INSTALL_CHANGE, refresh)
     display.addEventListener('change', refresh)
     return () => {
-      window.removeEventListener('beforeinstallprompt', capture)
-      window.removeEventListener('appinstalled', finish)
+      window.removeEventListener(INSTALL_CHANGE, refresh)
       display.removeEventListener('change', refresh)
     }
   }, [])
@@ -78,10 +63,6 @@ function useInstallation() {
     option,
     dismissed,
     dismiss,
-    consume: () => {
-      delete window.lockRoomPrompt
-      setOption(null)
-    },
   }
 }
 
@@ -96,15 +77,14 @@ export function Install({ placement }: { placement: 'floating' | 'settings' }) {
   const [expanded, setExpanded] = useState(false)
   const floating = placement === 'floating'
   if (!state?.option || (floating && state.dismissed)) return null
-  const { option, dismiss, consume } = state
+  const { option, dismiss } = state
   const manual = typeof option === 'string'
   function install() {
     if (manual) {
       setExpanded(!expanded)
       return
     }
-    consume()
-    void option.prompt().catch(() => {
+    void option.request().catch(() => {
       /* Browser may withdraw the prompt */
     })
   }
