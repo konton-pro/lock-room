@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { DashboardPage } from '@/components/dashboard/dashboard-page'
-import { hasUnlockedSession } from '@/lib/session'
+import { getLockedRedirectTarget, hasUnlockedSession } from '@/lib/session'
 
 export const Route = createFileRoute('/dashboard')({
   // The session cookie only exists in the browser. Running this guard during
@@ -9,7 +9,9 @@ export const Route = createFileRoute('/dashboard')({
   ssr: false,
   beforeLoad: async ({ context }) => {
     const unlocked = await hasUnlockedSession(context.queryClient)
-    if (!unlocked) throw redirect({ to: '/login' })
+    if (!unlocked) {
+      throw redirect({ to: await getLockedRedirectTarget(context.queryClient) })
+    }
   },
   component: DashboardPage,
 })

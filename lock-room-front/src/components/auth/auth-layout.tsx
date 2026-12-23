@@ -54,6 +54,14 @@ const screens = {
     shape: 'fingerprint',
     caption: 'Your secrets.',
   },
+  unlock: {
+    label: 'Quick Unlock',
+    title: 'Unlock vault.',
+    intro: 'Enter your PIN to decrypt your vault on this browser.',
+    status: 'PIN_UNLOCK',
+    shape: 'keypad',
+    caption: 'Your keys.',
+  },
 } as const
 
 export function AuthLayout({
@@ -65,7 +73,7 @@ export function AuthLayout({
   children: ReactNode
   paused?: boolean
 }) {
-  useRedirectAuthenticated(screen !== 'generator')
+  useRedirectAuthenticated(screen !== 'generator' && screen !== 'unlock')
   const content = screens[screen]
   const recovering = screen === 'verify' || screen === 'reset'
   return (
@@ -87,25 +95,27 @@ export function AuthLayout({
           <h1 aria-live="polite">{content.title}</h1>
           <p className="auth-intro">{content.intro}</p>
           {children}
-          <div className="auth-switch">
-            {recovering ? (
-              <Link to="/login">
-                <ArrowLeft size={15} /> Back to login
-              </Link>
-            ) : (
-              <>
-                {screen === 'register'
-                  ? 'Already have a vault?'
-                  : screen === 'generator'
-                    ? 'Need somewhere safe to keep it?'
-                    : 'New to Lock Room?'}
-                <Link to={screen === 'register' ? '/login' : '/register'}>
-                  {screen === 'register' ? 'Sign in' : 'Create vault'}{' '}
-                  <ArrowUpRight size={15} />
+          {screen !== 'unlock' && (
+            <div className="auth-switch">
+              {recovering ? (
+                <Link to="/login">
+                  <ArrowLeft size={15} /> Back to login
                 </Link>
-              </>
-            )}
-          </div>
+              ) : (
+                <>
+                  {screen === 'register'
+                    ? 'Already have a vault?'
+                    : screen === 'generator'
+                      ? 'Need somewhere safe to keep it?'
+                      : 'New to Lock Room?'}
+                  <Link to={screen === 'register' ? '/login' : '/register'}>
+                    {screen === 'register' ? 'Sign in' : 'Create vault'}{' '}
+                    <ArrowUpRight size={15} />
+                  </Link>
+                </>
+              )}
+            </div>
+          )}
         </section>
         <div className="auth-art">
           <VaultArt shape={content.shape} paused={paused} />

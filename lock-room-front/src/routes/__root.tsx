@@ -97,9 +97,15 @@ function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('storage', onRotation)
   }, [])
   const hasOwnLayout =
-    ['/', '/login', '/register', '/recover', '/generator', '/upgrade'].includes(
-      pathname,
-    ) ||
+    [
+      '/',
+      '/login',
+      '/unlock',
+      '/register',
+      '/recover',
+      '/generator',
+      '/upgrade',
+    ].includes(pathname) ||
     pathname.startsWith('/dashboard') ||
     pathname.startsWith('/settings/')
 

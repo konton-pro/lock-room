@@ -3,6 +3,7 @@ import ky, { HTTPError } from 'ky'
 import { env } from '@/env'
 import { getContext } from '@/integrations/tanstack-query/root-provider'
 import { clearCopiedClipboardNow } from '@/lib/clipboard-clear'
+import { hasPinUnlockRecord } from '@/lib/pin-unlock'
 import { authStore } from '@/stores/auth-store'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 import type { RecoveryStatusResponse } from '@/types/recovery'
@@ -12,6 +13,23 @@ export const clearClientSessionState = (options?: {
 }): void => {
   authStore.clearSessionState()
   vaultKeyStore.clearKey()
+  if (options?.broadcast !== false) {
+    vaultKeyStore.broadcastLock()
+  }
+  void clearCopiedClipboardNow()
+
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.clear()
+    } catch {
+      // Ignore storage errors in restricted contexts.
+    }
+    getContext().queryClient.clear()
+  }
+}
+
+export const lockClientVault = (options?: { broadcast?: boolean }): void => {
+  vaultKeyStore.clearKey({ keepPin: true })
   if (options?.broadcast !== false) {
     vaultKeyStore.broadcastLock()
   }
@@ -76,3 +94,16 @@ export const hasUnlockedSession = async (
   }
   return hasActiveSession(queryClient)
 }
+
+export const hasPinUnlockSession = async (
+  queryClient: QueryClient,
+): Promise<boolean> => {
+  if (typeof window === 'undefined') return false
+  if (!(await hasPinUnlockRecord())) return false
+  return hasActiveSession(queryClient)
+}
+
+export const getLockedRedirectTarget = async (
+  queryClient: QueryClient,
+): Promise<'/unlock' | '/login'> =>
+  (await hasPinUnlockSession(queryClient)) ? '/unlock' : '/login'

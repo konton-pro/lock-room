@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as UpgradeRouteImport } from './routes/upgrade'
+import { Route as UnlockRouteImport } from './routes/unlock'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as RecoverRouteImport } from './routes/recover'
 import { Route as LoginRouteImport } from './routes/login'
@@ -22,6 +23,11 @@ import { Route as SettingsSecurityRouteImport } from './routes/settings.security
 const UpgradeRoute = UpgradeRouteImport.update({
   id: '/upgrade',
   path: '/upgrade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnlockRoute = UnlockRouteImport.update({
+  id: '/unlock',
+  path: '/unlock',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/recover': typeof RecoverRoute
   '/register': typeof RegisterRoute
+  '/unlock': typeof UnlockRoute
   '/upgrade': typeof UpgradeRoute
   '/settings/security': typeof SettingsSecurityRoute
 }
@@ -84,6 +91,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/recover': typeof RecoverRoute
   '/register': typeof RegisterRoute
+  '/unlock': typeof UnlockRoute
   '/upgrade': typeof UpgradeRoute
   '/settings/security': typeof SettingsSecurityRoute
 }
@@ -96,6 +104,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/recover': typeof RecoverRoute
   '/register': typeof RegisterRoute
+  '/unlock': typeof UnlockRoute
   '/upgrade': typeof UpgradeRoute
   '/settings/security': typeof SettingsSecurityRoute
 }
@@ -109,6 +118,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/recover'
     | '/register'
+    | '/unlock'
     | '/upgrade'
     | '/settings/security'
   fileRoutesByTo: FileRoutesByTo
@@ -120,6 +130,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/recover'
     | '/register'
+    | '/unlock'
     | '/upgrade'
     | '/settings/security'
   id:
@@ -131,6 +142,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/recover'
     | '/register'
+    | '/unlock'
     | '/upgrade'
     | '/settings/security'
   fileRoutesById: FileRoutesById
@@ -143,6 +155,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   RecoverRoute: typeof RecoverRoute
   RegisterRoute: typeof RegisterRoute
+  UnlockRoute: typeof UnlockRoute
   UpgradeRoute: typeof UpgradeRoute
   SettingsSecurityRoute: typeof SettingsSecurityRoute
 }
@@ -154,6 +167,13 @@ declare module '@tanstack/react-router' {
       path: '/upgrade'
       fullPath: '/upgrade'
       preLoaderRoute: typeof UpgradeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/unlock': {
+      id: '/unlock'
+      path: '/unlock'
+      fullPath: '/unlock'
+      preLoaderRoute: typeof UnlockRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -223,6 +243,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   RecoverRoute: RecoverRoute,
   RegisterRoute: RegisterRoute,
+  UnlockRoute: UnlockRoute,
   UpgradeRoute: UpgradeRoute,
   SettingsSecurityRoute: SettingsSecurityRoute,
 }
