@@ -8,4 +8,4 @@ Só configurações exige procurar o recurso. O botão no login e o banner no pa
 
 ## Experiência
 
-Exibir Install app no canto inferior direito, com ícone compacto no celular e expansão ao passar o cursor no desktop. Respeitar movimento reduzido. O × oculta o atalho neste navegador, inclusive após recarregar. Nas configurações, mostrar apenas a seção Aplicativo. Usar o convite nativo quando disponível e instruções manuais para iOS e Safari no macOS. Ocultar as opções em janela instalada e após instalação.
+No desktop, exibir Install app no canto inferior direito com expansão ao passar o cursor. Até 800 px, reservar uma faixa no topo que acompanha a rolagem para manter os controles livres. Respeitar movimento reduzido. O × oculta o atalho neste navegador, inclusive nas outras abas e após recarregar. Nas configurações, mostrar apenas a seção Aplicativo. Usar o convite nativo quando disponível e instruções manuais para iOS e Safari no macOS. Ocultar as opções em janela instalada e após instalação.

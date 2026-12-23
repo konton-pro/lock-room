@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, fireEvent } from '@testing-library/react'
-import { afterEach, beforeAll, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, it, expect, vi } from 'vitest'
 import { Install, InstallProvider } from './install'
 
-import { INSTALL_INIT_SCRIPT } from '@/lib/install-prompt'
+import { initInstallPrompt } from '@/lib/install-prompt'
 
-beforeAll(() => {
-  window.eval(INSTALL_INIT_SCRIPT)
+let dispose: () => void
+beforeEach(() => {
+  dispose = initInstallPrompt()
 })
 
 afterEach(() => {
-  if (window.lockRoomInstall) window.lockRoomInstall.installed = false
+  dispose()
   cleanup()
   vi.unstubAllGlobals()
   localStorage.clear()
@@ -91,4 +92,65 @@ it('captures each new invitation once after mount', () => {
     fireEvent.click(screen.getByText('Install app'))
     expect(prompt).toHaveBeenCalledOnce()
   }
+})
+
+it('syncs dismissal across tabs without removing settings', () => {
+  mount('iPhone')
+  fireEvent(
+    window,
+    new StorageEvent('storage', {
+      key: 'lock-room:install-dismissed',
+      newValue: '1',
+    }),
+  )
+  expect(screen.queryByText('Install app')).toBeNull()
+  expect(screen.getByText('Instalar aplicativo')).toBeTruthy()
+  fireEvent(window, new StorageEvent('storage', { key: null }))
+  expect(screen.getByText('Install app')).toBeTruthy()
+})
+it('offers browser instructions when the native prompt fails', async () => {
+  mount()
+  fireEvent(
+    window,
+    Object.assign(new Event('beforeinstallprompt'), {
+      prompt: vi.fn().mockRejectedValue(new Error('unavailable')),
+    }),
+  )
+  fireEvent.click(screen.getByText('Install app'))
+  expect(await screen.findAllByText(/menu do navegador/)).toHaveLength(2)
+  fireEvent(
+    window,
+    Object.assign(new Event('beforeinstallprompt'), { prompt: vi.fn() }),
+  )
+  expect(screen.queryByRole('status')).toBeNull()
+  expect(screen.getByText('Install app')).toBeTruthy()
+})
+it('does not suggest the Dock on old Safari', () => {
+  mount('Macintosh Version/16.4 Safari/')
+  expect(screen.queryByRole('button')).toBeNull()
+})
+it('gives native prompts priority over manual instructions', () => {
+  mount('iPhone')
+  const prompt = vi.fn().mockResolvedValue({ outcome: 'dismissed' })
+  fireEvent(window, Object.assign(new Event('beforeinstallprompt'), { prompt }))
+  fireEvent.click(screen.getByText('Install app'))
+  expect(prompt).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('status')).toBeNull()
+})
+
+it('closes instructions across routes without remounting the shortcut', () => {
+  vi.stubGlobal('navigator', { userAgent: 'iPhone' })
+  vi.stubGlobal('matchMedia', () => document.createDocumentFragment())
+  const view = (pathname: string) => (
+    <InstallProvider>
+      <Install placement="floating" pathname={pathname} />
+    </InstallProvider>
+  )
+  const { rerender } = render(view('/login'))
+  const button = screen.getByText('Install app')
+  fireEvent.click(button)
+  expect(screen.getByRole('status')).toBeTruthy()
+  rerender(view('/register'))
+  expect(screen.getByText('Install app')).toBe(button)
+  expect(screen.queryByRole('status')).toBeNull()
 })

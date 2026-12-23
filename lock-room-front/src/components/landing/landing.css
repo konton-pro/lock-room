@@ -1741,3 +1741,12 @@
     animation: none;
   }
 }
+
+@media (max-width: 800px) {
+  .install-float ~ #top > .site-header {
+    position: sticky;
+  }
+  .install-float ~ #top > main {
+    padding-top: 0;
+  }
+}

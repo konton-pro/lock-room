@@ -246,23 +246,33 @@ a {
   padding: 16px;
   font: 13px/1.6 var(--font-mono);
 }
-@media (max-width: 700px) {
+@media (max-width: 800px) {
   .install-float {
-    right: max(14px, env(safe-area-inset-right));
+    position: relative;
+    inset: auto;
+    z-index: 2;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding-inline: max(14px, env(safe-area-inset-right));
+    border-width: 0 0 1px;
+    border-color: #303030;
+    box-shadow: none;
   }
   .install-float .install-trigger {
-    padding-inline: 13px;
+    padding-inline: 12px;
   }
-  .install-trigger span {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
+  .install-float button {
+    min-width: 44px;
+    height: 44px;
+  }
+  .install-float p {
+    position: static;
+    width: 100%;
+    margin: 0 0 12px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(:has(.motion-toggle .lucide-play)) .install-trigger::before {
+  body:not(:has([data-motion="paused"])) .install-trigger::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -281,13 +291,14 @@ a {
   }
   .install-float button {
     transition:
-      padding 0.2s,
+      transform 0.2s,
       background 0.2s,
       color 0.2s;
   }
-  @media (hover: hover) and (min-width: 701px) {
+  @media (hover: hover) and (min-width: 801px) {
     .install-float .install-trigger:hover {
-      padding-inline: 26px;
+      transform-origin: right;
+      transform: scale(1.06);
     }
   }
 }

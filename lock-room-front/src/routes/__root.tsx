@@ -1,4 +1,4 @@
-import { INSTALL_INIT_SCRIPT } from '@/lib/install-prompt'
+import installScript from '@/lib/install-prompt.ts?bootstrap'
 import { Install, InstallProvider } from '@/components/install'
 import {
   HeadContent,
@@ -118,12 +118,12 @@ function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      {!pathname.startsWith('/settings/') && (
+        <Install pathname={pathname} placement="floating" />
+      )}
       {!hasOwnLayout && <Header />}
       {children}
       {!hasOwnLayout && <Footer />}
-      {!pathname.startsWith('/settings/') && (
-        <Install key={pathname} placement="floating" />
-      )}
       <AutoLockGuard />
     </>
   )
@@ -141,7 +141,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         />
         <script
           nonce={nonce}
-          dangerouslySetInnerHTML={{ __html: INSTALL_INIT_SCRIPT }}
+          dangerouslySetInnerHTML={{ __html: installScript }}
         />
         <HeadContent />
       </head>
