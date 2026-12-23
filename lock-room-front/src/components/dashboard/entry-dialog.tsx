@@ -1,12 +1,22 @@
 import { useState } from 'react'
 import { Plus, Save, Star } from 'lucide-react'
+import {
+  ENTRY_TYPE_DEFAULT_ICON,
+  convertEntryBodyType,
+  createEmptyEntryBody,
+  hasEntryBodyContent,
+  isDefaultIconForAnyType,
+  parseVaultBody,
+  serializeVaultBody,
+} from '@/lib/vault-body'
+import type { EntryType, VaultEntryBody } from '@/lib/vault-body'
 import type {
   VaultHeader,
   VaultHeaderInput,
   VaultIcon,
 } from '@/lib/vault-header'
 import { IconPicker } from './entry-icon'
-import { PasswordGenerator } from './password-generator'
+import { EntryTypeFields } from './entry-type-fields'
 import { TagEditor } from './tag-editor'
 import { VaultDialog } from './vault-dialog'
 
@@ -22,6 +32,17 @@ type Props = {
   isError?: boolean
   demo?: boolean
 }
+
+function getInitialEntryBody(
+  initialBody: string,
+  hasHeader: boolean,
+): VaultEntryBody {
+  if (hasHeader || initialBody.trim().length > 0) {
+    return parseVaultBody(initialBody).entry
+  }
+  return createEmptyEntryBody('login')
+}
+
 export function EntryDialog({
   onClose,
   submit,
@@ -32,13 +53,27 @@ export function EntryDialog({
   isError = false,
   demo = false,
 }: Props) {
+  const [entryBody, setEntryBody] = useState<VaultEntryBody>(() =>
+    getInitialEntryBody(initialBody, Boolean(initialHeader)),
+  )
   const [title, setTitle] = useState(initialHeader?.title ?? '')
-  const [body, setBody] = useState(initialBody)
-  const [icon, setIcon] = useState<VaultIcon>(initialHeader?.icon ?? 'auto')
+  const [icon, setIcon] = useState<VaultIcon>(
+    initialHeader?.icon ?? ENTRY_TYPE_DEFAULT_ICON[entryBody.type],
+  )
   const [favorite, setFavorite] = useState(Boolean(initialHeader?.favorite))
   const [tags, setTags] = useState<string[]>(
     initialHeader?.tags ? [...initialHeader.tags] : [],
   )
+
+  const handleSelectType = (nextType: EntryType) => {
+    setEntryBody((current) => convertEntryBodyType(current, nextType))
+    if (isDefaultIconForAnyType(icon)) {
+      setIcon(ENTRY_TYPE_DEFAULT_ICON[nextType])
+    }
+  }
+
+  const valid = Boolean(title.trim()) && hasEntryBodyContent(entryBody)
+
   return (
     <VaultDialog
       title={initialHeader ? 'Edit entry.' : 'New entry.'}
@@ -55,8 +90,15 @@ export function EntryDialog({
         autoComplete="off"
         onSubmit={(event) => {
           event.preventDefault()
-          if (!isPending && title.trim() && body.trim())
-            submit({ title: title.trim(), body, icon, favorite, tags })
+          if (!isPending && valid) {
+            submit({
+              title: title.trim(),
+              body: serializeVaultBody(entryBody),
+              icon,
+              favorite,
+              tags,
+            })
+          }
         }}
       >
         <fieldset disabled={isPending}>
@@ -70,49 +112,44 @@ export function EntryDialog({
               placeholder="Label your entry"
             />
           </label>
-          <IconPicker title={title} icon={icon} onChange={setIcon} />
-          <div className="favorite-field">
-            <button
-              type="button"
-              className={
-                favorite
-                  ? 'ghost favorite-check active'
-                  : 'ghost favorite-check'
-              }
-              aria-pressed={favorite}
-              onClick={() => setFavorite((value) => !value)}
-            >
-              <Star />
-              {favorite ? 'Favorited' : 'Mark as favorite'}
-            </button>
-          </div>
-          <TagEditor
-            tags={tags}
-            onChange={setTags}
-            suggestions={suggestedTags}
+          <EntryTypeFields
+            value={entryBody}
+            onChange={setEntryBody}
+            onSelectType={handleSelectType}
+            rememberGeneratorOptions={!demo}
           />
-          <label>
-            Content
-            <textarea
-              rows={4}
-              spellCheck={false}
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
-              required
-              placeholder="Secret content"
+          <div className="entry-meta-section">
+            <div className="entry-section-divider" aria-hidden="true">
+              <span>[ Metadata ]</span>
+            </div>
+            <IconPicker title={title} icon={icon} onChange={setIcon} />
+            <div className="favorite-field">
+              <button
+                type="button"
+                className={
+                  favorite
+                    ? 'ghost favorite-check active'
+                    : 'ghost favorite-check'
+                }
+                aria-pressed={favorite}
+                onClick={() => setFavorite((value) => !value)}
+              >
+                <Star />
+                {favorite ? 'Favorited' : 'Mark as favorite'}
+              </button>
+            </div>
+            <TagEditor
+              tags={tags}
+              onChange={setTags}
+              suggestions={suggestedTags}
             />
-          </label>
-          <PasswordGenerator onGenerate={setBody} rememberOptions={!demo} />
+          </div>
           {isError && <p role="alert">Couldn’t save this entry. Try again.</p>}
           <div className="bottom">
             <button type="button" className="ghost" onClick={onClose}>
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={!title.trim() || !body.trim()}
-              className="primary"
-            >
+            <button type="submit" disabled={!valid} className="primary">
               {isPending
                 ? 'Saving…'
                 : initialHeader
