@@ -1,21 +1,19 @@
 import { useState } from 'react'
-import type { VaultIcon } from '@/lib/vault-header'
+import type { VaultHeader } from '@/lib/vault-header'
 import { useUpdateIcon } from '@/hooks/use-update-icon'
 import { IconPicker } from './entry-icon'
 import { VaultDialog } from './vault-dialog'
 
 export function EditIcon({
   id,
-  icon,
-  title,
+  header,
   onClose,
 }: {
   id: string
-  icon: VaultIcon
-  title: string
+  header: VaultHeader
   onClose: () => void
 }) {
-  const [choice, setChoice] = useState(icon)
+  const [choice, setChoice] = useState(header.icon)
   const update = useUpdateIcon(id, onClose)
   return (
     <VaultDialog
@@ -24,9 +22,9 @@ export function EditIcon({
       onClose={onClose}
       busy={update.isPending}
     >
-      <p>{title}</p>
+      <p>{header.title}</p>
       <fieldset disabled={update.isPending}>
-        <IconPicker title={title} icon={choice} onChange={setChoice} />
+        <IconPicker title={header.title} icon={choice} onChange={setChoice} />
         {update.isError && (
           <p role="alert">Couldn’t save this icon. Try again.</p>
         )}
@@ -36,8 +34,8 @@ export function EditIcon({
           </button>
           <button
             className="primary"
-            disabled={choice === icon}
-            onClick={() => update.mutate({ title, icon: choice })}
+            disabled={choice === header.icon}
+            onClick={() => update.mutate({ ...header, icon: choice })}
           >
             {update.isPending ? 'Saving…' : 'Save icon'}
           </button>

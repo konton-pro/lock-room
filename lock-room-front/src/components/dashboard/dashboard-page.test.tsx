@@ -1,12 +1,27 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DashboardPage } from './dashboard-page'
-import { getVaultItem, listVaultItems } from '@/services/vault'
+import {
+  getVaultItem,
+  listVaultItems,
+  updateVaultHeader,
+} from '@/services/vault'
 import { decryptVaultTitle } from '@/hooks/vault-card-utils'
 import type * as VaultCardUtils from '@/hooks/vault-card-utils'
+import { generateRandomKey, importRawKey } from '@/lib/crypto/keys'
+import { decryptVaultField } from '@/lib/crypto/vault-crypto'
+import { parseHeader } from '@/lib/vault-header'
+import { vaultKeyStore } from '@/stores/vault-key-store'
 import type { VaultListItem } from '@/services/vault'
 import type { VaultHeader } from '@/lib/vault-header'
 
@@ -37,6 +52,7 @@ vi.mock('@/components/landing/vault-art', () => ({
 
 const listVaultItemsMock = vi.mocked(listVaultItems)
 const getVaultItemMock = vi.mocked(getVaultItem)
+const updateVaultHeaderMock = vi.mocked(updateVaultHeader)
 const decryptVaultTitleMock = vi.mocked(decryptVaultTitle)
 
 const sampleItems: VaultListItem[] = [
@@ -71,10 +87,30 @@ const sampleItems: VaultListItem[] = [
 ]
 
 const decryptedHeaders: Record<string, VaultHeader> = {
-  'entry-0001-a1b2': { title: 'Cartão de Crédito', icon: 'auto' },
-  'entry-0002-c3d4': { title: 'Café da Manhã', icon: 'auto' },
-  'entry-0003-e5f6': { title: 'Ação Corporativa', icon: 'auto' },
-  'entry-0004-99aa': { title: 'GitHub Enterprise', icon: 'auto' },
+  'entry-0001-a1b2': {
+    title: 'Cartão de Crédito',
+    icon: 'auto',
+    favorite: true,
+    tags: ['Finance'],
+  },
+  'entry-0002-c3d4': {
+    title: 'Café da Manhã',
+    icon: 'auto',
+    favorite: false,
+    tags: ['Personal'],
+  },
+  'entry-0003-e5f6': {
+    title: 'Ação Corporativa',
+    icon: 'auto',
+    favorite: false,
+    tags: ['Work', 'Finance'],
+  },
+  'entry-0004-99aa': {
+    title: 'GitHub Enterprise',
+    icon: 'auto',
+    favorite: false,
+    tags: ['Work'],
+  },
 }
 
 const renderDashboard = () => {
@@ -204,5 +240,124 @@ describe('DashboardPage title search', () => {
     fireEvent.keyDown(document, { key: '/' })
     fireEvent.keyDown(document, { key: 'k', metaKey: true })
     expect(document.activeElement).not.toBe(searchInput)
+  })
+
+  it('shows a dedicated Favorites section and filters by tag alongside title search', async () => {
+    renderDashboard()
+    expect(await screen.findByText('Cartão de Crédito')).toBeTruthy()
+
+    const favoritesSection = screen.getByRole('region', { name: 'Favorites' })
+    expect(within(favoritesSection).getByText('Cartão de Crédito')).toBeTruthy()
+    expect(within(favoritesSection).getAllByRole('article')).toHaveLength(1)
+
+    const otherEntriesSection = screen.getByRole('region', {
+      name: 'Vault entries',
+    })
+    expect(within(otherEntriesSection).getAllByRole('article')).toHaveLength(3)
+
+    const tagBar = screen.getByRole('group', { name: 'Filter by tag' })
+    fireEvent.click(within(tagBar).getByRole('button', { name: /#Work/ }))
+
+    expect(screen.getAllByRole('article')).toHaveLength(2)
+    expect(screen.getByText('Ação Corporativa')).toBeTruthy()
+    expect(screen.getByText('GitHub Enterprise')).toBeTruthy()
+    expect(screen.queryByText('Cartão de Crédito')).toBeNull()
+
+    const searchInput = screen.getByRole<HTMLInputElement>('searchbox', {
+      name: 'Search entries',
+    })
+    fireEvent.change(searchInput, { target: { value: 'acao' } })
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+    expect(screen.getByText('Ação Corporativa')).toBeTruthy()
+
+    fireEvent.change(searchInput, { target: { value: 'cafe' } })
+    expect(screen.queryAllByRole('article')).toHaveLength(0)
+    expect(screen.getByText('No entries match “cafe” in #Work.')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(searchInput.value).toBe('')
+    expect(screen.getAllByRole('article')).toHaveLength(4)
+  })
+
+  it('toggles favorites and edits tags via PATCH /vault/:id/header with encrypted v2 payloads', async () => {
+    const masterKey = generateRandomKey()
+    const cryptoKey = await importRawKey(masterKey)
+    await vaultKeyStore.unlock(masterKey, {
+      version: null,
+      accountId: null,
+      authVersion: 2,
+    })
+    updateVaultHeaderMock.mockResolvedValue(undefined)
+
+    renderDashboard()
+    expect(await screen.findByText('GitHub Enterprise')).toBeTruthy()
+
+    const githubCard = screen
+      .getByRole('heading', { name: 'GitHub Enterprise' })
+      .closest('article')!
+    fireEvent.click(
+      within(githubCard).getByRole('button', { name: 'Add to favorites' }),
+    )
+
+    await waitFor(() => expect(updateVaultHeaderMock).toHaveBeenCalledTimes(1))
+    const [favId, favPayload] = updateVaultHeaderMock.mock.calls[0]
+    expect(favId).toBe('entry-0004-99aa')
+    expect(JSON.stringify(favPayload)).not.toContain('GitHub Enterprise')
+
+    const parsedFav = parseHeader(
+      await decryptVaultField(
+        favPayload.encryptedHeader,
+        favPayload.clientHeaderIv,
+        cryptoKey,
+      ),
+      false,
+    )
+    expect(parsedFav).toEqual({
+      title: 'GitHub Enterprise',
+      icon: 'auto',
+      favorite: true,
+      tags: ['Work'],
+    })
+
+    // GitHub Enterprise now appears in the Favorites section.
+    const favoritesSection = screen.getByRole('region', { name: 'Favorites' })
+    expect(within(favoritesSection).getByText('GitHub Enterprise')).toBeTruthy()
+
+    // Open details and add + remove tags via PATCH /vault/:id/header.
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open details for VT-99AA' }),
+    )
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.change(dialog.getByLabelText('New tag'), {
+      target: { value: 'Cloud' },
+    })
+    fireEvent.click(dialog.getByRole('button', { name: 'Add tag' }))
+
+    await waitFor(() => expect(updateVaultHeaderMock).toHaveBeenCalledTimes(2))
+    const [, addTagPayload] = updateVaultHeaderMock.mock.calls[1]
+    expect(
+      parseHeader(
+        await decryptVaultField(
+          addTagPayload.encryptedHeader,
+          addTagPayload.clientHeaderIv,
+          cryptoKey,
+        ),
+        false,
+      ).tags,
+    ).toEqual(['Work', 'Cloud'])
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Remove tag Work' }))
+    await waitFor(() => expect(updateVaultHeaderMock).toHaveBeenCalledTimes(3))
+    const [, removeTagPayload] = updateVaultHeaderMock.mock.calls[2]
+    expect(
+      parseHeader(
+        await decryptVaultField(
+          removeTagPayload.encryptedHeader,
+          removeTagPayload.clientHeaderIv,
+          cryptoKey,
+        ),
+        false,
+      ).tags,
+    ).toEqual(['Cloud'])
   })
 })

@@ -45,7 +45,7 @@ const marks = {
   note: <FileText />,
 }
 
-export function EntryIcon(header: VaultHeader) {
+export function EntryIcon(header: Pick<VaultHeader, 'title' | 'icon'>) {
   const icon = resolveIcon(header)
   return (
     <span className="mark" aria-hidden="true">

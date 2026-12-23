@@ -70,6 +70,8 @@ describe('useUpdateEntry', () => {
       result.current.mutate({
         title: 'New title',
         icon: 'mail',
+        favorite: true,
+        tags: ['Work', 'Finance', 'work'],
         body: 'new secret',
       })
     })
@@ -79,6 +81,7 @@ describe('useUpdateEntry', () => {
     expect(id).toBe('entry-1')
     expect(JSON.stringify(payload)).not.toContain('new secret')
     expect(JSON.stringify(payload)).not.toContain('New title')
+    expect(JSON.stringify(payload)).not.toContain('Finance')
     expect(payload.clientIv).not.toBe(payload.clientHeaderIv)
 
     const header = parseHeader(
@@ -89,7 +92,12 @@ describe('useUpdateEntry', () => {
       ),
       false,
     )
-    expect(header).toEqual({ title: 'New title', icon: 'mail' })
+    expect(header).toEqual({
+      title: 'New title',
+      icon: 'mail',
+      favorite: true,
+      tags: ['Work', 'Finance'],
+    })
     expect(
       await decryptVaultField(payload.encryptedBody, payload.clientIv, key),
     ).toBe('new secret')

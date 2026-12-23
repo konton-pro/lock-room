@@ -6,6 +6,7 @@ import { VaultCardView } from '@/components/dashboard/vault-card-view'
 import { VaultDialog } from '@/components/dashboard/vault-dialog'
 import { EntryDialog } from '@/components/dashboard/entry-dialog'
 import type { EntryDraft } from '@/components/dashboard/entry-dialog'
+import { normalizeTags } from '@/lib/vault-header'
 import { GeneratorPanel } from '@/components/generator/generator-panel'
 import { SectionIndex } from './site-elements'
 import '../generator/generator.css'
@@ -18,6 +19,8 @@ const samples: Sample[] = [
     cuid: '8F21',
     title: 'GitHub',
     icon: 'auto',
+    favorite: false,
+    tags: [],
     body: 'demo-fox!42',
     createdAt: '2025-06-18T10:00:00',
   },
@@ -25,6 +28,8 @@ const samples: Sample[] = [
     cuid: '205A',
     title: 'Studio Wi-Fi',
     icon: 'auto',
+    favorite: false,
+    tags: [],
     body: 'maple-river-42',
     createdAt: '2025-06-16T10:00:00',
   },
@@ -32,6 +37,8 @@ const samples: Sample[] = [
     cuid: '61BC',
     title: 'Stripe API key',
     icon: 'auto',
+    favorite: false,
+    tags: [],
     body: 'demo_key_8317',
     createdAt: '2025-06-11T10:00:00',
   },
@@ -39,6 +46,8 @@ const samples: Sample[] = [
     cuid: '3E76',
     title: 'Figma',
     icon: 'auto',
+    favorite: false,
+    tags: [],
     body: 'sample-lime-35',
     createdAt: '2025-06-08T10:00:00',
   },
@@ -46,6 +55,8 @@ const samples: Sample[] = [
     cuid: '41D7',
     title: 'Recovery codes',
     icon: 'key',
+    favorite: false,
+    tags: [],
     body: 'Sample codes\nPINE-0462\nLAKE-9273\nMINT-2051',
     createdAt: '2025-06-05T10:00:00',
   },
@@ -53,6 +64,8 @@ const samples: Sample[] = [
     cuid: '5CF0',
     title: 'Private note',
     icon: 'auto',
+    favorite: false,
+    tags: [],
     body: 'Studio locker 24\nDemo combination 14-36-09',
     createdAt: '2025-06-02T10:00:00',
   },
@@ -66,9 +79,19 @@ type Panel =
 function SampleCard({
   entry,
   onAction,
+  onToggleFavorite,
+  onUpdateTags,
+  selectedTag,
+  onSelectTag,
+  availableTags,
 }: {
   entry: Sample
   onAction: (panel: Panel) => void
+  onToggleFavorite: () => void
+  onUpdateTags: (tags: string[]) => void
+  selectedTag: string | null
+  onSelectTag: (tag: string) => void
+  availableTags: string[]
 }) {
   const [open, setOpen] = useState(false)
   const [revealed, setRevealed] = useState(false)
@@ -104,6 +127,11 @@ function SampleCard({
       onCloseDetails={() => setOpen(false)}
       onEdit={() => action('edit')}
       requestDelete={() => action('delete')}
+      onToggleFavorite={onToggleFavorite}
+      onUpdateTags={onUpdateTags}
+      selectedTag={selectedTag}
+      onSelectTag={onSelectTag}
+      availableTags={availableTags}
       card={{
         title: entry.title,
         body: entry.body,
@@ -124,6 +152,7 @@ function SampleCard({
 function DemoVault({ onReset }: { onReset: () => void }) {
   const [items, setItems] = useState(samples)
   const [query, setQuery] = useState('')
+  const [selectedTag, setSelectedTag] = useState<string | null>(null)
   const [rows, setRows] = useState(false)
   const [descending, setDescending] = useState(true)
   const [panel, setPanel] = useState<Panel | null>(null)
@@ -131,6 +160,15 @@ function DemoVault({ onReset }: { onReset: () => void }) {
   const nextId = useRef(0)
   const close = () => setPanel(null)
   const create = () => setPanel({ kind: 'create' })
+  const availableTags = normalizeTags(items.flatMap((item) => item.tags)).sort(
+    (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }),
+  )
+  const toggleTag = (tag: string) => {
+    const active =
+      selectedTag !== null &&
+      selectedTag.toLocaleLowerCase() === tag.toLocaleLowerCase()
+    setSelectedTag(active ? null : tag)
+  }
   const save = (draft: EntryDraft) => {
     if (panel?.kind === 'edit') {
       setItems(
@@ -147,6 +185,7 @@ function DemoVault({ onReset }: { onReset: () => void }) {
       setDescending(true)
     }
     setQuery('')
+    setSelectedTag(null)
     close()
   }
   return (
@@ -175,15 +214,42 @@ function DemoVault({ onReset }: { onReset: () => void }) {
       <VaultEntries
         entries={items.map((item) => ({ item, header: item }))}
         query={query}
+        selectedTag={selectedTag}
+        onSelectTag={setSelectedTag}
         rows={rows}
         descending={descending}
         onReset={() => {
           if (!items.length) return create()
           setQuery('')
+          setSelectedTag(null)
           input.current?.focus()
         }}
       >
-        {({ item }) => <SampleCard entry={item} onAction={setPanel} />}
+        {({ item }) => (
+          <SampleCard
+            entry={item}
+            onAction={setPanel}
+            selectedTag={selectedTag}
+            onSelectTag={toggleTag}
+            availableTags={availableTags}
+            onToggleFavorite={() =>
+              setItems((current) =>
+                current.map((entry) =>
+                  entry.cuid === item.cuid
+                    ? { ...entry, favorite: !entry.favorite }
+                    : entry,
+                ),
+              )
+            }
+            onUpdateTags={(tags) =>
+              setItems((current) =>
+                current.map((entry) =>
+                  entry.cuid === item.cuid ? { ...entry, tags } : entry,
+                ),
+              )
+            }
+          />
+        )}
       </VaultEntries>
       {panel?.kind === 'generate' && (
         <VaultDialog
@@ -203,6 +269,7 @@ function DemoVault({ onReset }: { onReset: () => void }) {
           demo
           initialBody={panel.kind === 'create' ? panel.body : panel.entry.body}
           initialHeader={panel.kind === 'edit' ? panel.entry : undefined}
+          suggestedTags={availableTags}
           onClose={close}
           submit={save}
         />

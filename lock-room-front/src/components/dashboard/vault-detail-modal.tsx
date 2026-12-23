@@ -1,13 +1,20 @@
-import { Check, Copy, Eye, EyeOff, Pencil, Trash2 } from 'lucide-react'
+import { Check, Copy, Eye, EyeOff, Pencil, Star, Trash2 } from 'lucide-react'
 import type { VaultIcon } from '@/lib/vault-header'
 import { formatDate } from './dashboard-utils'
 import { EntryIcon } from './entry-icon'
+import { TagEditor } from './tag-editor'
 import { VaultDialog } from './vault-dialog'
 
 type VaultDetailModalProps = {
   isOpen: boolean
   onEditIcon?: () => void
   icon?: VaultIcon
+  favorite?: boolean
+  tags?: string[]
+  onToggleFavorite?: () => void
+  onUpdateTags?: (tags: string[]) => void
+  isUpdatingHeader?: boolean
+  availableTags?: string[]
   onClose: () => void
   title: string | null
   body: string | null
@@ -30,6 +37,12 @@ export function VaultDetailModal({
   isOpen,
   onEditIcon,
   icon = 'auto',
+  favorite = false,
+  tags = [],
+  onToggleFavorite,
+  onUpdateTags,
+  isUpdatingHeader = false,
+  availableTags = [],
   onClose,
   title,
   body,
@@ -48,6 +61,7 @@ export function VaultDetailModal({
   isDeleting,
 }: VaultDetailModalProps) {
   if (!isOpen) return null
+  const favoriteLabel = favorite ? 'Remove from favorites' : 'Add to favorites'
   return (
     <VaultDialog
       tag={formattedId}
@@ -56,17 +70,34 @@ export function VaultDetailModal({
     >
       <div className="detail-meta">
         <p>Created {formatDate(createdAt)}</p>
-        {onEditIcon && title && (
-          <button
-            className="edit-icon"
-            aria-label="Change icon"
-            title="Change icon"
-            onClick={onEditIcon}
-          >
-            <EntryIcon title={title} icon={icon} />
-            <Pencil size={14} />
-          </button>
-        )}
+        <div className="detail-meta-actions">
+          {onToggleFavorite && title && (
+            <button
+              type="button"
+              className={
+                favorite ? 'detail-favorite active' : 'detail-favorite'
+              }
+              aria-label={favoriteLabel}
+              aria-pressed={favorite}
+              title={favoriteLabel}
+              disabled={isUpdatingHeader}
+              onClick={onToggleFavorite}
+            >
+              <Star />
+            </button>
+          )}
+          {onEditIcon && title && (
+            <button
+              className="edit-icon"
+              aria-label="Change icon"
+              title="Change icon"
+              onClick={onEditIcon}
+            >
+              <EntryIcon title={title} icon={icon} />
+              <Pencil size={14} />
+            </button>
+          )}
+        </div>
       </div>
       <pre>
         {!revealed ? (
@@ -81,6 +112,25 @@ export function VaultDetailModal({
           body
         )}
       </pre>
+      {onUpdateTags && title ? (
+        <TagEditor
+          compact
+          tags={tags}
+          onChange={onUpdateTags}
+          disabled={isUpdatingHeader}
+          suggestions={availableTags}
+        />
+      ) : (
+        tags.length > 0 && (
+          <div className="tag-list detail-tags" aria-label="Entry tags">
+            {tags.map((tag) => (
+              <span key={tag} className="tag-chip">
+                <span>#{tag}</span>
+              </span>
+            ))}
+          </div>
+        )
+      )}
       {copyFailed && (
         <p role="status">
           Could not copy. Reveal the content and copy it manually.

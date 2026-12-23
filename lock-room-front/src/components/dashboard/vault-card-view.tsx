@@ -1,12 +1,4 @@
-import {
-  ArrowUpRight,
-  Check,
-  Copy,
-  Eye,
-  EyeOff,
-  Pencil,
-  Trash2,
-} from 'lucide-react'
+import { Check, Copy, Eye, EyeOff, Pencil, Star, Trash2 } from 'lucide-react'
 
 import type { useVaultCard } from '@/hooks/use-vault-card'
 import type { VaultHeader } from '@/lib/vault-header'
@@ -26,6 +18,12 @@ type Props = {
   requestDelete: () => void
   isDeleting?: boolean
   onEditIcon?: () => void
+  onToggleFavorite?: () => void
+  onUpdateTags?: (tags: string[]) => void
+  isUpdatingHeader?: boolean
+  selectedTag?: string | null
+  onSelectTag?: (tag: string) => void
+  availableTags?: string[]
 }
 export function VaultCardView({
   item,
@@ -39,6 +37,12 @@ export function VaultCardView({
   requestDelete,
   isDeleting = false,
   onEditIcon,
+  onToggleFavorite,
+  onUpdateTags,
+  isUpdatingHeader = false,
+  selectedTag = null,
+  onSelectTag,
+  availableTags = [],
 }: Props) {
   const {
     title,
@@ -57,10 +61,20 @@ export function VaultCardView({
     ? 'Unavailable title'
     : (title ?? 'Loading…')
   const icon = header?.icon ?? 'auto'
+  const favorite = Boolean(header?.favorite)
+  const tags = header?.tags ?? []
   const revealLabel = revealed ? 'Hide content' : 'Reveal content'
+  const favoriteLabel = favorite ? 'Remove from favorites' : 'Add to favorites'
   return (
     <>
-      <article>
+      <article className={favorite ? 'is-favorite' : undefined}>
+        <button
+          className="open-entry"
+          aria-label={'Open details for ' + formattedId}
+          aria-haspopup="dialog"
+          aria-expanded={isSelected}
+          onClick={() => onOpenDetails(item.cuid)}
+        />
         <div className="entry-title">
           <EntryIcon title={name} icon={icon} />
           <div className="info">
@@ -70,16 +84,45 @@ export function VaultCardView({
               <span>{formatDate(item.createdAt)}</span>
             </div>
           </div>
-          <button
-            className="open-entry"
-            aria-label={'Open details for ' + formattedId}
-            aria-haspopup="dialog"
-            aria-expanded={isSelected}
-            onClick={() => onOpenDetails(item.cuid)}
-          >
-            <ArrowUpRight />
-          </button>
+          {onToggleFavorite && (
+            <button
+              className={
+                favorite ? 'favorite-toggle active' : 'favorite-toggle'
+              }
+              aria-label={favoriteLabel}
+              aria-pressed={favorite}
+              title={favoriteLabel}
+              disabled={!header || isTitleDecryptFailed || isUpdatingHeader}
+              onClick={onToggleFavorite}
+            >
+              <Star />
+            </button>
+          )}
         </div>
+        {tags.length > 0 && (
+          <div className="entry-tags" aria-label="Entry tags">
+            {tags.map((tag) => {
+              const active =
+                selectedTag !== null &&
+                tag.toLocaleLowerCase() === selectedTag.toLocaleLowerCase()
+              return onSelectTag ? (
+                <button
+                  key={tag}
+                  type="button"
+                  className={active ? 'entry-tag active' : 'entry-tag'}
+                  aria-pressed={active}
+                  onClick={() => onSelectTag(tag)}
+                >
+                  #{tag}
+                </button>
+              ) : (
+                <span key={tag} className="entry-tag">
+                  #{tag}
+                </span>
+              )
+            })}
+          </div>
+        )}
         <div className="secret">
           <div className="data">
             {!revealed ? (
@@ -142,6 +185,16 @@ export function VaultCardView({
           onEditIcon={onEditIcon}
           title={isTitleDecryptFailed ? null : title}
           icon={icon}
+          favorite={favorite}
+          tags={tags}
+          onToggleFavorite={
+            header && !isTitleDecryptFailed ? onToggleFavorite : undefined
+          }
+          onUpdateTags={
+            header && !isTitleDecryptFailed ? onUpdateTags : undefined
+          }
+          isUpdatingHeader={isUpdatingHeader}
+          availableTags={availableTags}
           body={body}
           createdAt={item.createdAt}
           formattedId={formattedId}

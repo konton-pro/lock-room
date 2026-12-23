@@ -29,6 +29,7 @@ export const DashboardPage = () => {
   const [draftBody, setDraftBody] = useState('')
   const [selectedCardId, setSelected] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const [selectedTag, setSelectedTag] = useState<string | null>(null)
   const [rows, setRows] = useState(false)
   const [descending, setDescending] = useState(true)
   const input = useRef<HTMLInputElement>(null)
@@ -140,11 +141,14 @@ export const DashboardPage = () => {
               items={items}
               isLoading={isLoading}
               query={query}
+              selectedTag={selectedTag}
+              onSelectTag={setSelectedTag}
               rows={rows}
               descending={descending}
               onReset={() => {
                 if (items.length) {
                   setQuery('')
+                  setSelectedTag(null)
                   input.current?.focus()
                 } else setCreating(true)
               }}
@@ -173,6 +177,7 @@ export const DashboardPage = () => {
             onClose={() => setCreating(false)}
             onCreated={() => {
               setQuery('')
+              setSelectedTag(null)
               setDescending(true)
               setCreating(false)
             }}
