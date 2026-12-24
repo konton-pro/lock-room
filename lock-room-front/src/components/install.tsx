@@ -1,15 +1,14 @@
+import { useI18n } from '@/lib/i18n'
+import type { TranslationKey } from '@/lib/i18n'
 import { manualInstructions } from '@/lib/install-platform'
 import type { Installation } from '@/lib/install-prompt'
 import { INSTALL_CHANGE } from '@/lib/install-prompt'
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Download, X } from 'lucide-react'
+import { Download, MonitorDown, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-const failure = {
-  message:
-    'Não foi possível abrir a instalação. Procure a opção de instalar no menu do navegador.',
-}
-type Option = Installation | string | typeof failure | null
+const failure = { message: 'install.failed' } as const
+type Option = Installation | TranslationKey | typeof failure | null
 const dismissal = 'lock-room:install-dismissed'
 
 function useInstallation() {
@@ -73,6 +72,7 @@ export function Install({
   placement: 'floating' | 'settings'
   pathname?: string
 }) {
+  const { t } = useI18n()
   const state = useContext(Context)
   const [expanded, setExpanded] = useState(false)
   useEffect(() => {
@@ -92,50 +92,44 @@ export function Install({
   }
   return (
     <div
-      lang="pt-BR"
       className={
         floating
           ? 'install-float'
-          : 'my-4 flex flex-wrap items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-sm'
+          : 'session-security-control install-settings-card'
       }
       onKeyDown={(e) => {
         if (e.key === 'Escape') setExpanded(false)
       }}
     >
-      {!floating && <h2 className="mr-auto">Aplicativo</h2>}
+      {!floating && (
+        <div className="session-security-label">
+          <MonitorDown size={15} aria-hidden="true" />
+          {t('install.title')}
+        </div>
+      )}
       {!failed && (
         <button
           type="button"
           aria-expanded={manual ? expanded : undefined}
           onClick={install}
-          className={
-            floating
-              ? 'install-trigger'
-              : 'inline-flex cursor-pointer items-center gap-2 rounded-md border border-[var(--border-strong)] px-3 py-2 hover:bg-[var(--surface-hover)]'
-          }
+          className={floating ? 'install-trigger' : 'ghost'}
         >
           <Download size={18} aria-hidden />
-          {floating ? (
-            <span lang="en">Install app</span>
-          ) : (
-            'Instalar aplicativo'
-          )}
+          {t('install.action')}
         </button>
       )}
       {floating && (
         <button
           type="button"
-          aria-label="Ocultar atalho de instalação"
-          title="Ocultar atalho de instalação"
+          aria-label={t('install.dismiss')}
+          title={t('install.dismiss')}
           onClick={dismiss}
         >
           <X size={15} aria-hidden />
         </button>
       )}
       {(failed || (manual && expanded)) && (
-        <p role="status" className="mt-2 w-full">
-          {failed ? option.message : option}
-        </p>
+        <p role="status">{t(failed ? option.message : option)}</p>
       )}
     </div>
   )

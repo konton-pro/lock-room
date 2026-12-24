@@ -1,12 +1,16 @@
-export function manualInstructions({ userAgent, maxTouchPoints }: Navigator) {
+import type { TranslationKey } from '@/lib/i18n'
+
+export function manualInstructions({
+  userAgent,
+  maxTouchPoints,
+}: Navigator): TranslationKey | null {
   if (
     /iPhone|iPad|iPod/.test(userAgent) ||
     (/Macintosh/.test(userAgent) && maxTouchPoints > 1)
   )
-    return 'No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.'
+    return 'install.homeScreenSteps'
 
   const safari = /Macintosh.*Version\/(\d+).*Safari\//.exec(userAgent)
-  if (safari && Number(safari[1]) >= 17)
-    return 'No macOS Sonoma 14 ou posterior, abra o Safari e selecione Arquivo → Adicionar ao Dock. Se a opção não aparecer, verifique a versão do macOS.'
+  if (safari && Number(safari[1]) >= 17) return 'install.dockSteps'
   return null
 }

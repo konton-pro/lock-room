@@ -785,5 +785,15 @@ export const ptBR: Record<TranslationKey, string> = {
   'landing.faq.7.a2':
     '. O README traz instruções para rodar sua própria instância.',
 
+  'install.title': 'Aplicativo',
+  'install.action': 'Instalar app',
+  'install.dismiss': 'Ocultar atalho de instalação',
+  'install.homeScreenSteps':
+    'No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.',
+  'install.dockSteps':
+    'No macOS Sonoma 14 ou posterior, abra o Safari e selecione Arquivo → Adicionar ao Dock. Se a opção não aparecer, verifique a versão do macOS.',
+  'install.failed':
+    'Não foi possível abrir a instalação. Procure a opção de instalar no menu do navegador.',
+
   'landing.cta.title': 'Mantenha seus segredos seus.',
 }

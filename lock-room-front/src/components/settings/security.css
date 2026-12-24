@@ -212,8 +212,14 @@
     outline-offset: 2px;
     border-color: #fff;
   }
-  .pin-settings-card {
+  .pin-settings-card,
+  .install-settings-card {
     grid-column: 1 / -1;
+  }
+  .install-settings-card button {
+    align-self: flex-start;
+    height: 42px;
+    padding: 0 18px;
   }
   .pin-settings-header {
     display: flex;

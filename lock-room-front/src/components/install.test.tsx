@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, fireEvent } from '@testing-library/react'
+import { act, cleanup, render, screen, fireEvent } from '@testing-library/react'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
 import { Install, InstallProvider } from './install'
 
+import { resetLocale, setLocale } from '@/lib/i18n'
 import { initInstallPrompt } from '@/lib/install-prompt'
+
+const shortcut = () => document.querySelector('.install-trigger')
+const settingsButton = () =>
+  document.querySelector('.install-settings-card button')
 
 let dispose: () => void
 beforeEach(() => {
@@ -13,6 +18,7 @@ beforeEach(() => {
 afterEach(() => {
   dispose()
   cleanup()
+  resetLocale()
   vi.unstubAllGlobals()
   localStorage.clear()
 })
@@ -35,24 +41,24 @@ it('uses a native prompt once', () => {
   expect(screen.queryByRole('button')).toBeNull()
   const prompt = vi.fn().mockResolvedValue({ outcome: 'dismissed' })
   fireEvent(window, Object.assign(new Event('beforeinstallprompt'), { prompt }))
-  fireEvent.click(screen.getByText('Install app'))
+  fireEvent.click(shortcut()!)
   expect(prompt).toHaveBeenCalledOnce()
   expect(screen.queryByRole('button')).toBeNull()
 })
 it('keeps settings after dismissal and reload', () => {
   mount('iPhone').unmount()
   mount('iPhone')
-  fireEvent.click(screen.getByLabelText('Ocultar atalho de instalação'))
+  fireEvent.click(screen.getByLabelText('Hide install shortcut'))
   cleanup()
   mount('iPhone')
-  expect(screen.queryByText('Install app')).toBeNull()
-  fireEvent.click(screen.getByText('Instalar aplicativo'))
-  expect(screen.getByText(/Adicionar à Tela de Início/)).toBeTruthy()
+  expect(shortcut()).toBeNull()
+  fireEvent.click(settingsButton()!)
+  expect(screen.getByText(/Add to Home Screen/)).toBeTruthy()
 })
 it('explains the Dock and hides after installation', () => {
   mount('Macintosh Version/18 Safari/')
-  fireEvent.click(screen.getByText('Install app'))
-  expect(screen.getByText(/Adicionar ao Dock/)).toBeTruthy()
+  fireEvent.click(shortcut()!)
+  expect(screen.getByText(/Add to Dock/)).toBeTruthy()
   fireEvent(window, new Event('appinstalled'))
   expect(screen.queryByRole('button')).toBeNull()
 })
@@ -72,7 +78,7 @@ it('uses an early prompt without restoring it on display changes', () => {
   fireEvent(window, event)
   expect(event.defaultPrevented).toBe(true)
   mount('', false, display)
-  fireEvent.click(screen.getByText('Install app'))
+  fireEvent.click(shortcut()!)
   display.matches = true
   fireEvent(display, new Event('change'))
   display.matches = false
@@ -89,7 +95,7 @@ it('captures each new invitation once after mount', () => {
     fireEvent(window, event)
     expect(prevent).toHaveBeenCalledOnce()
     expect(prompt).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByText('Install app'))
+    fireEvent.click(shortcut()!)
     expect(prompt).toHaveBeenCalledOnce()
   }
 })
@@ -103,10 +109,10 @@ it('syncs dismissal across tabs without removing settings', () => {
       newValue: '1',
     }),
   )
-  expect(screen.queryByText('Install app')).toBeNull()
-  expect(screen.getByText('Instalar aplicativo')).toBeTruthy()
+  expect(shortcut()).toBeNull()
+  expect(settingsButton()).toBeTruthy()
   fireEvent(window, new StorageEvent('storage', { key: null }))
-  expect(screen.getByText('Install app')).toBeTruthy()
+  expect(shortcut()).toBeTruthy()
 })
 it('offers browser instructions when the native prompt fails', async () => {
   mount()
@@ -116,14 +122,14 @@ it('offers browser instructions when the native prompt fails', async () => {
       prompt: vi.fn().mockRejectedValue(new Error('unavailable')),
     }),
   )
-  fireEvent.click(screen.getByText('Install app'))
-  expect(await screen.findAllByText(/menu do navegador/)).toHaveLength(2)
+  fireEvent.click(shortcut()!)
+  expect(await screen.findAllByText(/browser menu/)).toHaveLength(2)
   fireEvent(
     window,
     Object.assign(new Event('beforeinstallprompt'), { prompt: vi.fn() }),
   )
   expect(screen.queryByRole('status')).toBeNull()
-  expect(screen.getByText('Install app')).toBeTruthy()
+  expect(shortcut()).toBeTruthy()
 })
 it('does not suggest the Dock on old Safari', () => {
   mount('Macintosh Version/16.4 Safari/')
@@ -133,7 +139,7 @@ it('gives native prompts priority over manual instructions', () => {
   mount('iPhone')
   const prompt = vi.fn().mockResolvedValue({ outcome: 'dismissed' })
   fireEvent(window, Object.assign(new Event('beforeinstallprompt'), { prompt }))
-  fireEvent.click(screen.getByText('Install app'))
+  fireEvent.click(shortcut()!)
   expect(prompt).toHaveBeenCalledOnce()
   expect(screen.queryByRole('status')).toBeNull()
 })
@@ -153,4 +159,16 @@ it('closes instructions across routes without remounting the shortcut', () => {
   rerender(view('/register'))
   expect(screen.getByText('Install app')).toBe(button)
   expect(screen.queryByRole('status')).toBeNull()
+})
+
+it('follows the selected language in both placements', () => {
+  mount('iPhone')
+  expect(shortcut()?.textContent).toBe('Install app')
+  expect(settingsButton()?.textContent).toBe('Install app')
+  act(() => setLocale('pt-BR'))
+  expect(shortcut()?.textContent).toBe('Instalar app')
+  expect(settingsButton()?.textContent).toBe('Instalar app')
+  expect(screen.getByLabelText('Ocultar atalho de instalação')).toBeTruthy()
+  fireEvent.click(settingsButton()!)
+  expect(screen.getByText(/Adicionar à Tela de Início/)).toBeTruthy()
 })
