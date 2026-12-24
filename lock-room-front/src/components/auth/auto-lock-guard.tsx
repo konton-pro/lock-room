@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { LockKeyhole } from 'lucide-react'
 import { useAutoLock } from '@/hooks/use-auto-lock'
+import { useI18n } from '@/lib/i18n'
 import { clearClientSessionState, lockClientVault } from '@/lib/session'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 import './auto-lock-guard.css'
@@ -11,6 +12,7 @@ type Props = {
 }
 
 export function AutoLockGuard({ onLock }: Props) {
+  const { t } = useI18n()
   const navigate = useNavigate()
   const handleLock = useCallback(() => {
     if (onLock) {
@@ -38,16 +40,19 @@ export function AutoLockGuard({ onLock }: Props) {
       className="auto-lock-banner"
       role="alert"
       aria-live="assertive"
-      aria-label="Inactivity lock warning"
+      aria-label={t('autoLock.ariaLabel')}
     >
       <div className="auto-lock-copy">
         <LockKeyhole aria-hidden="true" />
         <div>
-          <strong>Vault locking soon</strong>
+          <strong>{t('autoLock.title')}</strong>
           <p>
-            Locking due to inactivity in{' '}
+            {t('autoLock.body')}{' '}
             <span>
-              {remainingSeconds} {remainingSeconds === 1 ? 'second' : 'seconds'}
+              {remainingSeconds}{' '}
+              {remainingSeconds === 1
+                ? t('common.secondSingular')
+                : t('common.secondPlural')}
             </span>
             .
           </p>
@@ -55,14 +60,14 @@ export function AutoLockGuard({ onLock }: Props) {
       </div>
       <div className="auto-lock-actions">
         <button type="button" className="auto-lock-secondary" onClick={lockNow}>
-          Lock now
+          {t('autoLock.lockNow')}
         </button>
         <button
           type="button"
           className="auto-lock-primary"
           onClick={stayUnlocked}
         >
-          Stay unlocked
+          {t('autoLock.stayUnlocked')}
         </button>
       </div>
     </div>

@@ -26,8 +26,13 @@ export const ptBR: Record<TranslationKey, string> = {
   'common.processing': 'Processando…',
   'common.backHome': 'Voltar ao início',
   'common.backToLogin': 'Voltar ao login',
+  'common.backToVault': 'Voltar ao cofre',
   'common.entries.one': '{count} entrada',
   'common.entries.other': '{count} entradas',
+  'common.entriesProgress.one': '{done} / {count} entrada',
+  'common.entriesProgress.other': '{done} / {count} entradas',
+  'common.secondSingular': 'segundo',
+  'common.secondPlural': 'segundos',
 
   // Auth layout & campos
   'auth.login.label': 'Autenticação',
@@ -152,6 +157,107 @@ export const ptBR: Record<TranslationKey, string> = {
     '{count} tentativa restante antes de exigir login completo.',
   'unlock.error.remainingBeforeSignIn.other':
     '{count} tentativas restantes antes de exigir login completo.',
+
+  // Auto-lock
+  'autoLock.ariaLabel': 'Aviso de bloqueio por inatividade',
+  'autoLock.title': 'Cofre bloqueando em breve',
+  'autoLock.body': 'Bloqueando por inatividade em',
+  'autoLock.lockNow': 'Bloquear agora',
+  'autoLock.stayUnlocked': 'Manter desbloqueado',
+  'autoLock.option.never': 'Nunca',
+  'autoLock.option.oneMinute': '1 minuto',
+  'autoLock.option.default': '15 minutos (Padrão)',
+  'autoLock.option.minutes': '{minutes} minutos',
+
+  // Configurações de segurança e PIN
+  'security.tag': 'Segurança',
+  'security.headingLine1': 'Alterar senha',
+  'security.headingLine2': 'mestra.',
+  'security.sectionAria': 'Alterar senha mestra',
+  'security.currentPassword': 'Senha atual',
+  'security.newPassword': 'Nova senha',
+  'security.confirmNewPassword': 'Confirmar nova senha',
+  'security.noteDevices': 'Outros dispositivos serão desconectados.',
+  'security.noteRecovery':
+    'Você precisará salvar uma nova chave de recuperação.',
+  'security.submit': 'Alterar senha',
+  'security.error.currentRequired': 'Digite sua senha atual.',
+  'security.error.samePassword': 'Escolha uma senha diferente.',
+  'security.error.incorrectCurrent': 'Senha atual incorreta.',
+  'security.error.unchanged':
+    'Não foi possível alterar a senha. Sua senha e seu cofre continuam iguais.',
+  'security.error.tooLarge':
+    'Este cofre passa do limite de transferência de 16 MiB. Nada mudou.',
+  'security.step.preparing': 'Verificando sua senha…',
+  'security.step.encrypting': 'Recriptografando seu cofre…',
+  'security.step.confirm': 'Salve a nova chave de recuperação.',
+  'security.step.saving': 'Salvando seu cofre…',
+  'security.step.checking': 'Verificando se a alteração foi salva…',
+  'security.successTitle': 'Senha alterada.',
+  'security.successUpdated.one': '{count} entrada atualizada. ',
+  'security.successUpdated.other': '{count} entradas atualizadas. ',
+  'security.successSessions': 'Outras sessões foram encerradas.',
+  'security.successRecovery':
+    'Sua nova chave de recuperação está ativa. Você pode descartar a antiga.',
+  'security.expiredTitle': 'Entre novamente.',
+  'security.expiredBody':
+    'Sua sessão ou cofre mudou. Se você salvou uma nova chave de recuperação, guarde ambas até confirmar qual senha funciona.',
+  'security.unknownTitle': 'Conexão perdida.',
+  'security.unknownBody':
+    'Não foi possível confirmar a alteração. Guarde ambas as chaves de recuperação e verifique o status antes de tentar novamente.',
+  'security.checkStatus': 'Verificar status',
+  'security.keepOpen':
+    'Mantenha esta página aberta até a alteração ser confirmada.',
+  'security.vaultUpdateAria': 'Atualização do cofre',
+  'security.confirmRecoveryAction': 'Confirmar troca de senha',
+  'security.sessionGuardAria': 'Bloqueio automático e área de transferência',
+  'security.sessionGuardTag': 'Protecao_Sessao',
+  'security.autoLockLabel': 'Tempo de bloqueio automático',
+  'security.autoLockDesc':
+    'Tranca o cofre e volta para a tela de acesso após inatividade de mouse, teclado e foco da aba. Um aviso aparece antes de bloquear.',
+  'security.clipboardLabel': 'Limpeza da área de transferência',
+  'security.clipboardDescBefore':
+    'Segredos copiados do seu cofre são apagados automaticamente após ',
+  'security.clipboardDescStrong': '{seconds} segundos',
+  'security.clipboardDescAfter':
+    ', apenas se a área de transferência ainda contiver o valor copiado.',
+
+  'pin.title': 'Desbloqueio rápido com PIN',
+  'pin.enabled': 'Ativado',
+  'pin.disabled': 'Desativado',
+  'pin.description':
+    'Proteja a chave do seu cofre localmente com um PIN de {min}–{max} dígitos neste navegador. Após {maxAttempts} tentativas erradas, o PIN local é apagado e sua senha mestra será exigida.',
+  'pin.policyAria': 'Política de proteção do PIN',
+  'pin.specDigits': '{min}–{max} DÍGITOS',
+  'pin.specAttempts': 'MÁX. {max} TENTATIVAS',
+  'pin.specLocal': 'APENAS NESTE NAVEGADOR',
+  'pin.setupBtn': 'Configurar PIN',
+  'pin.changeBtn': 'Alterar PIN',
+  'pin.removeBtn': 'Remover PIN',
+  'pin.currentLabel': 'PIN atual',
+  'pin.newLabel': 'Novo PIN',
+  'pin.confirmLabel': 'Confirmar PIN',
+  'pin.confirmNewLabel': 'Confirmar novo PIN',
+  'pin.enableSubmit': 'Ativar PIN',
+  'pin.updateSubmit': 'Atualizar PIN',
+  'pin.updating': 'Atualizando…',
+  'pin.match': 'Confere',
+  'pin.mismatch': 'Diferente',
+  'pin.repeat': 'Repita o PIN',
+  'pin.notice.enabled': 'Desbloqueio rápido com PIN ativado neste navegador.',
+  'pin.notice.updated': 'PIN atualizado.',
+  'pin.notice.removed': 'Desbloqueio rápido com PIN removido.',
+  'pin.error.length': 'O PIN deve ter de {min} a {max} dígitos.',
+  'pin.error.newLength': 'O novo PIN deve ter de {min} a {max} dígitos.',
+  'pin.error.mismatch': 'A confirmação do PIN não confere.',
+  'pin.error.newMismatch': 'A confirmação do novo PIN não confere.',
+  'pin.error.enableFailed':
+    'Não foi possível ativar o PIN agora. Entre novamente com sua senha mestra e tente de novo.',
+  'pin.error.enterCurrent': 'Digite seu PIN atual.',
+  'pin.error.incorrectCurrent.one':
+    'PIN atual incorreto. {count} tentativa restante.',
+  'pin.error.incorrectCurrent.other':
+    'PIN atual incorreto. {count} tentativas restantes.',
 
   // Barra superior e cabeçalho do dashboard
   'topbar.account': 'Conta',

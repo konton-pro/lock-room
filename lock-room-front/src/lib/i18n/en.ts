@@ -24,8 +24,13 @@ export const en = {
   'common.processing': 'Processing…',
   'common.backHome': 'Back to home',
   'common.backToLogin': 'Back to login',
+  'common.backToVault': 'Back to vault',
   'common.entries.one': '{count} entry',
   'common.entries.other': '{count} entries',
+  'common.entriesProgress.one': '{done} / {count} entry',
+  'common.entriesProgress.other': '{done} / {count} entries',
+  'common.secondSingular': 'second',
+  'common.secondPlural': 'seconds',
 
   // Auth layout & fields
   'auth.login.label': 'Authentication',
@@ -145,6 +150,105 @@ export const en = {
     '{count} attempt remaining before full sign-in is required.',
   'unlock.error.remainingBeforeSignIn.other':
     '{count} attempts remaining before full sign-in is required.',
+
+  // Auto-lock guard
+  'autoLock.ariaLabel': 'Inactivity lock warning',
+  'autoLock.title': 'Vault locking soon',
+  'autoLock.body': 'Locking due to inactivity in',
+  'autoLock.lockNow': 'Lock now',
+  'autoLock.stayUnlocked': 'Stay unlocked',
+  'autoLock.option.never': 'Never',
+  'autoLock.option.oneMinute': '1 minute',
+  'autoLock.option.default': '15 minutes (Default)',
+  'autoLock.option.minutes': '{minutes} minutes',
+
+  // Security settings & PIN panel
+  'security.tag': 'Security',
+  'security.headingLine1': 'Change master',
+  'security.headingLine2': 'password.',
+  'security.sectionAria': 'Change master password',
+  'security.currentPassword': 'Current password',
+  'security.newPassword': 'New password',
+  'security.confirmNewPassword': 'Confirm new password',
+  'security.noteDevices': 'Other devices will be signed out.',
+  'security.noteRecovery': 'You’ll need to save a new recovery key.',
+  'security.submit': 'Change password',
+  'security.error.currentRequired': 'Enter your current password.',
+  'security.error.samePassword': 'Choose a different password.',
+  'security.error.incorrectCurrent': 'Incorrect current password.',
+  'security.error.unchanged':
+    'Password change failed. Your password and vault are unchanged.',
+  'security.error.tooLarge':
+    'This vault exceeds the 16 MiB transfer limit. Nothing changed.',
+  'security.step.preparing': 'Verifying your password…',
+  'security.step.encrypting': 'Re-encrypting your vault…',
+  'security.step.confirm': 'Save the new recovery key.',
+  'security.step.saving': 'Saving your vault…',
+  'security.step.checking': 'Checking whether the change was saved…',
+  'security.successTitle': 'Password changed.',
+  'security.successUpdated.one': '{count} entry updated. ',
+  'security.successUpdated.other': '{count} entries updated. ',
+  'security.successSessions': 'Other sessions have ended.',
+  'security.successRecovery':
+    'Your new recovery key is active. You can discard the old one.',
+  'security.expiredTitle': 'Sign in again.',
+  'security.expiredBody':
+    'Your session or vault changed. If you saved a new recovery key, keep both keys until you confirm which password works.',
+  'security.unknownTitle': 'Connection lost.',
+  'security.unknownBody':
+    'We couldn’t confirm the change. Keep both recovery keys and check the result before trying again.',
+  'security.checkStatus': 'Check status',
+  'security.keepOpen': 'Keep this page open until the change is confirmed.',
+  'security.vaultUpdateAria': 'Vault update',
+  'security.confirmRecoveryAction': 'Confirm password change',
+  'security.sessionGuardAria': 'Auto-lock and clipboard',
+  'security.sessionGuardTag': 'Session_Guard',
+  'security.autoLockLabel': 'Auto-lock timeout',
+  'security.autoLockDesc':
+    'Lock the vault and return to sign in after inactivity on mouse, keyboard and tab focus. A warning appears before locking.',
+  'security.clipboardLabel': 'Clipboard auto-clear',
+  'security.clipboardDescBefore':
+    'Secrets copied from your vault are automatically cleared after ',
+  'security.clipboardDescStrong': '{seconds} seconds',
+  'security.clipboardDescAfter':
+    ', only if the clipboard still holds the copied value.',
+
+  'pin.title': 'Quick PIN unlock',
+  'pin.enabled': 'Enabled',
+  'pin.disabled': 'Disabled',
+  'pin.description':
+    'Protect your vault key locally with a {min}–{max}-digit PIN on this browser. After {maxAttempts} wrong attempts, the local PIN is wiped and your master password is required.',
+  'pin.policyAria': 'PIN protection policy',
+  'pin.specDigits': '{min}–{max} DIGITS',
+  'pin.specAttempts': '{max} ATTEMPTS MAX',
+  'pin.specLocal': 'LOCAL BROWSER ONLY',
+  'pin.setupBtn': 'Set up PIN',
+  'pin.changeBtn': 'Change PIN',
+  'pin.removeBtn': 'Remove PIN',
+  'pin.currentLabel': 'Current PIN',
+  'pin.newLabel': 'New PIN',
+  'pin.confirmLabel': 'Confirm PIN',
+  'pin.confirmNewLabel': 'Confirm new PIN',
+  'pin.enableSubmit': 'Enable PIN',
+  'pin.updateSubmit': 'Update PIN',
+  'pin.updating': 'Updating…',
+  'pin.match': 'Match',
+  'pin.mismatch': 'Mismatch',
+  'pin.repeat': 'Repeat PIN',
+  'pin.notice.enabled': 'Quick PIN unlock enabled on this browser.',
+  'pin.notice.updated': 'PIN updated.',
+  'pin.notice.removed': 'Quick PIN unlock removed.',
+  'pin.error.length': 'PIN must be {min} to {max} digits.',
+  'pin.error.newLength': 'New PIN must be {min} to {max} digits.',
+  'pin.error.mismatch': 'PIN confirmation does not match.',
+  'pin.error.newMismatch': 'New PIN confirmation does not match.',
+  'pin.error.enableFailed':
+    'Could not enable PIN right now. Sign in again with your master password and retry.',
+  'pin.error.enterCurrent': 'Enter your current PIN.',
+  'pin.error.incorrectCurrent.one':
+    'Incorrect current PIN. {count} attempt remaining.',
+  'pin.error.incorrectCurrent.other':
+    'Incorrect current PIN. {count} attempts remaining.',
 
   // Dashboard top bar & hero
   'topbar.account': 'Account',

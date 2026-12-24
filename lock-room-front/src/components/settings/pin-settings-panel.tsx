@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { KeyRound, ShieldCheck, Trash2 } from 'lucide-react'
 import { PinCodeInput } from '@/components/auth/pin-code-input'
+import { useI18n } from '@/lib/i18n'
 import {
   PIN_MAX_ATTEMPTS,
   PIN_MAX_LENGTH,
@@ -11,7 +12,19 @@ import {
 import { clearClientSessionState } from '@/lib/session'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 
+type PinNoticeKind = 'enabled' | 'updated' | 'removed' | null
+type PinErrorState =
+  | { kind: 'length' }
+  | { kind: 'newLength' }
+  | { kind: 'mismatch' }
+  | { kind: 'newMismatch' }
+  | { kind: 'enableFailed' }
+  | { kind: 'enterCurrent' }
+  | { kind: 'incorrectCurrent'; remaining: number }
+  | null
+
 export function PinSettingsPanel() {
+  const { t, tPlural } = useI18n()
   const navigate = useNavigate()
   const [enabled, setEnabled] = useState(() => vaultKeyStore.hasPinEnabled())
   const [mode, setMode] = useState<'idle' | 'setup' | 'change'>('idle')
@@ -19,8 +32,8 @@ export function PinSettingsPanel() {
   const [newPin, setNewPin] = useState('')
   const [confirmPin, setConfirmPin] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [errorState, setErrorState] = useState<PinErrorState>(null)
+  const [noticeKind, setNoticeKind] = useState<PinNoticeKind>(null)
   const [shakeKey, setShakeKey] = useState(0)
 
   useEffect(() => {
@@ -37,37 +50,35 @@ export function PinSettingsPanel() {
     setCurrentPin('')
     setNewPin('')
     setConfirmPin('')
-    setError(null)
+    setErrorState(null)
     setMode('idle')
   }
 
-  const triggerError = (message: string) => {
+  const triggerError = (nextError: NonNullable<PinErrorState>) => {
     setShakeKey((prev) => prev + 1)
-    setError(message)
+    setErrorState(nextError)
   }
 
   const handleEnable = async (event: React.FormEvent) => {
     event.preventDefault()
-    setError(null)
-    setNotice(null)
+    setErrorState(null)
+    setNoticeKind(null)
     if (!isValidPin(newPin)) {
-      triggerError(`PIN must be ${PIN_MIN_LENGTH} to ${PIN_MAX_LENGTH} digits.`)
+      triggerError({ kind: 'length' })
       return
     }
     if (newPin !== confirmPin) {
-      triggerError('PIN confirmation does not match.')
+      triggerError({ kind: 'mismatch' })
       return
     }
     setBusy(true)
     try {
       await vaultKeyStore.enablePin(newPin)
       setEnabled(true)
-      setNotice('Quick PIN unlock enabled on this browser.')
+      setNoticeKind('enabled')
       resetForm()
     } catch {
-      triggerError(
-        'Could not enable PIN right now. Sign in again with your master password and retry.',
-      )
+      triggerError({ kind: 'enableFailed' })
     } finally {
       setBusy(false)
     }
@@ -75,35 +86,34 @@ export function PinSettingsPanel() {
 
   const handleChange = async (event: React.FormEvent) => {
     event.preventDefault()
-    setError(null)
-    setNotice(null)
+    setErrorState(null)
+    setNoticeKind(null)
     if (!isValidPin(currentPin)) {
-      triggerError('Enter your current PIN.')
+      triggerError({ kind: 'enterCurrent' })
       return
     }
     if (!isValidPin(newPin)) {
-      triggerError(
-        `New PIN must be ${PIN_MIN_LENGTH} to ${PIN_MAX_LENGTH} digits.`,
-      )
+      triggerError({ kind: 'newLength' })
       return
     }
     if (newPin !== confirmPin) {
-      triggerError('New PIN confirmation does not match.')
+      triggerError({ kind: 'newMismatch' })
       return
     }
     setBusy(true)
     try {
       const result = await vaultKeyStore.changePin(currentPin, newPin)
       if (result.status === 'updated') {
-        setNotice('PIN updated.')
+        setNoticeKind('updated')
         resetForm()
         return
       }
       if (result.status === 'invalid') {
         setCurrentPin('')
-        triggerError(
-          `Incorrect current PIN. ${result.remainingAttempts} ${result.remainingAttempts === 1 ? 'attempt' : 'attempts'} remaining.`,
-        )
+        triggerError({
+          kind: 'incorrectCurrent',
+          remaining: result.remainingAttempts,
+        })
         return
       }
       if (result.status === 'exhausted') {
@@ -120,31 +130,60 @@ export function PinSettingsPanel() {
 
   const handleRemove = async () => {
     setBusy(true)
-    setError(null)
-    setNotice(null)
+    setErrorState(null)
+    setNoticeKind(null)
     try {
       await vaultKeyStore.disablePin()
       setEnabled(false)
       resetForm()
-      setNotice('Quick PIN unlock removed.')
+      setNoticeKind('removed')
     } finally {
       setBusy(false)
     }
   }
 
+  const notice =
+    noticeKind === 'enabled'
+      ? t('pin.notice.enabled')
+      : noticeKind === 'updated'
+        ? t('pin.notice.updated')
+        : noticeKind === 'removed'
+          ? t('pin.notice.removed')
+          : null
+
+  const error = !errorState
+    ? null
+    : errorState.kind === 'length'
+      ? t('pin.error.length', { min: PIN_MIN_LENGTH, max: PIN_MAX_LENGTH })
+      : errorState.kind === 'newLength'
+        ? t('pin.error.newLength', { min: PIN_MIN_LENGTH, max: PIN_MAX_LENGTH })
+        : errorState.kind === 'mismatch'
+          ? t('pin.error.mismatch')
+          : errorState.kind === 'newMismatch'
+            ? t('pin.error.newMismatch')
+            : errorState.kind === 'enableFailed'
+              ? t('pin.error.enableFailed')
+              : errorState.kind === 'enterCurrent'
+                ? t('pin.error.enterCurrent')
+                : tPlural('pin.error.incorrectCurrent', errorState.remaining)
+
   const newPinStatus =
     newPin.length === 0
-      ? `${PIN_MIN_LENGTH}–${PIN_MAX_LENGTH} digits`
-      : `${newPin.length} / ${PIN_MIN_LENGTH}–${PIN_MAX_LENGTH}`
+      ? t('unlock.digitsRange', { min: PIN_MIN_LENGTH, max: PIN_MAX_LENGTH })
+      : t('unlock.digitsCount', {
+          count: newPin.length,
+          min: PIN_MIN_LENGTH,
+          max: PIN_MAX_LENGTH,
+        })
   const newPinTone = newPin.length >= PIN_MIN_LENGTH ? 'ok' : 'neutral'
 
   const confirmHasValue = confirmPin.length > 0
   const confirmMatches = confirmHasValue && confirmPin === newPin
   const confirmStatus = confirmHasValue
     ? confirmMatches
-      ? 'Match'
-      : 'Mismatch'
-    : 'Repeat PIN'
+      ? t('pin.match')
+      : t('pin.mismatch')
+    : t('pin.repeat')
   const confirmTone = confirmHasValue
     ? confirmMatches
       ? 'ok'
@@ -156,25 +195,27 @@ export function PinSettingsPanel() {
       <div className="pin-settings-header">
         <div className="session-security-label">
           <KeyRound size={15} aria-hidden="true" />
-          Quick PIN unlock
+          {t('pin.title')}
         </div>
         <span className={enabled ? 'pin-badge active' : 'pin-badge'}>
           <span className="pin-badge-dot" aria-hidden="true" />
-          {enabled ? 'Enabled' : 'Disabled'}
+          {enabled ? t('pin.enabled') : t('pin.disabled')}
         </span>
       </div>
       <p>
-        Protect your vault key locally with a {PIN_MIN_LENGTH}–{PIN_MAX_LENGTH}
-        -digit PIN on this browser. After {PIN_MAX_ATTEMPTS} wrong attempts, the
-        local PIN is wiped and your master password is required.
+        {t('pin.description', {
+          min: PIN_MIN_LENGTH,
+          max: PIN_MAX_LENGTH,
+          maxAttempts: PIN_MAX_ATTEMPTS,
+        })}
       </p>
 
-      <div className="pin-spec-strip" aria-label="PIN protection policy">
+      <div className="pin-spec-strip" aria-label={t('pin.policyAria')}>
         <span>
-          {PIN_MIN_LENGTH}–{PIN_MAX_LENGTH} DIGITS
+          {t('pin.specDigits', { min: PIN_MIN_LENGTH, max: PIN_MAX_LENGTH })}
         </span>
-        <span>{PIN_MAX_ATTEMPTS} ATTEMPTS MAX</span>
-        <span>LOCAL BROWSER ONLY</span>
+        <span>{t('pin.specAttempts', { max: PIN_MAX_ATTEMPTS })}</span>
+        <span>{t('pin.specLocal')}</span>
       </div>
 
       {notice && (
@@ -196,12 +237,12 @@ export function PinSettingsPanel() {
             className="ghost"
             disabled={busy || !vaultKeyStore.canConfigurePin()}
             onClick={() => {
-              setNotice(null)
-              setError(null)
+              setNoticeKind(null)
+              setErrorState(null)
               setMode('setup')
             }}
           >
-            Set up PIN
+            {t('pin.setupBtn')}
           </button>
         </div>
       )}
@@ -213,12 +254,12 @@ export function PinSettingsPanel() {
             className="ghost"
             disabled={busy}
             onClick={() => {
-              setNotice(null)
-              setError(null)
+              setNoticeKind(null)
+              setErrorState(null)
               setMode('change')
             }}
           >
-            Change PIN
+            {t('pin.changeBtn')}
           </button>
           <button
             type="button"
@@ -226,7 +267,7 @@ export function PinSettingsPanel() {
             disabled={busy}
             onClick={() => void handleRemove()}
           >
-            <Trash2 size={14} aria-hidden="true" /> Remove PIN
+            <Trash2 size={14} aria-hidden="true" /> {t('pin.removeBtn')}
           </button>
         </div>
       )}
@@ -239,11 +280,11 @@ export function PinSettingsPanel() {
         >
           <PinCodeInput
             id="pin-setup-new"
-            label="New PIN"
+            label={t('pin.newLabel')}
             value={newPin}
             onChange={(digits) => {
               setNewPin(digits)
-              if (error) setError(null)
+              if (errorState) setErrorState(null)
             }}
             autoFocus
             compact
@@ -255,11 +296,11 @@ export function PinSettingsPanel() {
           />
           <PinCodeInput
             id="pin-setup-confirm"
-            label="Confirm PIN"
+            label={t('pin.confirmLabel')}
             value={confirmPin}
             onChange={(digits) => {
               setConfirmPin(digits)
-              if (error) setError(null)
+              if (errorState) setErrorState(null)
             }}
             compact
             disabled={busy}
@@ -277,10 +318,10 @@ export function PinSettingsPanel() {
               disabled={busy}
               onClick={resetForm}
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button type="submit" className="primary" disabled={busy}>
-              {busy ? 'Saving…' : 'Enable PIN'}
+              {busy ? t('common.saving') : t('pin.enableSubmit')}
             </button>
           </div>
         </form>
@@ -295,11 +336,11 @@ export function PinSettingsPanel() {
           <div className="pin-form-current">
             <PinCodeInput
               id="pin-change-current"
-              label="Current PIN"
+              label={t('pin.currentLabel')}
               value={currentPin}
               onChange={(digits) => {
                 setCurrentPin(digits)
-                if (error) setError(null)
+                if (errorState) setErrorState(null)
               }}
               autoFocus
               compact
@@ -310,11 +351,11 @@ export function PinSettingsPanel() {
           </div>
           <PinCodeInput
             id="pin-change-new"
-            label="New PIN"
+            label={t('pin.newLabel')}
             value={newPin}
             onChange={(digits) => {
               setNewPin(digits)
-              if (error) setError(null)
+              if (errorState) setErrorState(null)
             }}
             compact
             disabled={busy}
@@ -325,11 +366,11 @@ export function PinSettingsPanel() {
           />
           <PinCodeInput
             id="pin-change-confirm"
-            label="Confirm new PIN"
+            label={t('pin.confirmNewLabel')}
             value={confirmPin}
             onChange={(digits) => {
               setConfirmPin(digits)
-              if (error) setError(null)
+              if (errorState) setErrorState(null)
             }}
             compact
             disabled={busy}
@@ -347,10 +388,10 @@ export function PinSettingsPanel() {
               disabled={busy}
               onClick={resetForm}
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button type="submit" className="primary" disabled={busy}>
-              {busy ? 'Updating…' : 'Update PIN'}
+              {busy ? t('pin.updating') : t('pin.updateSubmit')}
             </button>
           </div>
         </form>

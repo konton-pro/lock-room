@@ -1,3 +1,6 @@
+import { translate } from './i18n'
+import type { Locale } from './i18n'
+
 export const AUTO_LOCK_STORAGE_KEY = 'lock-room:auto-lock-minutes'
 export const AUTO_LOCK_OPTIONS = [1, 5, 15, 30, 60, 0] as const
 export type AutoLockMinutes = (typeof AUTO_LOCK_OPTIONS)[number]
@@ -57,9 +60,15 @@ export function subscribeAutoLockMinutes(listener: () => void): () => void {
   }
 }
 
-export function formatAutoLockOption(minutes: AutoLockMinutes): string {
-  if (minutes === 0) return 'Never'
-  if (minutes === 1) return '1 minute'
-  if (minutes === DEFAULT_AUTO_LOCK_MINUTES) return '15 minutes (Default)'
-  return `${minutes} minutes`
+export function formatAutoLockOption(
+  minutes: AutoLockMinutes,
+  locale?: Locale,
+): string {
+  if (minutes === 0)
+    return translate('autoLock.option.never', undefined, locale)
+  if (minutes === 1)
+    return translate('autoLock.option.oneMinute', undefined, locale)
+  if (minutes === DEFAULT_AUTO_LOCK_MINUTES)
+    return translate('autoLock.option.default', undefined, locale)
+  return translate('autoLock.option.minutes', { minutes }, locale)
 }

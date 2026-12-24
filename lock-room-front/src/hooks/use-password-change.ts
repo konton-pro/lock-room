@@ -16,11 +16,12 @@ import {
   submitOpaqueChange,
 } from '@/services/password-change'
 import type { ChangeId } from '@/services/password-change'
+import type { TranslationKey } from '@/lib/i18n'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 
 const empty = { currentPassword: '', newPassword: '', confirmPassword: '' }
 type Fields = typeof empty
-type Errors = Partial<Record<keyof Fields | 'form', string>>
+type Errors = Partial<Record<keyof Fields | 'form', TranslationKey>>
 type Phase =
   | 'form'
   | 'preparing'
@@ -43,18 +44,16 @@ type Pending = {
 type Rotation = Omit<Pending, 'id' | 'accountId' | 'authVersion'> & {
   generatedKey: string
 }
-const unchanged =
-  'Password change failed. Your password and vault are unchanged.'
-
 function validate(fields: Fields) {
   const errors: Errors = {}
   if (!fields.currentPassword)
-    errors.currentPassword = 'Enter your current password.'
-  if (fields.newPassword.length < 8) errors.newPassword = 'MIN_8_CHARS_REQUIRED'
+    errors.currentPassword = 'security.error.currentRequired'
+  if (fields.newPassword.length < 8)
+    errors.newPassword = 'auth.error.MIN_8_CHARS_REQUIRED'
   else if (fields.currentPassword === fields.newPassword)
-    errors.newPassword = 'Choose a different password.'
+    errors.newPassword = 'security.error.samePassword'
   if (!fields.confirmPassword || fields.newPassword !== fields.confirmPassword)
-    errors.confirmPassword = 'PASSWORDS_DO_NOT_MATCH'
+    errors.confirmPassword = 'auth.error.PASSWORDS_DO_NOT_MATCH'
   return errors
 }
 
@@ -121,7 +120,7 @@ export function usePasswordChange() {
       setPhase('success')
       vaultKeyStore.notifyRotation(change.id.changeId)
     } else {
-      setErrors({ form: unchanged })
+      setErrors({ form: 'security.error.unchanged' })
       setPhase('form')
     }
   }
@@ -215,7 +214,7 @@ export function usePasswordChange() {
       } = rotation
       if (size > 16 * 1024 * 1024) {
         setErrors({
-          form: 'This vault exceeds the 16 MiB transfer limit. Nothing changed.',
+          form: 'security.error.tooLarge',
         })
         setPhase('form')
         return
@@ -239,13 +238,13 @@ export function usePasswordChange() {
         expire()
         return
       } else if (status === 403 || error instanceof InvalidCredentialsError) {
-        setErrors({ currentPassword: 'Incorrect current password.' })
+        setErrors({ currentPassword: 'security.error.incorrectCurrent' })
       } else {
         setErrors({
           form:
             status === 429
-              ? 'Too many attempts. Wait a minute and try again.'
-              : unchanged,
+              ? 'login.error.rateLimited'
+              : 'security.error.unchanged',
         })
       }
       setPhase('form')
