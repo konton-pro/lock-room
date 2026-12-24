@@ -169,6 +169,56 @@ export const ptBR: Record<TranslationKey, string> = {
   'autoLock.option.default': '15 minutos (Padrão)',
   'autoLock.option.minutes': '{minutes} minutos',
 
+  // Atualização de conta legada
+  'upgrade.label': 'Atualização de segurança',
+  'upgrade.labelStep1': 'Atualização de segurança · 01 / 02',
+  'upgrade.labelStep2': 'Atualização de segurança · 02 / 02',
+  'upgrade.title.upgrade': 'Atualize seu cofre.',
+  'upgrade.intro.upgrade':
+    'Sua senha mestra ficará apenas neste dispositivo, mesmo ao fazer login.',
+  'upgrade.title.working': 'Atualizando seu cofre.',
+  'upgrade.intro.working':
+    'Tudo roda no seu navegador. Suas entradas não são recriptografadas.',
+  'upgrade.title.confirm': 'Confirmar senha.',
+  'upgrade.intro.confirm':
+    'Entre uma vez com a credencial atualizada para confirmar que ela abre seu cofre.',
+  'upgrade.title.done': 'Cofre atualizado.',
+  'upgrade.intro.done':
+    'Entre nos seus outros dispositivos usando a mesma senha.',
+  'upgrade.title.failed': 'A atualização não terminou.',
+  'upgrade.intro.failed':
+    'Nada mudou. Seu cofre, senha e chave de recuperação continuam iguais.',
+  'upgrade.keepOpen':
+    'Mantenha esta página aberta até a atualização ser confirmada.',
+  'upgrade.note.entries': 'Suas entradas permanecem exatamente como estão.',
+  'upgrade.note.recovery': 'Sua chave de recuperação continua funcionando.',
+  'upgrade.note.devices': 'Outros dispositivos serão desconectados.',
+  'upgrade.submit': 'Atualizar cofre',
+  'upgrade.preferRecovery': 'Prefere usar a chave de recuperação?',
+  'upgrade.useRecoveryKey': 'Usar chave de recuperação',
+  'upgrade.creatingSignIn': 'Criando seu novo login…',
+  'upgrade.progressAria': 'Atualização do cofre',
+  'upgrade.confirmSubmit': 'Confirmar atualização',
+  'upgrade.checkingVault': 'Verificando seu cofre…',
+  'upgrade.checkAria': 'Verificação do cofre',
+  'upgrade.doneSummary.one':
+    '{count} entrada inalterada. Outras sessões foram encerradas.',
+  'upgrade.doneSummary.other':
+    '{count} entradas inalteradas. Outras sessões foram encerradas.',
+  'upgrade.doneRecoveryNote':
+    'Sua chave de recuperação continua válida. Você não precisa de uma nova.',
+  'upgrade.openVault': 'Abrir cofre',
+  'upgrade.tryAgain': 'Tentar novamente',
+  'upgrade.notNow': 'Agora não?',
+  'upgrade.error.createFailed': 'Não foi possível criar o novo login.',
+  'upgrade.error.sessionExpired': 'A sessão de atualização expirou.',
+  'upgrade.error.passwordMismatch': 'A senha não confere. Tente novamente.',
+  'upgrade.error.cannotOpenVault':
+    'O novo login não conseguiu abrir seu cofre.',
+  'upgrade.error.entriesUnchecked':
+    'Não foi possível verificar algumas entradas.',
+  'upgrade.error.confirmFailed': 'Não foi possível confirmar o novo login.',
+
   // Configurações de segurança e PIN
   'security.tag': 'Segurança',
   'security.headingLine1': 'Alterar senha',

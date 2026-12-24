@@ -162,6 +162,52 @@ export const en = {
   'autoLock.option.default': '15 minutes (Default)',
   'autoLock.option.minutes': '{minutes} minutes',
 
+  // Upgrade page
+  'upgrade.label': 'Security upgrade',
+  'upgrade.labelStep1': 'Security upgrade · 01 / 02',
+  'upgrade.labelStep2': 'Security upgrade · 02 / 02',
+  'upgrade.title.upgrade': 'Upgrade your vault.',
+  'upgrade.intro.upgrade':
+    'Your master password will stay on this device, even when you sign in.',
+  'upgrade.title.working': 'Upgrading your vault.',
+  'upgrade.intro.working':
+    'Everything runs in your browser. Your entries are not re-encrypted.',
+  'upgrade.title.confirm': 'Confirm password.',
+  'upgrade.intro.confirm':
+    'Sign in once with the upgraded credential to prove it opens your vault.',
+  'upgrade.title.done': 'Vault upgraded.',
+  'upgrade.intro.done': 'Sign in on your other devices with the same password.',
+  'upgrade.title.failed': 'Upgrade didn’t finish.',
+  'upgrade.intro.failed':
+    'Nothing changed. Your vault, password and recovery key work as before.',
+  'upgrade.keepOpen': 'Keep this page open until the upgrade is confirmed.',
+  'upgrade.note.entries': 'Your entries stay exactly as they are.',
+  'upgrade.note.recovery': 'Your recovery key keeps working.',
+  'upgrade.note.devices': 'Other devices will be signed out.',
+  'upgrade.submit': 'Upgrade vault',
+  'upgrade.preferRecovery': 'Prefer your recovery key?',
+  'upgrade.useRecoveryKey': 'Use recovery key',
+  'upgrade.creatingSignIn': 'Creating your new sign-in…',
+  'upgrade.progressAria': 'Vault upgrade',
+  'upgrade.confirmSubmit': 'Confirm upgrade',
+  'upgrade.checkingVault': 'Checking your vault…',
+  'upgrade.checkAria': 'Vault check',
+  'upgrade.doneSummary.one':
+    '{count} entry unchanged. Other sessions have ended.',
+  'upgrade.doneSummary.other':
+    '{count} entries unchanged. Other sessions have ended.',
+  'upgrade.doneRecoveryNote':
+    'Your recovery key still works. You don’t need a new one.',
+  'upgrade.openVault': 'Open vault',
+  'upgrade.tryAgain': 'Try again',
+  'upgrade.notNow': 'Not now?',
+  'upgrade.error.createFailed': 'The new sign-in couldn’t be created.',
+  'upgrade.error.sessionExpired': 'The upgrade session expired.',
+  'upgrade.error.passwordMismatch': 'That password doesn’t match. Try again.',
+  'upgrade.error.cannotOpenVault': 'The new sign-in couldn’t open your vault.',
+  'upgrade.error.entriesUnchecked': 'Some entries couldn’t be checked.',
+  'upgrade.error.confirmFailed': 'The new sign-in couldn’t be confirmed.',
+
   // Security settings & PIN panel
   'security.tag': 'Security',
   'security.headingLine1': 'Change master',
