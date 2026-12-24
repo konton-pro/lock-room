@@ -8,11 +8,9 @@ import landingCss from '@/components/landing/landing.css?url'
 import { useRedirectAuthenticated } from '@/hooks/use-redirect-authenticated'
 import { useI18n } from '@/lib/i18n'
 import type { TranslationKey } from '@/lib/i18n'
-import { formatPageTitle } from '@/lib/page-title'
 import authCss from './auth.css?url'
 
-export const authHead = (pageTitle?: string) => ({
-  meta: pageTitle ? [{ title: formatPageTitle(pageTitle) }] : undefined,
+export const authHead = () => ({
   links: [landingCss, authCss].map((href) => ({ rel: 'stylesheet', href })),
 })
 

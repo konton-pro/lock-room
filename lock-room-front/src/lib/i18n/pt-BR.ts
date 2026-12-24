@@ -9,12 +9,22 @@ export const ptBR: Record<TranslationKey, string> = {
   'lang.switchToPtBR': 'Mudar idioma para Português (Brasil)',
 
   // Títulos das páginas
+  'title.home': 'Cofre de Senhas Zero-Knowledge',
+  'title.login': 'Entrar',
   'title.register': 'Criar cofre',
+  'title.unlock': 'Desbloquear cofre',
+  'title.recover': 'Recuperar acesso',
+  'title.upgrade': 'Atualizar cofre',
+  'title.generator': 'Gerador de senhas',
+  'title.dashboard': 'Cofre',
+  'title.security': 'Segurança',
+  'title.about': 'Sobre',
 
   // Ações e rótulos comuns
   'common.cancel': 'Cancelar',
   'common.close': 'Fechar',
   'common.done': 'Concluir',
+  'common.save': 'Salvar',
   'common.saving': 'Salvando…',
   'common.loading': 'Carregando…',
   'common.retry': 'Tentar novamente',
@@ -567,6 +577,8 @@ export const ptBR: Record<TranslationKey, string> = {
   'generator.dialogTitle': 'Gerar uma senha.',
   'generator.dialogIntro':
     'Criada no seu navegador. Nada é enviado nem armazenado.',
+  'generator.metaDescription':
+    'Gere senhas fortes e aleatórias no seu navegador. Apenas suas preferências são salvas.',
   'generator.saveAsEntry': 'Salvar como entrada',
   'generator.inlineButton': 'Gerador de senhas',
   'generator.usePassword': 'Usar senha',

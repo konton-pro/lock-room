@@ -9,7 +9,9 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { useEffect } from 'react'
 import { AutoLockGuard } from '@/components/auth/auto-lock-guard'
-import { formatPageTitle } from '@/lib/page-title'
+import { PageMeta } from '@/components/page-meta'
+import { InitialLocaleContext, syncLocaleCookie, useLocale } from '@/lib/i18n'
+import type { Locale } from '@/lib/i18n'
 import {
   clearClientSessionState,
   handleUnauthorizedSession,
@@ -28,6 +30,7 @@ import type { QueryClient } from '@tanstack/react-query'
 
 interface MyRouterContext {
   queryClient: QueryClient
+  initialLocale: Locale
 }
 
 const THEME_INIT_SCRIPT = `(function(){try{var stored=window.localStorage.getItem('theme');var mode=(stored==='light'||stored==='dark'||stored==='auto')?stored:'auto';var prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=mode==='auto'?(prefersDark?'dark':'light'):mode;var root=document.documentElement;root.classList.remove('light','dark');root.classList.add(resolved);if(mode==='auto'){root.removeAttribute('data-theme')}else{root.setAttribute('data-theme',mode)}root.style.colorScheme=resolved;}catch(e){}})();`
@@ -41,9 +44,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       {
         name: 'viewport',
         content: 'width=device-width, initial-scale=1',
-      },
-      {
-        title: formatPageTitle(),
       },
     ],
     links: [
@@ -74,6 +74,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
 function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
+  useEffect(syncLocaleCookie, [])
   useEffect(() => {
     const onRotation = (event: StorageEvent) => {
       if (
@@ -121,15 +122,26 @@ function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
-  const nonce = useRouter().options.ssr?.nonce
+  const { initialLocale } = useRouter().options.context
   return (
-    <html lang="en" suppressHydrationWarning>
+    <InitialLocaleContext value={initialLocale}>
+      <LocalizedDocument>{children}</LocalizedDocument>
+    </InitialLocaleContext>
+  )
+}
+
+const LocalizedDocument = ({ children }: { children: React.ReactNode }) => {
+  const nonce = useRouter().options.ssr?.nonce
+  const locale = useLocale()
+  return (
+    <html lang={locale} suppressHydrationWarning>
       <head>
         <script
           nonce={nonce}
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
         />
+        <PageMeta />
         <HeadContent />
       </head>
       <body

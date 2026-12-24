@@ -7,12 +7,22 @@ export const en = {
   'lang.switchToPtBR': 'Mudar idioma para Português (Brasil)',
 
   // Page titles
+  'title.home': 'Zero-Knowledge Password Vault',
+  'title.login': 'Sign in',
   'title.register': 'Create vault',
+  'title.unlock': 'Unlock vault',
+  'title.recover': 'Recover access',
+  'title.upgrade': 'Upgrade vault',
+  'title.generator': 'Password generator',
+  'title.dashboard': 'Vault',
+  'title.security': 'Security',
+  'title.about': 'About',
 
   // Common actions & labels
   'common.cancel': 'Cancel',
   'common.close': 'Close',
   'common.done': 'Done',
+  'common.save': 'Save',
   'common.saving': 'Saving…',
   'common.loading': 'Loading…',
   'common.retry': 'Retry',
@@ -546,6 +556,8 @@ export const en = {
   'generator.dialogTitle': 'Generate a password.',
   'generator.dialogIntro':
     'Created in your browser. Nothing is sent or stored.',
+  'generator.metaDescription':
+    'Generate strong random passwords in your browser. Only your settings are saved.',
   'generator.saveAsEntry': 'Save as entry',
   'generator.inlineButton': 'Password generator',
   'generator.usePassword': 'Use password',
