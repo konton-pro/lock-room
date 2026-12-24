@@ -7,8 +7,12 @@ export const en = {
   'lang.switchToPtBR': 'Mudar idioma para Português (Brasil)',
 
   // Common actions & labels
+  'common.cancel': 'Cancel',
+  'common.done': 'Done',
   'common.copy': 'Copy',
   'common.copied': 'Copied',
+  'common.entries.one': '{count} entry',
+  'common.entries.other': '{count} entries',
 
   // Dashboard top bar & hero
   'dashboard.encryptedCount.one': '{count} encrypted entry',
@@ -17,9 +21,78 @@ export const en = {
   // Vault card & detail modal
   'detail.copiedBanner': 'Copied {label} · clears in {seconds}s',
 
+  // Entry forms & types
+  'entry.demoTag': 'Demo vault',
+
   // Export & Import modals
+  'transfer.exportTitle': 'Export vault.',
+  'transfer.exportWarningTitle': 'Plaintext file warning',
+  'transfer.exportWarningBody':
+    'Exporting decrypts your vault locally in your browser and saves an unencrypted JSON file. Keep it safe and delete it once you no longer need it.',
+  'transfer.exportEmpty': 'Your vault currently has no entries to export.',
+  'transfer.exportReadyBefore': 'Ready to export ',
+  'transfer.exportReadyAfter': ' as Lock Room JSON.',
+  'transfer.exportAck':
+    'I understand the exported file will be in unencrypted plain text.',
+  'transfer.exportBtn': 'Export JSON',
+  'transfer.exportError': 'Could not export your vault. Try again.',
+  'transfer.exporting': 'Decrypting entries locally ({done} / {total})…',
+  'transfer.exportProgressAria': 'Export progress',
+  'transfer.exportedBefore.one': 'Exported ',
+  'transfer.exportedBefore.other': 'Exported ',
+  'transfer.exportedTo': ' to ',
+  'transfer.exportSkipped.one':
+    'Skipped {count} entry that could not be decrypted:',
+  'transfer.exportSkipped.other':
+    'Skipped {count} entries that could not be decrypted:',
+  'transfer.importTitle': 'Import vault.',
+  'transfer.importIntroBefore': 'Import from ',
+  'transfer.importIntroOr': ' or ',
+  'transfer.importIntroAfter':
+    '. Every entry is parsed and encrypted locally before upload.',
+  'transfer.importFileLabel': 'Select backup file (.json or .csv)',
+  'transfer.importFileAria': 'Import file',
+  'transfer.importReadError': 'Could not read the selected file.',
+  'transfer.importFailError':
+    'Could not encrypt and import entries. Try again.',
+  'transfer.importWillCreate.one': ' will be encrypted and created',
+  'transfer.importWillCreate.other': ' will be encrypted and created',
   'transfer.importWillSkip.one': '{count} invalid row will be skipped',
   'transfer.importWillSkip.other': '{count} invalid rows will be skipped',
+  'transfer.importListAria': 'Entries to import',
+  'transfer.importFavoriteAria': 'Favorite',
+  'transfer.importMore.one': '+{count} more entry',
+  'transfer.importMore.other': '+{count} more entries',
+  'transfer.importInvalidHeading': 'Invalid rows to be ignored:',
+  'transfer.importRow': 'Row {row} ({label})',
+  'transfer.importRowUnnamed': 'Row {row}',
+  'transfer.error.emptyFile': 'The selected file is empty.',
+  'transfer.error.emptyCsv': 'The selected CSV file is empty.',
+  'transfer.error.malformedCsv': 'Malformed CSV: unclosed quoted field.',
+  'transfer.error.invalidJson': 'Invalid JSON file.',
+  'transfer.error.unrecognizedJson':
+    'Unrecognized JSON format. Expected a Lock Room export file.',
+  'transfer.error.unsupportedFormat':
+    'Unsupported file format. Use a Lock Room JSON, Bitwarden CSV, or Chrome CSV file.',
+  'transfer.reason.missingNameAndUrl': 'Missing entry name and URL',
+  'transfer.reason.missingCredentials': 'Missing password, username or note',
+  'transfer.reason.missingName': 'Missing entry name',
+  'transfer.reason.missingSecret': 'Missing secret content',
+  'transfer.reason.notAnObject': 'Entry must be an object',
+  'transfer.reason.missingTitle': 'Missing title',
+  'transfer.reason.missingContent': 'Missing content',
+  'transfer.reason.decryptFailed': 'Could not decrypt entry',
+  'transfer.reason.saveFailed': 'Failed to save entry',
+  'transfer.importChangeFile': 'Change file',
+  'transfer.importSubmit.one': 'Import {count} entry',
+  'transfer.importSubmit.other': 'Import {count} entries',
+  'transfer.importing': 'Encrypting and uploading entries ({done} / {total})…',
+  'transfer.importProgressAria': 'Import progress',
+  'transfer.importedBefore.one': 'Imported ',
+  'transfer.importedBefore.other': 'Imported ',
+  'transfer.importSkippedDone.one': 'Skipped {count} invalid or failed entry:',
+  'transfer.importSkippedDone.other':
+    'Skipped {count} invalid or failed entries:',
 
   // Generator
   'generator.dialogTag': 'Generator',

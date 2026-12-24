@@ -1,5 +1,6 @@
 import { iconLabels, normalizeTags } from './vault-header'
 import type { VaultIcon } from './vault-header'
+import type { TranslationKey } from '@/lib/i18n'
 
 export type ImportFormat = 'lock-room-json' | 'bitwarden-csv' | 'chrome-csv'
 
@@ -28,10 +29,24 @@ export type ImportCandidate = {
   body: string
 }
 
+export type TransferReason = Extract<
+  TranslationKey,
+  `transfer.reason.${string}`
+>
+
 export type InvalidImportRow = {
   row: number
-  label: string
-  reason: string
+  label: string | null
+  reason: TransferReason
+}
+
+type ImportFileErrorKey = Extract<TranslationKey, `transfer.error.${string}`>
+
+export class ImportFileError extends Error {
+  constructor(readonly key: ImportFileErrorKey) {
+    super(key)
+    this.name = 'ImportFileError'
+  }
 }
 
 export type ParsedImportResult = {
@@ -112,7 +127,7 @@ export function parseCsvRows(input: string): string[][] {
   }
 
   if (inQuotes) {
-    throw new Error('Malformed CSV: unclosed quoted field.')
+    throw new ImportFileError('transfer.error.malformedCsv')
   }
 
   if (field.length > 0 || row.length > 0) {
@@ -170,8 +185,8 @@ function parseChromeCsv(
     if (!title) {
       invalid.push({
         row: rowNumber,
-        label: `Row ${rowNumber}`,
-        reason: 'Missing entry name and URL',
+        label: null,
+        reason: 'transfer.reason.missingNameAndUrl',
       })
       return
     }
@@ -180,7 +195,7 @@ function parseChromeCsv(
       invalid.push({
         row: rowNumber,
         label: title,
-        reason: 'Missing password, username or note',
+        reason: 'transfer.reason.missingCredentials',
       })
       return
     }
@@ -233,8 +248,8 @@ function parseBitwardenCsv(
     if (!title) {
       invalid.push({
         row: rowNumber,
-        label: `Row ${rowNumber}`,
-        reason: 'Missing entry name',
+        label: null,
+        reason: 'transfer.reason.missingName',
       })
       return
     }
@@ -275,7 +290,7 @@ function parseBitwardenCsv(
       invalid.push({
         row: rowNumber,
         label: title,
-        reason: 'Missing secret content',
+        reason: 'transfer.reason.missingSecret',
       })
       return
     }
@@ -301,7 +316,7 @@ function parseLockRoomJson(text: string): ParsedImportResult {
   try {
     parsed = JSON.parse(text)
   } catch {
-    throw new Error('Invalid JSON file.')
+    throw new ImportFileError('transfer.error.invalidJson')
   }
 
   let rawEntries: unknown[]
@@ -315,9 +330,7 @@ function parseLockRoomJson(text: string): ParsedImportResult {
   ) {
     rawEntries = parsed.entries
   } else {
-    throw new Error(
-      'Unrecognized JSON format. Expected a Lock Room export file.',
-    )
+    throw new ImportFileError('transfer.error.unrecognizedJson')
   }
 
   const valid: ImportCandidate[] = []
@@ -328,8 +341,8 @@ function parseLockRoomJson(text: string): ParsedImportResult {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
       invalid.push({
         row: rowNumber,
-        label: `Entry #${rowNumber}`,
-        reason: 'Entry must be an object',
+        label: null,
+        reason: 'transfer.reason.notAnObject',
       })
       return
     }
@@ -341,8 +354,8 @@ function parseLockRoomJson(text: string): ParsedImportResult {
     if (!title) {
       invalid.push({
         row: rowNumber,
-        label: `Entry #${rowNumber}`,
-        reason: 'Missing title',
+        label: null,
+        reason: 'transfer.reason.missingTitle',
       })
       return
     }
@@ -351,7 +364,7 @@ function parseLockRoomJson(text: string): ParsedImportResult {
       invalid.push({
         row: rowNumber,
         label: title,
-        reason: 'Missing content',
+        reason: 'transfer.reason.missingContent',
       })
       return
     }
@@ -383,7 +396,7 @@ export function parseImportFile(
   const cleaned = content.replace(/^\uFEFF/, '')
   const trimmed = cleaned.trim()
   if (!trimmed) {
-    throw new Error('The selected file is empty.')
+    throw new ImportFileError('transfer.error.emptyFile')
   }
 
   const looksLikeJson =
@@ -397,7 +410,7 @@ export function parseImportFile(
 
   const rows = parseCsvRows(cleaned)
   if (rows.length === 0) {
-    throw new Error('The selected CSV file is empty.')
+    throw new ImportFileError('transfer.error.emptyCsv')
   }
 
   const headers = rows[0].map(normalizeHeaderCell)
@@ -421,7 +434,5 @@ export function parseImportFile(
     return parseChromeCsv(headers, dataRows)
   }
 
-  throw new Error(
-    'Unsupported file format. Use a Lock Room JSON, Bitwarden CSV, or Chrome CSV file.',
-  )
+  throw new ImportFileError('transfer.error.unsupportedFormat')
 }
