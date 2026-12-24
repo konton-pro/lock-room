@@ -88,7 +88,7 @@ export function apiVersion(path) {
   return path.endsWith('/dispatches') ? '2026-03-10' : '2022-11-28'
 }
 
-async function github(path, payload) {
+export async function github(path, payload) {
   const url =
     'https://api.github.com/repos/' + process.env.GITHUB_REPOSITORY + path
   const response = await fetch(url, {
@@ -102,16 +102,37 @@ async function github(path, payload) {
     body: JSON.stringify(payload),
   })
   if (response.status === 404 && path.startsWith('/releases/tags/')) return null
-  if (!response.ok)
-    throw new Error(
+  if (!response.ok) {
+    const error = new Error(
       path +
         ' returned HTTP ' +
         response.status +
         ': ' +
         (await response.text()),
     )
+    error.status = response.status
+    throw error
+  }
   return response.json()
 }
+
+// GitHub can take a few seconds to expose what it has just accepted.
+const pause = () => setTimeout(5_000)
+async function retryWhile(pending, action, wait) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await action()
+    } catch (error) {
+      if (attempt === 6 || !pending(error)) throw error
+      console.log('Waiting for GitHub, attempt', attempt)
+    }
+    await wait()
+  }
+}
+
+const runNotVisible = (error) => error.status === 404
+const checksNotCounted = (error) =>
+  /required status checks?\b.*\b(is|are) expected/i.test(error.stderr ?? '')
 
 const git = (...args) =>
   execFileSync('git', args, { encoding: 'utf8', stdio: 'pipe' }).trim()
@@ -177,7 +198,7 @@ async function reportQualityChecks(request, run, sha) {
 
 // A push made with GITHUB_TOKEN does not start another push workflow.
 // Dispatch the same read-only CI as a PR, against the actual version commit.
-export async function runQualityChecks(request, sha) {
+export async function runQualityChecks(request, sha, wait = pause) {
   const dispatch = await request('/actions/workflows/quality.yml/dispatches', {
     ref: 'automation/version-' + sha,
   })
@@ -186,7 +207,11 @@ export async function runQualityChecks(request, sha) {
   console.log('Quality checks:', dispatch.html_url)
   const deadline = Date.now() + 20 * 60_000
   while (Date.now() < deadline) {
-    const run = await request('/actions/runs/' + dispatch.workflow_run_id)
+    const run = await retryWhile(
+      runNotVisible,
+      () => request('/actions/runs/' + dispatch.workflow_run_id),
+      wait,
+    )
     if (run.head_sha !== sha)
       throw new Error('Quality checks ran on another commit')
     if (run.status === 'completed') {
@@ -204,7 +229,7 @@ export async function runQualityChecks(request, sha) {
   throw new Error('Timed out waiting for release quality checks')
 }
 
-async function pushRelease(request, tag) {
+async function pushRelease(request, tag, wait) {
   const sha = git('rev-parse', 'HEAD')
   const title = git('log', '-1', '--format=%s')
   if (!parseTitle(title) || title !== 'chore(release): ' + tag)
@@ -221,13 +246,18 @@ async function pushRelease(request, tag) {
       conclusion: 'success',
       output: { title: 'Valid release commit', summary: title },
     })
-    await runQualityChecks(request, sha)
-    git(
-      'push',
-      '--atomic',
-      'origin',
-      'HEAD:refs/heads/master',
-      'refs/tags/' + tag,
+    await runQualityChecks(request, sha, wait)
+    await retryWhile(
+      checksNotCounted,
+      () =>
+        git(
+          'push',
+          '--atomic',
+          'origin',
+          'HEAD:refs/heads/master',
+          'refs/tags/' + tag,
+        ),
+      wait,
     )
   } finally {
     // Only remove the temporary ref if it still points to our commit.
@@ -240,7 +270,7 @@ async function pushRelease(request, tag) {
   }
 }
 
-export async function run(repository, request = github) {
+export async function run(repository, request = github, wait = pause) {
   const packages = manifests()
   const previous = 'v' + packages.version
   git('merge-base', '--is-ancestor', 'refs/tags/' + previous, 'HEAD')
@@ -299,7 +329,7 @@ export async function run(repository, request = github) {
     notes(repository, previous, tag, changes),
   )
   // A concurrent merge must reject both refs. Never move an existing tag.
-  await pushRelease(request, tag)
+  await pushRelease(request, tag, wait)
   await publish(request, tag)
 }
 
