@@ -101,7 +101,7 @@ describe('vault-transfer-client', () => {
       },
     ])
     expect(result.failed).toEqual([
-      { cuid: 'id-3', reason: 'Could not decrypt entry' },
+      { cuid: 'id-3', reason: 'transfer.reason.decryptFailed' },
     ])
   })
 
@@ -154,7 +154,11 @@ describe('vault-transfer-client', () => {
 
     expect(outcome.created).toBe(2)
     expect(outcome.failed).toEqual([
-      { row: 2, label: 'Flaky Secret', reason: 'Failed to save entry' },
+      {
+        row: 2,
+        label: 'Flaky Secret',
+        reason: 'transfer.reason.saveFailed',
+      },
     ])
     expect(progressUpdates).toEqual([
       { done: 0, total: 3, created: 0, failed: 0 },

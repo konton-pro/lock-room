@@ -13,13 +13,14 @@ import {
   CLIPBOARD_CLEAR_DELAY_MS,
   copySecretToClipboard,
 } from '@/lib/clipboard-clear'
+import { useI18n } from '@/lib/i18n'
+import type { TranslationKey } from '@/lib/i18n'
 import {
-  ENTRY_TYPE_LABELS,
   formatCardNumberDisplay,
   getSafeExternalUrl,
   parseVaultBody,
 } from '@/lib/vault-body'
-import type { VaultEntryBody } from '@/lib/vault-body'
+import type { EntryType, VaultEntryBody } from '@/lib/vault-body'
 import type { VaultIcon } from '@/lib/vault-header'
 import { formatDate } from './dashboard-utils'
 import { EntryIcon } from './entry-icon'
@@ -56,12 +57,19 @@ type VaultDetailModalProps = {
 
 type DetailField = {
   id: string
-  label: string
+  labelKey: TranslationKey
   value: string
   display?: string
   secret?: boolean
   multiline?: boolean
   href?: string | null
+}
+
+const ENTRY_TYPE_KEYS: Record<EntryType, TranslationKey> = {
+  login: 'entry.type.login',
+  note: 'entry.type.note',
+  card: 'entry.type.card',
+  api_key: 'entry.type.api_key',
 }
 
 function buildDetailFields(entry: VaultEntryBody): DetailField[] {
@@ -71,14 +79,14 @@ function buildDetailFields(entry: VaultEntryBody): DetailField[] {
       if (entry.username.trim()) {
         fields.push({
           id: 'username',
-          label: 'Username',
+          labelKey: 'detail.field.username',
           value: entry.username,
         })
       }
       if (entry.password) {
         fields.push({
           id: 'password',
-          label: 'Password',
+          labelKey: 'detail.field.password',
           value: entry.password,
           secret: true,
         })
@@ -86,7 +94,7 @@ function buildDetailFields(entry: VaultEntryBody): DetailField[] {
       if (entry.url.trim()) {
         fields.push({
           id: 'url',
-          label: 'Website URL',
+          labelKey: 'detail.field.url',
           value: entry.url,
           href: getSafeExternalUrl(entry.url),
         })
@@ -94,7 +102,7 @@ function buildDetailFields(entry: VaultEntryBody): DetailField[] {
       if (entry.notes.trim()) {
         fields.push({
           id: 'notes',
-          label: 'Notes',
+          labelKey: 'detail.field.notes',
           value: entry.notes,
           multiline: true,
         })
@@ -105,26 +113,30 @@ function buildDetailFields(entry: VaultEntryBody): DetailField[] {
       if (entry.cardholder.trim()) {
         fields.push({
           id: 'cardholder',
-          label: 'Cardholder',
+          labelKey: 'detail.field.cardholder',
           value: entry.cardholder,
         })
       }
       if (entry.number.trim()) {
         fields.push({
           id: 'number',
-          label: 'Card number',
+          labelKey: 'detail.field.cardNumber',
           value: entry.number,
           display: formatCardNumberDisplay(entry.number),
           secret: true,
         })
       }
       if (entry.expiry.trim()) {
-        fields.push({ id: 'expiry', label: 'Expiry', value: entry.expiry })
+        fields.push({
+          id: 'expiry',
+          labelKey: 'detail.field.expiry',
+          value: entry.expiry,
+        })
       }
       if (entry.cvv.trim()) {
         fields.push({
           id: 'cvv',
-          label: 'CVV / CVC',
+          labelKey: 'detail.field.cvv',
           value: entry.cvv,
           secret: true,
         })
@@ -132,7 +144,7 @@ function buildDetailFields(entry: VaultEntryBody): DetailField[] {
       if (entry.url.trim()) {
         fields.push({
           id: 'url',
-          label: 'Website URL',
+          labelKey: 'detail.field.url',
           value: entry.url,
           href: getSafeExternalUrl(entry.url),
         })
@@ -140,7 +152,7 @@ function buildDetailFields(entry: VaultEntryBody): DetailField[] {
       if (entry.notes.trim()) {
         fields.push({
           id: 'notes',
-          label: 'Notes',
+          labelKey: 'detail.field.notes',
           value: entry.notes,
           multiline: true,
         })
@@ -151,14 +163,14 @@ function buildDetailFields(entry: VaultEntryBody): DetailField[] {
       if (entry.prefix.trim()) {
         fields.push({
           id: 'prefix',
-          label: 'Key ID / Header',
+          labelKey: 'detail.field.keyId',
           value: entry.prefix,
         })
       }
       if (entry.endpoint.trim()) {
         fields.push({
           id: 'endpoint',
-          label: 'Endpoint',
+          labelKey: 'detail.field.endpoint',
           value: entry.endpoint,
           href: getSafeExternalUrl(entry.endpoint),
         })
@@ -166,7 +178,7 @@ function buildDetailFields(entry: VaultEntryBody): DetailField[] {
       if (entry.notes.trim()) {
         fields.push({
           id: 'notes',
-          label: 'Notes',
+          labelKey: 'detail.field.notes',
           value: entry.notes,
           multiline: true,
         })
@@ -178,14 +190,14 @@ function buildDetailFields(entry: VaultEntryBody): DetailField[] {
         if (entry.content.trim()) {
           fields.push({
             id: 'content',
-            label: 'Content',
+            labelKey: 'detail.field.content',
             value: entry.content,
             multiline: true,
           })
         }
         fields.push({
           id: 'url',
-          label: 'Website URL',
+          labelKey: 'detail.field.url',
           value: entry.url,
           href: getSafeExternalUrl(entry.url),
         })
@@ -221,6 +233,7 @@ export function VaultDetailModal({
   onEdit,
   isDeleting,
 }: VaultDetailModalProps) {
+  const { locale, t } = useI18n()
   const [copiedField, setCopiedField] = useState<{
     id: string
     label: string
@@ -246,7 +259,10 @@ export function VaultDetailModal({
   const hasStructuredView = Boolean(
     cardEntry || (apiKeyEntry && apiKeyEntry.key) || fields.length > 0,
   )
-  const favoriteLabel = favorite ? 'Remove from favorites' : 'Add to favorites'
+  const favoriteLabel = favorite
+    ? t('card.removeFavorite')
+    : t('card.addFavorite')
+  const apiKeyFieldLabel = t('detail.field.apiKey')
 
   const copySingleValue = async (id: string, label: string, value: string) => {
     try {
@@ -265,15 +281,15 @@ export function VaultDetailModal({
   return (
     <VaultDialog
       tag={formattedId}
-      title={title ?? 'Unavailable title'}
+      title={title ?? t('card.unavailableTitle')}
       onClose={onClose}
     >
       <div className="detail-meta">
         <div className="detail-meta-info">
-          <p>Created {formatDate(createdAt)}</p>
+          <p>{t('detail.created', { date: formatDate(createdAt, locale) })}</p>
           {parsed && (
             <span className="detail-type-badge">
-              {ENTRY_TYPE_LABELS[parsed.entry.type]}
+              {t(ENTRY_TYPE_KEYS[parsed.entry.type])}
             </span>
           )}
         </div>
@@ -296,8 +312,8 @@ export function VaultDetailModal({
           {onEditIcon && title && (
             <button
               className="edit-icon"
-              aria-label="Change icon"
-              title="Change icon"
+              aria-label={t('detail.changeIcon')}
+              title={t('detail.changeIcon')}
               onClick={onEditIcon}
             >
               <EntryIcon title={title} icon={icon} />
@@ -309,21 +325,23 @@ export function VaultDetailModal({
 
       {!revealed ? (
         <pre>
-          <span className="mask" aria-label="Content hidden">
+          <span className="mask" aria-label={t('card.contentHidden')}>
             ••••••••••••
           </span>
         </pre>
       ) : isLoading ? (
-        <pre>Loading…</pre>
+        <pre>{t('common.loading')}</pre>
       ) : isDecryptFailed ? (
-        <pre>Content unavailable</pre>
+        <pre>{t('card.contentUnavailable')}</pre>
       ) : hasStructuredView ? (
         <div className="detail-structured">
           {cardEntry && (
             <div className="detail-card-visual" aria-hidden="true">
               <div className="detail-card-top">
                 <span className="detail-card-chip" />
-                <span className="detail-card-kind">[ CARD ]</span>
+                <span className="detail-card-kind">
+                  [ {t('entry.type.card').toUpperCase()} ]
+                </span>
               </div>
               <div className="detail-card-number">
                 {cardEntry.number.trim()
@@ -332,15 +350,19 @@ export function VaultDetailModal({
               </div>
               <div className="detail-card-bottom">
                 <div>
-                  <span className="detail-card-sublabel">Cardholder</span>
+                  <span className="detail-card-sublabel">
+                    {t('detail.cardholder')}
+                  </span>
                   <span className="detail-card-subvalue">
-                    {cardEntry.cardholder.trim() || '—'}
+                    {cardEntry.cardholder.trim() || '-'}
                   </span>
                 </div>
                 <div className="detail-card-expiry">
-                  <span className="detail-card-sublabel">Valid thru</span>
+                  <span className="detail-card-sublabel">
+                    {t('detail.validThru')}
+                  </span>
                   <span className="detail-card-subvalue">
-                    {cardEntry.expiry.trim() || 'MM/YY'}
+                    {cardEntry.expiry.trim() || t('detail.expiryPlaceholder')}
                   </span>
                 </div>
               </div>
@@ -350,7 +372,7 @@ export function VaultDetailModal({
           {apiKeyEntry && apiKeyEntry.key && (
             <div className="detail-token-box">
               <div className="detail-token-header">
-                <span>API key</span>
+                <span>{apiKeyFieldLabel}</span>
                 <button
                   type="button"
                   className={
@@ -358,20 +380,26 @@ export function VaultDetailModal({
                       ? 'detail-field-copy copied'
                       : 'detail-field-copy'
                   }
-                  aria-label="Copy API key"
+                  aria-label={t('detail.copyField', {
+                    label: apiKeyFieldLabel,
+                  })}
                   onClick={() =>
-                    void copySingleValue('api-key', 'API key', apiKeyEntry.key)
+                    void copySingleValue(
+                      'api-key',
+                      apiKeyFieldLabel,
+                      apiKeyEntry.key,
+                    )
                   }
                 >
                   {copiedField?.id === 'api-key' ? (
                     <>
                       <Check size={13} aria-hidden="true" />
-                      <span>Copied</span>
+                      <span>{t('common.copied')}</span>
                     </>
                   ) : (
                     <>
                       <Copy size={13} aria-hidden="true" />
-                      <span>Copy</span>
+                      <span>{t('common.copy')}</span>
                     </>
                   )}
                 </button>
@@ -383,10 +411,11 @@ export function VaultDetailModal({
           {fields.length > 0 && (
             <dl className="detail-fields">
               {fields.map((field) => {
+                const label = t(field.labelKey)
                 const isCopied = copiedField?.id === field.id
                 return (
                   <div key={field.id} className="detail-field-row">
-                    <dt>{field.label}</dt>
+                    <dt>{label}</dt>
                     <dd>
                       <div className="detail-field-value">
                         {field.href ? (
@@ -419,25 +448,21 @@ export function VaultDetailModal({
                               ? 'detail-field-copy copied'
                               : 'detail-field-copy'
                           }
-                          aria-label={`Copy ${field.label}`}
-                          title={`Copy ${field.label}`}
+                          aria-label={t('detail.copyField', { label })}
+                          title={t('detail.copyField', { label })}
                           onClick={() =>
-                            void copySingleValue(
-                              field.id,
-                              field.label,
-                              field.value,
-                            )
+                            void copySingleValue(field.id, label, field.value)
                           }
                         >
                           {isCopied ? (
                             <>
                               <Check size={13} aria-hidden="true" />
-                              <span>Copied</span>
+                              <span>{t('common.copied')}</span>
                             </>
                           ) : (
                             <>
                               <Copy size={13} aria-hidden="true" />
-                              <span>Copy</span>
+                              <span>{t('common.copy')}</span>
                             </>
                           )}
                         </button>
@@ -453,7 +478,10 @@ export function VaultDetailModal({
             <p className="detail-copy-banner" role="status">
               <Check size={13} aria-hidden="true" />
               <span>
-                Copied {copiedField.label} · clears in {clipboardSeconds}s
+                {t('detail.copiedBanner', {
+                  label: copiedField.label,
+                  seconds: clipboardSeconds,
+                })}
               </span>
             </p>
           )}
@@ -472,7 +500,10 @@ export function VaultDetailModal({
         />
       ) : (
         tags.length > 0 && (
-          <div className="tag-list detail-tags" aria-label="Entry tags">
+          <div
+            className="tag-list detail-tags"
+            aria-label={t('card.entryTagsAria')}
+          >
             {tags.map((tag) => (
               <span key={tag} className="tag-chip">
                 <span>#{tag}</span>
@@ -481,16 +512,12 @@ export function VaultDetailModal({
           </div>
         )
       )}
-      {copyFailed && (
-        <p role="status">
-          Could not copy. Reveal the content and copy it manually.
-        </p>
-      )}
+      {copyFailed && <p role="status">{t('detail.copyFailed')}</p>}
       <div className="bottom">
         <button
           className="ghost"
-          title="Delete entry"
-          aria-label={isDeleting ? '[ DELETING ]' : '[ DELETE_ENTRY ]'}
+          title={t('card.deleteEntry')}
+          aria-label={isDeleting ? t('delete.deleting') : t('card.deleteEntry')}
           disabled={isDeleting}
           onClick={onRequestDelete}
         >
@@ -499,8 +526,8 @@ export function VaultDetailModal({
         {onEdit && title && (
           <button
             className="ghost"
-            title="Edit entry"
-            aria-label="Edit entry"
+            title={t('card.editEntry')}
+            aria-label={t('card.editEntry')}
             onClick={onEdit}
           >
             <Pencil />
@@ -508,7 +535,7 @@ export function VaultDetailModal({
         )}
         <button className="ghost" onClick={onToggleReveal}>
           {revealed ? <EyeOff /> : <Eye />}
-          {revealed ? 'Hide' : 'Reveal'}
+          {revealed ? t('common.hide') : t('detail.reveal')}
         </button>
         <button
           className="primary"
@@ -516,7 +543,11 @@ export function VaultDetailModal({
           onClick={() => void onCopy()}
         >
           {copied ? <Check /> : <Copy />}
-          {copying ? 'Copying' : copied ? 'Copied' : 'Copy'}
+          {copying
+            ? t('common.copying')
+            : copied
+              ? t('common.copied')
+              : t('common.copy')}
         </button>
       </div>
     </VaultDialog>

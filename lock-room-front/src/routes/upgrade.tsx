@@ -10,7 +10,6 @@ export const Route = createFileRoute('/upgrade')({
     if (!legacyUpgradeStore.get()) throw redirect({ to: '/login' })
   },
   head: () => ({
-    meta: authHead('Upgrade vault').meta,
     links: [...authHead().links, { rel: 'stylesheet', href: upgradeCss }],
   }),
   component: UpgradePage,

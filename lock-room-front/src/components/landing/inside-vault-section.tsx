@@ -15,11 +15,18 @@ import {
   serializeVaultExport,
 } from '@/lib/vault-transfer'
 import { GeneratorPanel } from '@/components/generator/generator-panel'
+import { useI18n } from '@/lib/i18n'
+import type { TranslationKey } from '@/lib/i18n'
 import { SectionIndex } from './site-elements'
 import '../generator/generator.css'
 import '../dashboard/dashboard.css'
 
-type Sample = EntryDraft & { cuid: string; createdAt: string }
+type Sample = EntryDraft & {
+  cuid: string
+  createdAt: string
+  titleKey?: TranslationKey
+  bodyKey?: TranslationKey
+}
 
 const samples: Sample[] = [
   {
@@ -42,7 +49,8 @@ const samples: Sample[] = [
   },
   {
     cuid: '61BC',
-    title: 'Stripe API key',
+    title: '',
+    titleKey: 'landing.demo.sample.stripe.title',
     icon: 'auto',
     favorite: false,
     tags: [],
@@ -60,20 +68,24 @@ const samples: Sample[] = [
   },
   {
     cuid: '41D7',
-    title: 'Recovery codes',
+    title: '',
+    titleKey: 'landing.demo.sample.codes.title',
     icon: 'key',
     favorite: false,
     tags: [],
-    body: 'Sample codes\nPINE-0462\nLAKE-9273\nMINT-2051',
+    body: '',
+    bodyKey: 'landing.demo.sample.codes.body',
     createdAt: '2025-06-05T10:00:00',
   },
   {
     cuid: '5CF0',
-    title: 'Private note',
+    title: '',
+    titleKey: 'landing.demo.sample.note.title',
     icon: 'auto',
     favorite: false,
     tags: [],
-    body: 'Studio locker 24\nDemo combination 14-36-09',
+    body: '',
+    bodyKey: 'landing.demo.sample.note.body',
     createdAt: '2025-06-02T10:00:00',
   },
 ]
@@ -159,7 +171,13 @@ function SampleCard({
 }
 
 function DemoVault({ onReset }: { onReset: () => void }) {
-  const [items, setItems] = useState(samples)
+  const { t, tPlural } = useI18n()
+  const [storedItems, setItems] = useState(samples)
+  const items = storedItems.map((item) => ({
+    ...item,
+    title: item.titleKey ? t(item.titleKey) : item.title,
+    body: item.bodyKey ? t(item.bodyKey) : item.body,
+  }))
   const [query, setQuery] = useState('')
   const [selectedTag, setSelectedTag] = useState<string | null>(null)
   const [rows, setRows] = useState(false)
@@ -182,7 +200,9 @@ function DemoVault({ onReset }: { onReset: () => void }) {
     if (panel?.kind === 'edit') {
       setItems(
         items.map((item) =>
-          item.cuid === panel.entry.cuid ? { ...item, ...draft } : item,
+          item.cuid === panel.entry.cuid
+            ? { ...item, ...draft, titleKey: undefined, bodyKey: undefined }
+            : item,
         ),
       )
     } else {
@@ -201,21 +221,21 @@ function DemoVault({ onReset }: { onReset: () => void }) {
     <div className="dashboard demo-vault">
       <div className="demo-strip">
         <span role="status">
-          Demo vault <span>/</span> {items.length}{' '}
-          {items.length === 1 ? 'entry' : 'entries'}
+          {t('entry.demoTag')} <span>/</span>{' '}
+          {tPlural('common.entries', items.length)}
         </span>
         <div className="demo-strip-actions">
           <button type="button" onClick={() => setPanel({ kind: 'import' })}>
             <Upload />
-            Import
+            {t('landing.demo.import')}
           </button>
           <button type="button" onClick={() => setPanel({ kind: 'export' })}>
             <Download />
-            Export
+            {t('landing.demo.export')}
           </button>
           <button type="button" onClick={onReset}>
             <RotateCcw />
-            Reset demo
+            {t('landing.demo.reset')}
           </button>
         </div>
       </div>
@@ -272,13 +292,13 @@ function DemoVault({ onReset }: { onReset: () => void }) {
       </VaultEntries>
       {panel?.kind === 'generate' && (
         <VaultDialog
-          tag="Demo vault"
-          title="Generate a password."
+          tag={t('entry.demoTag')}
+          title={t('generator.dialogTitle')}
           onClose={close}
         >
           <GeneratorPanel
             rememberOptions={false}
-            useLabel="Use in demo"
+            useLabel={t('landing.demo.useInDemo')}
             onUse={(body) => setPanel({ kind: 'create', body })}
           />
         </VaultDialog>
@@ -347,11 +367,15 @@ function DemoVault({ onReset }: { onReset: () => void }) {
         />
       )}
       {panel?.kind === 'delete' && (
-        <VaultDialog tag="Demo vault" title="Delete entry?" onClose={close}>
-          <p>Remove “{panel.entry.title}” from this demo?</p>
+        <VaultDialog
+          tag={t('entry.demoTag')}
+          title={t('delete.title')}
+          onClose={close}
+        >
+          <p>{t('landing.demo.deleteConfirm', { title: panel.entry.title })}</p>
           <div className="bottom">
             <button type="button" className="ghost" onClick={close}>
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="button"
@@ -362,7 +386,7 @@ function DemoVault({ onReset }: { onReset: () => void }) {
                 close()
               }}
             >
-              Delete entry
+              {t('delete.confirm')}
             </button>
           </div>
         </VaultDialog>
@@ -372,6 +396,7 @@ function DemoVault({ onReset }: { onReset: () => void }) {
 }
 
 export function InsideVaultSection() {
+  const { t } = useI18n()
   const [version, setVersion] = useState(0)
   return (
     <section
@@ -380,14 +405,14 @@ export function InsideVaultSection() {
       className="site-width site-section"
     >
       <div className="section-meta">
-        <span>[ Interactive demo ]</span>
+        <span>[ {t('landing.demo.tag')} ]</span>
         <SectionIndex number={3} />
       </div>
       <div className="tool-intro">
-        <h2 id="demo-heading">Inside the vault.</h2>
+        <h2 id="demo-heading">{t('landing.demo.title')}</h2>
         <p>
-          Search, reveal or add a sample entry. <br />
-          No account needed. Changes reset on reload.
+          {t('landing.demo.intro1')} <br />
+          {t('landing.demo.intro2')}
         </p>
       </div>
       <DemoVault key={version} onReset={() => setVersion((v) => v + 1)} />

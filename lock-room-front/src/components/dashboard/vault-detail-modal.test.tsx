@@ -28,7 +28,7 @@ describe('VaultDetailModal delete action', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: '[ DELETE_ENTRY ]' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete entry' }))
 
     expect(onRequestDelete).toHaveBeenCalledTimes(1)
   })
@@ -55,7 +55,7 @@ describe('VaultDetailModal delete action', () => {
       />,
     )
 
-    const button = screen.getByRole('button', { name: '[ DELETING ]' })
+    const button = screen.getByRole('button', { name: 'Deleting…' })
     fireEvent.click(button)
 
     expect(button.hasAttribute('disabled')).toBe(true)

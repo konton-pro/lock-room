@@ -7,6 +7,7 @@ import {
   Plus,
   Search,
 } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 
 type Props = {
   input: RefObject<HTMLInputElement | null>
@@ -32,16 +33,17 @@ export function VaultToolbar({
   onCreate,
   showShortcut,
 }: Props) {
-  const order = descending ? 'Newest first' : 'Oldest first'
+  const { t } = useI18n()
+  const order = descending ? t('toolbar.newestFirst') : t('toolbar.oldestFirst')
   return (
-    <section className="bar" aria-label="Vault tools">
+    <section className="bar" aria-label={t('toolbar.aria')}>
       <label className="vault-search">
         <Search />
         <input
           ref={input}
           type="search"
-          placeholder="Search entries"
-          aria-label="Search entries"
+          placeholder={t('toolbar.searchPlaceholder')}
+          aria-label={t('toolbar.searchPlaceholder')}
           autoComplete="off"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -67,10 +69,10 @@ export function VaultToolbar({
       </button>
       <div className="switch">
         {[false, true].map((list) => {
-          const name = list ? 'List view' : 'Grid view'
+          const name = list ? t('toolbar.listView') : t('toolbar.gridView')
           return (
             <button
-              key={name}
+              key={list ? 'list' : 'grid'}
               aria-label={name}
               title={name}
               aria-pressed={rows === list}
@@ -83,16 +85,16 @@ export function VaultToolbar({
       </div>
       <button
         className="ghost generate"
-        aria-label="Generate a password"
-        title="Generate a password"
+        aria-label={t('toolbar.generateAria')}
+        title={t('toolbar.generateAria')}
         onClick={onGenerate}
       >
         <Dices />
-        <span>Generate</span>
+        <span>{t('toolbar.generate')}</span>
       </button>
       <button className="primary add-entry" onClick={onCreate}>
         <Plus />
-        New entry
+        {t('toolbar.newEntry')}
       </button>
     </section>
   )

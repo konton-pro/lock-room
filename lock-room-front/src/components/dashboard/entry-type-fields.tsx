@@ -7,7 +7,9 @@ import {
   KeyRound,
   LockKeyhole,
 } from 'lucide-react'
-import { ENTRY_TYPES, ENTRY_TYPE_LABELS } from '@/lib/vault-body'
+import { useI18n } from '@/lib/i18n'
+import type { TranslationKey } from '@/lib/i18n'
+import { ENTRY_TYPES } from '@/lib/vault-body'
 import type { EntryType, VaultEntryBody } from '@/lib/vault-body'
 import { PasswordGenerator } from './password-generator'
 
@@ -17,6 +19,13 @@ const TYPE_ICONS = {
   card: CreditCard,
   api_key: KeyRound,
 } as const
+
+const TYPE_LABEL_KEYS: Record<EntryType, TranslationKey> = {
+  login: 'entry.type.login',
+  note: 'entry.type.note',
+  card: 'entry.type.card',
+  api_key: 'entry.type.api_key',
+}
 
 type Props = {
   value: VaultEntryBody
@@ -31,13 +40,14 @@ export function EntryTypeFields({
   onSelectType,
   rememberGeneratorOptions = true,
 }: Props) {
+  const { t } = useI18n()
   const [secretVisible, setSecretVisible] = useState(false)
 
   return (
     <>
       <fieldset className="entry-type-picker">
-        <legend>Entry type</legend>
-        <div role="radiogroup" aria-label="Entry type">
+        <legend>{t('entry.typeLegend')}</legend>
+        <div role="radiogroup" aria-label={t('entry.typeLegend')}>
           {ENTRY_TYPES.map((type) => {
             const Icon = TYPE_ICONS[type]
             const active = value.type === type
@@ -51,7 +61,7 @@ export function EntryTypeFields({
                 onClick={() => onSelectType(type)}
               >
                 <Icon size={15} aria-hidden="true" />
-                <span>{ENTRY_TYPE_LABELS[type]}</span>
+                <span>{t(TYPE_LABEL_KEYS[type])}</span>
               </button>
             )
           })}
@@ -61,18 +71,20 @@ export function EntryTypeFields({
       {value.type === 'login' && (
         <div className="typed-fields">
           <label>
-            Username or email
+            {t('entry.usernameLabel')}
             <input
               type="text"
               value={value.username}
               onChange={(event) =>
                 onChange({ ...value, username: event.target.value })
               }
-              placeholder="name@example.com"
+              placeholder={t('entry.usernamePlaceholder')}
             />
           </label>
           <div className="secret-field">
-            <label htmlFor="entry-login-password">Password</label>
+            <label htmlFor="entry-login-password">
+              {t('entry.passwordLabel')}
+            </label>
             <div className="secret-input-wrap">
               <input
                 id="entry-login-password"
@@ -82,12 +94,16 @@ export function EntryTypeFields({
                 onChange={(event) =>
                   onChange({ ...value, password: event.target.value })
                 }
-                placeholder="Account password"
+                placeholder={t('entry.passwordPlaceholder')}
               />
               <button
                 type="button"
                 className="secret-toggle"
-                aria-label={secretVisible ? 'Hide password' : 'Show password'}
+                aria-label={
+                  secretVisible
+                    ? t('entry.hidePassword')
+                    : t('entry.showPassword')
+                }
                 onClick={() => setSecretVisible((prev) => !prev)}
               >
                 {secretVisible ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -99,18 +115,18 @@ export function EntryTypeFields({
             rememberOptions={rememberGeneratorOptions}
           />
           <label>
-            Website URL
+            {t('entry.urlLabel')}
             <input
               type="url"
               value={value.url}
               onChange={(event) =>
                 onChange({ ...value, url: event.target.value })
               }
-              placeholder="https://example.com"
+              placeholder={t('entry.urlPlaceholder')}
             />
           </label>
           <label>
-            Notes
+            {t('entry.notesLabel')}
             <textarea
               rows={2}
               spellCheck={false}
@@ -118,7 +134,7 @@ export function EntryTypeFields({
               onChange={(event) =>
                 onChange({ ...value, notes: event.target.value })
               }
-              placeholder="Optional recovery info or notes"
+              placeholder={t('entry.notesLoginPlaceholder')}
             />
           </label>
         </div>
@@ -127,7 +143,7 @@ export function EntryTypeFields({
       {value.type === 'note' && (
         <div className="typed-fields">
           <label>
-            Content
+            {t('entry.contentLabel')}
             <textarea
               rows={4}
               spellCheck={false}
@@ -136,7 +152,7 @@ export function EntryTypeFields({
                 onChange({ ...value, content: event.target.value })
               }
               required={!value.url.trim()}
-              placeholder="Secret content"
+              placeholder={t('entry.contentPlaceholder')}
             />
           </label>
           <PasswordGenerator
@@ -144,14 +160,14 @@ export function EntryTypeFields({
             rememberOptions={rememberGeneratorOptions}
           />
           <label>
-            Website URL
+            {t('entry.urlLabel')}
             <input
               type="url"
               value={value.url}
               onChange={(event) =>
                 onChange({ ...value, url: event.target.value })
               }
-              placeholder="https://example.com (optional)"
+              placeholder={t('entry.urlOptionalPlaceholder')}
             />
           </label>
         </div>
@@ -160,18 +176,18 @@ export function EntryTypeFields({
       {value.type === 'card' && (
         <div className="typed-fields">
           <label>
-            Cardholder name
+            {t('entry.cardholderLabel')}
             <input
               type="text"
               value={value.cardholder}
               onChange={(event) =>
                 onChange({ ...value, cardholder: event.target.value })
               }
-              placeholder="Name printed on card"
+              placeholder={t('entry.cardholderPlaceholder')}
             />
           </label>
           <label>
-            Card number
+            {t('entry.cardNumberLabel')}
             <input
               type="text"
               inputMode="numeric"
@@ -185,7 +201,7 @@ export function EntryTypeFields({
           </label>
           <div className="typed-row-2">
             <label>
-              Expiry (MM/YY)
+              {t('entry.expiryLabel')}
               <input
                 type="text"
                 inputMode="numeric"
@@ -198,7 +214,7 @@ export function EntryTypeFields({
               />
             </label>
             <div className="secret-field">
-              <label htmlFor="entry-card-cvv">CVV / CVC</label>
+              <label htmlFor="entry-card-cvv">{t('entry.cvvLabel')}</label>
               <div className="secret-input-wrap">
                 <input
                   id="entry-card-cvv"
@@ -214,7 +230,9 @@ export function EntryTypeFields({
                 <button
                   type="button"
                   className="secret-toggle"
-                  aria-label={secretVisible ? 'Hide CVV' : 'Show CVV'}
+                  aria-label={
+                    secretVisible ? t('entry.hideCvv') : t('entry.showCvv')
+                  }
                   onClick={() => setSecretVisible((prev) => !prev)}
                 >
                   {secretVisible ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -223,18 +241,18 @@ export function EntryTypeFields({
             </div>
           </div>
           <label>
-            Website URL
+            {t('entry.urlLabel')}
             <input
               type="url"
               value={value.url}
               onChange={(event) =>
                 onChange({ ...value, url: event.target.value })
               }
-              placeholder="https://bank.example.com (optional)"
+              placeholder={t('entry.bankUrlOptionalPlaceholder')}
             />
           </label>
           <label>
-            Notes
+            {t('entry.notesLabel')}
             <textarea
               rows={2}
               spellCheck={false}
@@ -242,7 +260,7 @@ export function EntryTypeFields({
               onChange={(event) =>
                 onChange({ ...value, notes: event.target.value })
               }
-              placeholder="Billing ZIP, PIN, or notes"
+              placeholder={t('entry.cardNotesPlaceholder')}
             />
           </label>
         </div>
@@ -251,7 +269,7 @@ export function EntryTypeFields({
       {value.type === 'api_key' && (
         <div className="typed-fields">
           <div className="secret-field">
-            <label htmlFor="entry-api-key">API key / token</label>
+            <label htmlFor="entry-api-key">{t('entry.apiKeyLabel')}</label>
             <div className="secret-input-wrap">
               <input
                 id="entry-api-key"
@@ -266,7 +284,9 @@ export function EntryTypeFields({
               <button
                 type="button"
                 className="secret-toggle"
-                aria-label={secretVisible ? 'Hide API key' : 'Show API key'}
+                aria-label={
+                  secretVisible ? t('entry.hideApiKey') : t('entry.showApiKey')
+                }
                 onClick={() => setSecretVisible((prev) => !prev)}
               >
                 {secretVisible ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -278,7 +298,7 @@ export function EntryTypeFields({
             rememberOptions={rememberGeneratorOptions}
           />
           <label>
-            Key ID / Header
+            {t('entry.keyIdLabel')}
             <input
               type="text"
               spellCheck={false}
@@ -286,11 +306,11 @@ export function EntryTypeFields({
               onChange={(event) =>
                 onChange({ ...value, prefix: event.target.value })
               }
-              placeholder="e.g. Authorization: Bearer or AKIA..."
+              placeholder={t('entry.keyIdPlaceholder')}
             />
           </label>
           <label>
-            Endpoint / URL
+            {t('entry.endpointLabel')}
             <input
               type="text"
               spellCheck={false}
@@ -298,11 +318,11 @@ export function EntryTypeFields({
               onChange={(event) =>
                 onChange({ ...value, endpoint: event.target.value })
               }
-              placeholder="https://api.example.com (optional)"
+              placeholder={t('entry.endpointPlaceholder')}
             />
           </label>
           <label>
-            Notes
+            {t('entry.notesLabel')}
             <textarea
               rows={2}
               spellCheck={false}
@@ -310,7 +330,7 @@ export function EntryTypeFields({
               onChange={(event) =>
                 onChange({ ...value, notes: event.target.value })
               }
-              placeholder="Scopes, expiry, or rotation notes"
+              placeholder={t('entry.apiNotesPlaceholder')}
             />
           </label>
         </div>

@@ -5,6 +5,7 @@ import type {
   ExportedVaultEntry,
   ImportCandidate,
   InvalidImportRow,
+  TransferReason,
 } from './vault-transfer'
 import { createVaultItem, getVaultItem, listVaultItems } from '@/services/vault'
 
@@ -15,9 +16,11 @@ export type ExportProgress = {
   total: number
 }
 
+type FailedExport = { cuid: string; reason: TransferReason }
+
 export type ExportVaultResult = {
   entries: ExportedVaultEntry[]
-  failed: Array<{ cuid: string; reason: string }>
+  failed: FailedExport[]
   json: string
   filename: string
 }
@@ -29,7 +32,7 @@ export async function exportVaultEntries(
 ): Promise<ExportVaultResult> {
   const items = await listVaultItems()
   const entries: ExportedVaultEntry[] = []
-  const failed: Array<{ cuid: string; reason: string }> = []
+  const failed: FailedExport[] = []
   const total = items.length
   let done = 0
 
@@ -65,7 +68,7 @@ export async function exportVaultEntries(
           return {
             ok: false as const,
             cuid: item.cuid,
-            reason: 'Could not decrypt entry',
+            reason: 'transfer.reason.decryptFailed' as const,
           }
         }
       }),
@@ -141,7 +144,7 @@ export async function importVaultEntries(
             row: {
               row: candidate.row,
               label: candidate.title,
-              reason: 'Failed to save entry',
+              reason: 'transfer.reason.saveFailed' as const,
             },
           }
         }

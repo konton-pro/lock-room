@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Plus, Save, Star } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import {
   ENTRY_TYPE_DEFAULT_ICON,
   convertEntryBodyType,
@@ -53,6 +54,7 @@ export function EntryDialog({
   isError = false,
   demo = false,
 }: Props) {
+  const { t } = useI18n()
   const [entryBody, setEntryBody] = useState<VaultEntryBody>(() =>
     getInitialEntryBody(initialBody, Boolean(initialHeader)),
   )
@@ -76,16 +78,12 @@ export function EntryDialog({
 
   return (
     <VaultDialog
-      title={initialHeader ? 'Edit entry.' : 'New entry.'}
-      tag={demo ? 'Demo vault' : 'Vault_01'}
+      title={initialHeader ? t('entry.editTitle') : t('entry.newTitle')}
+      tag={demo ? t('entry.demoTag') : 'Vault_01'}
       busy={isPending}
       onClose={onClose}
     >
-      {demo && (
-        <p>
-          Use fictional data only. Changes disappear when you reload the page.
-        </p>
-      )}
+      {demo && <p>{t('entry.demoNotice')}</p>}
       <form
         autoComplete="off"
         onSubmit={(event) => {
@@ -103,13 +101,13 @@ export function EntryDialog({
       >
         <fieldset disabled={isPending}>
           <label>
-            Entry title
+            {t('entry.titleLabel')}
             <input
               value={title}
               autoFocus
               onChange={(event) => setTitle(event.target.value)}
               required
-              placeholder="Label your entry"
+              placeholder={t('entry.titlePlaceholder')}
             />
           </label>
           <EntryTypeFields
@@ -120,7 +118,7 @@ export function EntryDialog({
           />
           <div className="entry-meta-section">
             <div className="entry-section-divider" aria-hidden="true">
-              <span>[ Metadata ]</span>
+              <span>[ {t('entry.metadata')} ]</span>
             </div>
             <IconPicker title={title} icon={icon} onChange={setIcon} />
             <div className="favorite-field">
@@ -135,7 +133,7 @@ export function EntryDialog({
                 onClick={() => setFavorite((value) => !value)}
               >
                 <Star />
-                {favorite ? 'Favorited' : 'Mark as favorite'}
+                {favorite ? t('entry.favorited') : t('entry.markFavorite')}
               </button>
             </div>
             <TagEditor
@@ -144,17 +142,17 @@ export function EntryDialog({
               suggestions={suggestedTags}
             />
           </div>
-          {isError && <p role="alert">Couldn’t save this entry. Try again.</p>}
+          {isError && <p role="alert">{t('entry.saveError')}</p>}
           <div className="bottom">
             <button type="button" className="ghost" onClick={onClose}>
-              Cancel
+              {t('common.cancel')}
             </button>
             <button type="submit" disabled={!valid} className="primary">
               {isPending
-                ? 'Saving…'
+                ? t('common.saving')
                 : initialHeader
-                  ? 'Save changes'
-                  : 'Add entry'}{' '}
+                  ? t('entry.saveChanges')
+                  : t('entry.addEntry')}{' '}
               {initialHeader ? <Save /> : <Plus />}
             </button>
           </div>

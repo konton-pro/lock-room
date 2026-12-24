@@ -1,70 +1,69 @@
 import { Link } from '@tanstack/react-router'
 import { ClientStatus } from '@/components/landing/site-elements'
 import { VaultArt } from '@/components/landing/vault-art'
+import { LanguageToggle } from '@/components/ui/language-toggle'
 import { UpgradePanel } from '@/components/upgrade/upgrade-panel'
 import { useVaultUpgrade } from '@/hooks/use-vault-upgrade'
 import type { UpgradeStep } from '@/hooks/use-vault-upgrade'
+import { useI18n } from '@/lib/i18n'
+import type { TranslationKey } from '@/lib/i18n'
 
 const screens: Record<
   UpgradeStep,
   {
-    label: string
-    title: string
-    intro: string
+    labelKey: TranslationKey
+    titleKey: TranslationKey
+    introKey: TranslationKey
     status: string
     shape: 'key' | 'fingerprint'
   }
 > = {
   upgrade: {
-    label: 'Security upgrade',
-    title: 'Upgrade your vault.',
-    intro:
-      'Your master password will stay on this device, even when you sign in.',
+    labelKey: 'upgrade.label',
+    titleKey: 'upgrade.title.upgrade',
+    introKey: 'upgrade.intro.upgrade',
     status: 'UPGRADE_AUTH',
     shape: 'fingerprint',
   },
   working: {
-    label: 'Security upgrade · 01 / 02',
-    title: 'Upgrading your vault.',
-    intro:
-      'Everything runs in your browser. Your entries are not re-encrypted.',
+    labelKey: 'upgrade.labelStep1',
+    titleKey: 'upgrade.title.working',
+    introKey: 'upgrade.intro.working',
     status: 'UPGRADE_AUTH',
     shape: 'key',
   },
   confirm: {
-    label: 'Security upgrade · 02 / 02',
-    title: 'Confirm password.',
-    intro:
-      'Sign in once with the upgraded credential to prove it opens your vault.',
+    labelKey: 'upgrade.labelStep2',
+    titleKey: 'upgrade.title.confirm',
+    introKey: 'upgrade.intro.confirm',
     status: 'VERIFY_UPGRADE',
     shape: 'fingerprint',
   },
   verifying: {
-    label: 'Security upgrade · 02 / 02',
-    title: 'Confirm password.',
-    intro:
-      'Sign in once with the upgraded credential to prove it opens your vault.',
+    labelKey: 'upgrade.labelStep2',
+    titleKey: 'upgrade.title.confirm',
+    introKey: 'upgrade.intro.confirm',
     status: 'VERIFY_UPGRADE',
     shape: 'fingerprint',
   },
   done: {
-    label: 'Security upgrade',
-    title: 'Vault upgraded.',
-    intro: 'Sign in on your other devices with the same password.',
+    labelKey: 'upgrade.label',
+    titleKey: 'upgrade.title.done',
+    introKey: 'upgrade.intro.done',
     status: 'VAULT_ACCESS',
     shape: 'key',
   },
   failed: {
-    label: 'Security upgrade',
-    title: 'Upgrade didn’t finish.',
-    intro:
-      'Nothing changed. Your vault, password and recovery key work as before.',
+    labelKey: 'upgrade.label',
+    titleKey: 'upgrade.title.failed',
+    introKey: 'upgrade.intro.failed',
     status: 'UPGRADE_AUTH',
     shape: 'fingerprint',
   },
 }
 
 export const UpgradePage = () => {
+  const { t } = useI18n()
   const upgrade = useVaultUpgrade()
   const content = screens[upgrade.step]
   return (
@@ -73,18 +72,21 @@ export const UpgradePage = () => {
         <Link to="/" className="brand">
           <span>[</span> LOCK-ROOM <span>]</span>
         </Link>
+        <LanguageToggle compact />
       </header>
       <main className="auth-main">
         <section className="auth-panel">
-          <p className="auth-label">[ {content.label} ]</p>
-          <h1 aria-live="polite">{content.title}</h1>
-          <p className="auth-intro">{content.intro}</p>
+          <p className="auth-label">[ {t(content.labelKey)} ]</p>
+          <h1 aria-live="polite">{t(content.titleKey)}</h1>
+          <p className="auth-intro">{t(content.introKey)}</p>
           <UpgradePanel upgrade={upgrade} />
         </section>
         <div className="auth-art">
           <VaultArt shape={content.shape} />
           <div aria-hidden="true" className="site-label">
-            {content.shape === 'key' ? 'Your keys.' : 'Your secrets.'}
+            {content.shape === 'key'
+              ? t('auth.register.caption')
+              : t('auth.login.caption')}
           </div>
         </div>
       </main>

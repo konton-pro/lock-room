@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AlertTriangle, Check, Download } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import { exportVaultEntries } from '@/lib/vault-transfer-client'
 import type {
   ExportProgress,
@@ -35,6 +36,7 @@ export function ExportVaultModal({
   demo = false,
   runExportOverride,
 }: Props) {
+  const { t, tPlural } = useI18n()
   const [acknowledged, setAcknowledged] = useState(false)
   const [phase, setPhase] = useState<'confirm' | 'exporting' | 'done'>(
     'confirm',
@@ -44,10 +46,10 @@ export function ExportVaultModal({
     total: itemCount,
   })
   const [result, setResult] = useState<ExportVaultResult | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [hasError, setHasError] = useState(false)
 
   const runExport = async () => {
-    setError(null)
+    setHasError(false)
     setPhase('exporting')
     try {
       const exported = runExportOverride
@@ -57,15 +59,15 @@ export function ExportVaultModal({
       setResult(exported)
       setPhase('done')
     } catch {
-      setError('Could not export your vault. Try again.')
+      setHasError(true)
       setPhase('confirm')
     }
   }
 
   return (
     <VaultDialog
-      tag={demo ? 'Demo vault' : 'Vault_01'}
-      title="Export vault."
+      tag={demo ? t('entry.demoTag') : 'Vault_01'}
+      title={t('transfer.exportTitle')}
       busy={phase === 'exporting'}
       onClose={onClose}
     >
@@ -74,26 +76,18 @@ export function ExportVaultModal({
           <div className="transfer-warning" role="note">
             <AlertTriangle aria-hidden="true" />
             <div>
-              <strong>Plaintext file warning</strong>
-              <p>
-                Exporting decrypts your vault locally in your browser and saves
-                an unencrypted JSON file. Keep it safe and delete it once you no
-                longer need it.
-              </p>
+              <strong>{t('transfer.exportWarningTitle')}</strong>
+              <p>{t('transfer.exportWarningBody')}</p>
             </div>
           </div>
           {itemCount === 0 ? (
-            <p className="transfer-note">
-              Your vault currently has no entries to export.
-            </p>
+            <p className="transfer-note">{t('transfer.exportEmpty')}</p>
           ) : (
             <>
               <p className="transfer-note">
-                Ready to export{' '}
-                <strong>
-                  {itemCount} {itemCount === 1 ? 'entry' : 'entries'}
-                </strong>{' '}
-                as Lock Room JSON.
+                {t('transfer.exportReadyBefore')}
+                <strong>{tPlural('common.entries', itemCount)}</strong>
+                {t('transfer.exportReadyAfter')}
               </p>
               <label className="transfer-confirm">
                 <input
@@ -101,17 +95,14 @@ export function ExportVaultModal({
                   checked={acknowledged}
                   onChange={(event) => setAcknowledged(event.target.checked)}
                 />
-                <span>
-                  I understand the exported file will be in unencrypted plain
-                  text.
-                </span>
+                <span>{t('transfer.exportAck')}</span>
               </label>
             </>
           )}
-          {error && <p role="alert">{error}</p>}
+          {hasError && <p role="alert">{t('transfer.exportError')}</p>}
           <div className="bottom">
             <button type="button" className="ghost" onClick={onClose}>
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="button"
@@ -120,7 +111,7 @@ export function ExportVaultModal({
               onClick={() => void runExport()}
             >
               <Download />
-              Export JSON
+              {t('transfer.exportBtn')}
             </button>
           </div>
         </>
@@ -129,10 +120,13 @@ export function ExportVaultModal({
       {phase === 'exporting' && (
         <div className="transfer-progress" role="status">
           <p>
-            Decrypting entries locally ({progress.done} / {progress.total})…
+            {t('transfer.exporting', {
+              done: progress.done,
+              total: progress.total,
+            })}
           </p>
           <progress
-            aria-label="Export progress"
+            aria-label={t('transfer.exportProgressAria')}
             value={progress.done}
             max={progress.total || 1}
           />
@@ -143,24 +137,18 @@ export function ExportVaultModal({
         <div className="transfer-result" role="status">
           <p className="transfer-success">
             <Check aria-hidden="true" />
-            Exported{' '}
-            <strong>
-              {result.entries.length}{' '}
-              {result.entries.length === 1 ? 'entry' : 'entries'}
-            </strong>{' '}
-            to <code>{result.filename}</code>.
+            {tPlural('transfer.exportedBefore', result.entries.length)}
+            <strong>{tPlural('common.entries', result.entries.length)}</strong>
+            {t('transfer.exportedTo')}
+            <code>{result.filename}</code>.
           </p>
           {result.failed.length > 0 && (
             <div className="transfer-invalid">
-              <p>
-                Skipped {result.failed.length}{' '}
-                {result.failed.length === 1 ? 'entry' : 'entries'} that could
-                not be decrypted:
-              </p>
+              <p>{tPlural('transfer.exportSkipped', result.failed.length)}</p>
               <ul>
                 {result.failed.map((item) => (
                   <li key={item.cuid}>
-                    <span>{item.cuid}</span> — {item.reason}
+                    <span>{item.cuid}</span>: {t(item.reason)}
                   </li>
                 ))}
               </ul>
@@ -168,7 +156,7 @@ export function ExportVaultModal({
           )}
           <div className="bottom">
             <button type="button" className="primary" onClick={onClose}>
-              Done
+              {t('common.done')}
             </button>
           </div>
         </div>

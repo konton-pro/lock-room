@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
+import { LanguageToggle } from '@/components/ui/language-toggle'
 import { ScrambleText } from '@/components/ui/scramble-text'
+import { useI18n } from '@/lib/i18n'
 
 const sections = [
-  'Features',
-  'Demo',
-  'Architecture',
-  'Generator',
-  'Security',
-  'FAQ',
-].map((label) => ({ label, id: label.toLowerCase() }))
+  { id: 'features', key: 'landing.nav.features' },
+  { id: 'demo', key: 'landing.nav.demo' },
+  { id: 'architecture', key: 'landing.nav.architecture' },
+  { id: 'generator', key: 'landing.nav.generator' },
+  { id: 'security', key: 'landing.nav.security' },
+  { id: 'faq', key: 'landing.nav.faq' },
+] as const
 
 export function SiteHeader() {
+  const { t } = useI18n()
   const header = useRef<HTMLElement>(null)
   const [active, setActive] = useState<string>()
 
@@ -79,29 +82,43 @@ export function SiteHeader() {
         ref={toggle}
         type="button"
         className="menu-toggle"
-        aria-label={open ? 'Close menu' : 'Open menu'}
+        aria-label={
+          open ? t('landing.nav.closeMenu') : t('landing.nav.openMenu')
+        }
         aria-controls="site-nav"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
         {open ? <X size={20} /> : <Menu size={20} />}
       </button>
-      <nav id="site-nav" aria-label="Main" className={open ? 'is-open' : ''}>
-        {sections.map(({ label, id }) => (
-          <a
-            key={label}
-            aria-label={label}
-            href={`#${id}`}
-            aria-current={active === id ? 'location' : undefined}
-            onClick={close}
-          >
-            <ScrambleText duration={300}>{label}</ScrambleText>
-          </a>
-        ))}
+      <nav
+        id="site-nav"
+        aria-label={t('landing.nav.mainAria')}
+        className={open ? 'is-open' : ''}
+      >
+        {sections.map(({ id, key }) => {
+          const label = t(key)
+          return (
+            <a
+              key={id}
+              aria-label={label}
+              href={`#${id}`}
+              aria-current={active === id ? 'location' : undefined}
+              onClick={close}
+            >
+              <ScrambleText key={label} duration={300}>
+                {label}
+              </ScrambleText>
+            </a>
+          )
+        })}
       </nav>
-      <Link to="/login" className="site-button">
-        Access vault <ArrowUpRight size={19} />
-      </Link>
+      <div className="site-header-actions">
+        <LanguageToggle compact />
+        <Link to="/login" className="site-button">
+          {t('landing.nav.accessVault')} <ArrowUpRight size={19} />
+        </Link>
+      </div>
     </header>
   )
 }

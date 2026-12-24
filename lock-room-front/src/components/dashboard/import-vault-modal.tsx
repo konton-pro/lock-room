@@ -1,7 +1,13 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Check, Star, Upload } from 'lucide-react'
-import { IMPORT_FORMAT_LABELS, parseImportFile } from '@/lib/vault-transfer'
+import { useI18n } from '@/lib/i18n'
+import type { TranslationKey } from '@/lib/i18n'
+import {
+  IMPORT_FORMAT_LABELS,
+  ImportFileError,
+  parseImportFile,
+} from '@/lib/vault-transfer'
 import type {
   ImportCandidate,
   InvalidImportRow,
@@ -30,13 +36,18 @@ export function ImportVaultModal({
   demo = false,
   runImportOverride,
 }: Props) {
+  const { t, tPlural } = useI18n()
+  const rowLabel = ({ row, label }: InvalidImportRow) =>
+    label === null
+      ? t('transfer.importRowUnnamed', { row })
+      : t('transfer.importRow', { row, label })
   const queryClient = useQueryClient()
   const [phase, setPhase] = useState<'pick' | 'preview' | 'importing' | 'done'>(
     'pick',
   )
   const [filename, setFilename] = useState('')
   const [parsed, setParsed] = useState<ParsedImportResult | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<TranslationKey | null>(null)
   const [progress, setProgress] = useState<ImportProgress>({
     done: 0,
     total: 0,
@@ -58,9 +69,7 @@ export function ImportVaultModal({
     } catch (err) {
       setParsed(null)
       setError(
-        err instanceof Error
-          ? err.message
-          : 'Could not read the selected file.',
+        err instanceof ImportFileError ? err.key : 'transfer.importReadError',
       )
     }
   }
@@ -86,7 +95,7 @@ export function ImportVaultModal({
       }
       setPhase('done')
     } catch {
-      setError('Could not encrypt and import entries. Try again.')
+      setError('transfer.importFailError')
       setPhase('preview')
     }
   }
@@ -100,33 +109,35 @@ export function ImportVaultModal({
 
   return (
     <VaultDialog
-      tag={demo ? 'Demo vault' : 'Vault_01'}
-      title="Import vault."
+      tag={demo ? t('entry.demoTag') : 'Vault_01'}
+      title={t('transfer.importTitle')}
       busy={phase === 'importing'}
       onClose={onClose}
     >
       {phase === 'pick' && (
         <>
           <p>
-            Import from <strong>Lock Room JSON</strong>,{' '}
-            <strong>Bitwarden CSV</strong> or <strong>Chrome CSV</strong>. Every
-            entry is parsed and encrypted locally before upload.
+            {t('transfer.importIntroBefore')}
+            <strong>Lock Room JSON</strong>, <strong>Bitwarden CSV</strong>
+            {t('transfer.importIntroOr')}
+            <strong>Chrome CSV</strong>
+            {t('transfer.importIntroAfter')}
           </p>
           <label className="transfer-file">
-            Select backup file (.json or .csv)
+            {t('transfer.importFileLabel')}
             <input
               type="file"
               accept=".json,.csv,application/json,text/csv"
-              aria-label="Import file"
+              aria-label={t('transfer.importFileAria')}
               onChange={(event) =>
                 void handleFileChange(event.target.files?.[0])
               }
             />
           </label>
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           <div className="bottom">
             <button type="button" className="ghost" onClick={onClose}>
-              Cancel
+              {t('common.cancel')}
             </button>
           </div>
         </>
@@ -141,17 +152,13 @@ export function ImportVaultModal({
             <span className="transfer-filename">{filename}</span>
           </div>
           <p className="transfer-note">
-            <strong>
-              {parsed.valid.length}{' '}
-              {parsed.valid.length === 1 ? 'entry' : 'entries'}
-            </strong>{' '}
-            will be encrypted and created
+            <strong>{tPlural('common.entries', parsed.valid.length)}</strong>
+            {tPlural('transfer.importWillCreate', parsed.valid.length)}
             {parsed.invalid.length > 0 && (
               <>
                 {' · '}
                 <span>
-                  {parsed.invalid.length} invalid{' '}
-                  {parsed.invalid.length === 1 ? 'row' : 'rows'} will be skipped
+                  {tPlural('transfer.importWillSkip', parsed.invalid.length)}
                 </span>
               </>
             )}
@@ -159,11 +166,16 @@ export function ImportVaultModal({
           </p>
 
           {parsed.valid.length > 0 && (
-            <ul className="transfer-list" aria-label="Entries to import">
+            <ul
+              className="transfer-list"
+              aria-label={t('transfer.importListAria')}
+            >
               {parsed.valid.slice(0, 50).map((entry) => (
                 <li key={`${entry.row}-${entry.title}`}>
                   <span className="transfer-entry-title">
-                    {entry.favorite && <Star aria-label="Favorite" />}
+                    {entry.favorite && (
+                      <Star aria-label={t('transfer.importFavoriteAria')} />
+                    )}
                     {entry.title}
                   </span>
                   {entry.tags.length > 0 && (
@@ -175,7 +187,7 @@ export function ImportVaultModal({
               ))}
               {parsed.valid.length > 50 && (
                 <li className="transfer-more">
-                  +{parsed.valid.length - 50} more entries
+                  {tPlural('transfer.importMore', parsed.valid.length - 50)}
                 </li>
               )}
             </ul>
@@ -183,24 +195,21 @@ export function ImportVaultModal({
 
           {parsed.invalid.length > 0 && (
             <div className="transfer-invalid">
-              <p>Invalid rows to be ignored:</p>
+              <p>{t('transfer.importInvalidHeading')}</p>
               <ul>
                 {parsed.invalid.map((item) => (
                   <li key={`${item.row}-${item.label}`}>
-                    <span>
-                      Row {item.row} ({item.label})
-                    </span>{' '}
-                    — {item.reason}
+                    <span>{rowLabel(item)}</span>: {t(item.reason)}
                   </li>
                 ))}
               </ul>
             </div>
           )}
 
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           <div className="bottom">
             <button type="button" className="ghost" onClick={resetPicker}>
-              Change file
+              {t('transfer.importChangeFile')}
             </button>
             <button
               type="button"
@@ -209,8 +218,7 @@ export function ImportVaultModal({
               onClick={() => void runImport()}
             >
               <Upload />
-              Import {parsed.valid.length}{' '}
-              {parsed.valid.length === 1 ? 'entry' : 'entries'}
+              {tPlural('transfer.importSubmit', parsed.valid.length)}
             </button>
           </div>
         </>
@@ -219,11 +227,13 @@ export function ImportVaultModal({
       {phase === 'importing' && (
         <div className="transfer-progress" role="status">
           <p>
-            Encrypting and uploading entries ({progress.done} / {progress.total}
-            )…
+            {t('transfer.importing', {
+              done: progress.done,
+              total: progress.total,
+            })}
           </p>
           <progress
-            aria-label="Import progress"
+            aria-label={t('transfer.importProgressAria')}
             value={progress.done}
             max={progress.total || 1}
           />
@@ -234,25 +244,16 @@ export function ImportVaultModal({
         <div className="transfer-result" role="status">
           <p className="transfer-success">
             <Check aria-hidden="true" />
-            Imported{' '}
-            <strong>
-              {createdCount} {createdCount === 1 ? 'entry' : 'entries'}
-            </strong>
-            .
+            {tPlural('transfer.importedBefore', createdCount)}
+            <strong>{tPlural('common.entries', createdCount)}</strong>.
           </p>
           {skippedRows.length > 0 && (
             <div className="transfer-invalid">
-              <p>
-                Skipped {skippedRows.length} invalid or failed{' '}
-                {skippedRows.length === 1 ? 'entry' : 'entries'}:
-              </p>
+              <p>{tPlural('transfer.importSkippedDone', skippedRows.length)}</p>
               <ul>
                 {skippedRows.map((item) => (
                   <li key={`${item.row}-${item.label}-${item.reason}`}>
-                    <span>
-                      Row {item.row} ({item.label})
-                    </span>{' '}
-                    — {item.reason}
+                    <span>{rowLabel(item)}</span>: {t(item.reason)}
                   </li>
                 ))}
               </ul>
@@ -260,7 +261,7 @@ export function ImportVaultModal({
           )}
           <div className="bottom">
             <button type="button" className="primary" onClick={onClose}>
-              Done
+              {t('common.done')}
             </button>
           </div>
         </div>
