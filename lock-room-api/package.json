@@ -1,6 +1,6 @@
 {
   "name": "lockeroom",
-  "version": "2.8.1",
+  "version": "2.9.0",
   "scripts": {
     "dev": "bun run --watch src/index.ts",
     "build": "bun build src/index.ts --target=bun --packages=external --outdir=build",
