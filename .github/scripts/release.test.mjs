@@ -14,6 +14,7 @@ import {
   apiVersion,
   classify,
   bump,
+  github,
   manifests,
   run,
   runQualityChecks,
@@ -164,6 +165,45 @@ test('only verified jobs for the exact release commit can satisfy branch rules',
   }
 })
 
+test('wait for a dispatched run that GitHub does not expose yet', async (t) => {
+  const responses = [
+    [200, { workflow_run_id: 123, html_url: 'test/ci' }],
+    [404, { message: 'Not Found' }],
+    [404, { message: 'Not Found' }],
+    [200, successfulRun('expected')],
+    [200, { jobs: qualityJobs('expected') }],
+    [201, {}],
+    [201, {}],
+  ]
+  t.mock.method(globalThis, 'fetch', async () => {
+    const [status, body] = responses.shift()
+    return new Response(JSON.stringify(body), { status })
+  })
+  let waits = 0
+  await runQualityChecks(github, 'expected', async () => void waits++)
+  assert.equal(waits, 2)
+  assert.equal(responses.length, 0)
+})
+
+test('a run that never appears or another API error must block the release', async () => {
+  for (const [status, expectedWaits] of [
+    [404, 5],
+    [500, 0],
+    [403, 0],
+  ]) {
+    let waits = 0
+    const request = async (path) => {
+      if (path.endsWith('/dispatches')) return { workflow_run_id: 123 }
+      throw Object.assign(new Error('HTTP ' + status), { status })
+    }
+    await assert.rejects(
+      runQualityChecks(request, 'expected', async () => void waits++),
+      new RegExp('HTTP ' + status),
+    )
+    assert.equal(waits, expectedWaits)
+  }
+})
+
 test('a real atomic git push plus a simulated GitHub outage and retry', async (t) => {
   const start = process.cwd()
   const dir = mkdtempSync(join(tmpdir(), 'lock-room-release-'))
@@ -263,7 +303,26 @@ test('a real atomic git push plus a simulated GitHub outage and retry', async (t
     releases.set(payload.tag_name, payload)
     return { html_url: 'test/' + payload.tag_name }
   }
-  const execute = () => run('test/lock-room', request)
+  // Reject master like the branch rules do, once per line left in the file.
+  const rejections = join(dir, 'remote.git', 'rejections')
+  writeFileSync(
+    join(dir, 'remote.git', 'hooks', 'pre-receive'),
+    [
+      '#!/bin/sh',
+      'while read -r old new ref; do',
+      '  if [ "$ref" = refs/heads/master ] && [ -s rejections ]; then',
+      '    head -n 1 rejections >&2',
+      '    sed 1d rejections > remaining && mv remaining rejections',
+      '    exit 1',
+      '  fi',
+      'done',
+      '',
+    ].join('\n'),
+    { mode: 0o755 },
+  )
+  const pendingChecks = '- 2 of 3 required status checks are expected.\n'
+  let waits = 0
+  const execute = () => run('test/lock-room', request, async () => void waits++)
   merge('ci: add workflow')
   await execute()
   assert.equal(manifests().version, '2.1.0')
@@ -272,7 +331,10 @@ test('a real atomic git push plus a simulated GitHub outage and retry', async (t
     'feat: add demo',
     '## Notas da versão\r\n\r\nTeste o cofre [demo](x) @team\r\n\r\n## Internal',
   )
+  writeFileSync(rejections, pendingChecks.repeat(2))
   await assert.rejects(execute, /temporary failure/)
+  assert.equal(waits, 2)
+  assert.equal(readFileSync(rejections, 'utf8'), '')
   assert.deepEqual(checks, ['PR title', 'Frontend', 'API'])
   assert.equal(manifests().version, '2.2.0')
   assert.equal(JSON.parse(readFileSync(lock)).packages.dep.version, '0.1.0')
@@ -306,6 +368,7 @@ test('a real atomic git push plus a simulated GitHub outage and retry', async (t
   )
   git('push', '-q', 'origin', concurrent + ':refs/heads/master')
   await assert.rejects(execute, /git push --atomic/)
+  assert.equal(waits, 2)
   assert.equal(git('--git-dir=../remote.git', 'tag', '--list', 'v3.0.0'), '')
   assert.equal(
     git('--git-dir=../remote.git', 'rev-parse', 'master'),
