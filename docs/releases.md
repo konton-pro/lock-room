@@ -46,6 +46,8 @@ O workflow [Release](../.github/workflows/release.yml) consulta os PRs integrado
 
 A proteção da `master` também vale para pushes diretos. O bot de release valida o título `chore(release)` e dispara o workflow de qualidade com `GITHUB_TOKEN` na branch temporária `automation/version-<sha>`. O GitHub não considera os jobs de `workflow_dispatch` na regra da branch. O bot confere o SHA, a execução, a tentativa e as etapas obrigatórias dos dois jobs. Somente após validar ambos, registra os resultados pela API de checks com links para os jobs originais. Depois da tentativa, o bot remove a branch temporária.
 
+O GitHub pode levar alguns segundos para mostrar uma execução recém-criada ou contar os checks no `master`. Nesses dois casos, a automação tenta de novo por cerca de 25 segundos. Qualquer outro erro interrompe a publicação.
+
 Se a publicação falhar, abra **Actions → Release → Run workflow**, selecione `master` e execute. Se o envio da tag já tiver ocorrido, a automação recupera as notas para concluir a publicação. Se outro merge tiver chegado antes do envio, a próxima execução recalcula a versão. Não mova tags publicadas.
 
 Para validar sem publicar, rode `node --test .github/scripts/release.test.mjs` com Node.js 22 ou superior e Git. Os testes usam um remoto local temporário e simulam a API do GitHub.
