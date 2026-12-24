@@ -6,6 +6,9 @@ export const en = {
   'lang.switchToEn': 'Switch language to English',
   'lang.switchToPtBR': 'Mudar idioma para Português (Brasil)',
 
+  // Page titles
+  'title.register': 'Create vault',
+
   // Common actions & labels
   'common.cancel': 'Cancel',
   'common.close': 'Close',
@@ -297,12 +300,186 @@ export const en = {
   'generator.strengthAria': 'Strength {label}, {bits} bits',
 
   // Landing page
+  'landing.nav.mainAria': 'Main',
+  'landing.nav.openMenu': 'Open menu',
+  'landing.nav.closeMenu': 'Close menu',
+  'landing.nav.features': 'Features',
+  'landing.nav.demo': 'Demo',
+  'landing.nav.architecture': 'Architecture',
+  'landing.nav.generator': 'Generator',
+  'landing.nav.security': 'Security',
+  'landing.nav.faq': 'FAQ',
+  'landing.nav.accessVault': 'Access vault',
+  'landing.footer.generator': 'Password generator',
+  'landing.footer.apiDocs': 'API docs',
+  'landing.footer.backToTop': 'Back to top',
+  'landing.motion': 'Motion',
+  'landing.motionPause': 'Pause {subject} animation',
+  'landing.motionPlay': 'Play {subject} animation',
+  'landing.vault3dPause': 'Pause 3D animation',
+  'landing.vault3dPlay': 'Play 3D animation',
+  'landing.vault3dPlayLabel': 'Play 3D',
+
   'landing.hero.label': 'Zero-knowledge password vault',
+  'landing.hero.line1a': 'Your',
+  'landing.hero.line1b': 'secrets.',
+  'landing.hero.line2a': 'Your',
+  'landing.hero.line2b': 'keys.',
+  'landing.hero.copy1':
+    'Store passwords, API keys, and notes in one private vault.',
+  'landing.hero.copy2': 'Everything is encrypted on your device.',
+  'landing.hero.howItWorks': 'How it works',
+
+  'landing.features.aria': 'Vault features',
+  'landing.features.tag': 'Features',
+  'landing.features.subject': 'feature icon',
+  'landing.features.0.title': 'Zero knowledge',
+  'landing.features.0.desc':
+    'Your vault key stays on your device. The server stores your entries without being able to read them.',
+  'landing.features.1.title': 'Double encryption',
+  'landing.features.1.desc':
+    'Your browser encrypts each entry. The server adds a second layer with a separate key before storage.',
+  'landing.features.2.title': 'Account recovery',
+  'landing.features.2.desc':
+    'Forgot your password? Use your personal recovery key to regain access to your vault.',
+
+  'landing.demo.tag': 'Interactive demo',
+  'landing.demo.title': 'Inside the vault.',
+  'landing.demo.intro1': 'Search, reveal or add a sample entry.',
+  'landing.demo.intro2': 'No account needed. Changes reset on reload.',
+  'landing.demo.import': 'Import',
+  'landing.demo.export': 'Export',
+  'landing.demo.reset': 'Reset demo',
+  'landing.demo.useInDemo': 'Use in demo',
+  'landing.demo.sample.stripe.title': 'Stripe API key',
+  'landing.demo.sample.codes.title': 'Recovery codes',
+  'landing.demo.sample.codes.body':
+    'Sample codes\nPINE-0462\nLAKE-9273\nMINT-2051',
+  'landing.demo.sample.note.title': 'Private note',
+  'landing.demo.sample.note.body':
+    'Studio locker 24\nDemo combination 14-36-09',
+  'landing.demo.deleteConfirm': 'Remove “{title}” from this demo?',
+
+  'landing.arch.tag': 'Architecture',
+  'landing.arch.title': 'How it works.',
+  'landing.arch.subject': 'diagram',
+  'landing.arch.0.title': 'Unlock your vault',
+  'landing.arch.0.desc':
+    'Your browser uses your master password to unlock the vault key. Select Encrypt to see what happens when you save a Wi-Fi password.',
+  'landing.arch.0.action': 'Encrypt',
+  'landing.arch.1.title': 'Encrypt on your device',
+  'landing.arch.1.desc':
+    'Your browser uses the vault key to encrypt both “Studio Wi-Fi” and its password. The server receives the encrypted entry.',
+  'landing.arch.1.action': 'Store',
+  'landing.arch.2.title': 'Add a second layer',
+  'landing.arch.2.desc':
+    'The server encrypts the entry again with a separate key. The database stores both layers together.',
+  'landing.arch.2.action': 'Open',
+  'landing.arch.3.title': 'Open it again',
+  'landing.arch.3.desc':
+    'The server removes its layer and sends the encrypted entry back. Your browser uses your vault key to reveal the original Wi-Fi password.',
+  'landing.arch.3.action': 'Replay',
+  'landing.arch.forgotSummary': 'Forgot your master password?',
+  'landing.arch.forgotBody':
+    'Use the recovery key you saved at sign-up to unlock a backup of your vault key in your browser. Keep it somewhere safe, separate from your vault.',
+  'landing.arch.sampleLabel': 'Sample / {target}',
+  'landing.arch.stepSr': 'Step {step}. {title}. {desc}',
+  'landing.arch.layer.server': 'Server',
+  'landing.arch.layer.serverDetail': 'Layer 02',
+  'landing.arch.layer.browser': 'Browser',
+  'landing.arch.layer.browserDetail': 'Layer 01',
+  'landing.arch.layer.entry': 'Your entry',
+  'landing.arch.layer.entryDetail': 'Plaintext',
 
   'landing.gen.tag': 'Password generator',
   'landing.gen.title': 'Generate a password.',
   'landing.gen.intro1': 'Your browser generates the password locally.',
   'landing.gen.intro2': 'Lock Room never sends or saves it.',
+
+  'landing.sec.tag': 'Security',
+  'landing.sec.title1': 'What we can see.',
+  'landing.sec.title2': 'What we can’t.',
+  'landing.sec.visibleTitle': 'Visible to Lock Room',
+  'landing.sec.visibleDesc':
+    'We store your name and email. We can also see how many entries you have and when you add or update them.',
+  'landing.sec.encryptedTitle': 'Encrypted on your device',
+  'landing.sec.encryptedDesc':
+    'Your browser encrypts each title, icon and secret before upload. We can’t read your passwords, API keys or notes from the stored data alone.',
+  'landing.sec.masterTitle': 'What about my master password?',
+  'landing.sec.masterDesc':
+    'New and upgraded accounts use OPAQUE to sign in without sending your master password to the server. Older accounts still send it during sign-in until you upgrade.',
+  'landing.sec.switchAria': 'View sample data',
+  'landing.sec.yourBrowser': 'Your browser',
+  'landing.sec.ourServer': 'Our server',
+  'landing.sec.sampleTag': 'Sample',
+  'landing.sec.sampleServer':
+    'The server receives the title and content encrypted.',
+  'landing.sec.sampleBrowser':
+    'Your browser shows the entry after you unlock the vault.',
+  'landing.sec.encryptedSr': 'Encrypted',
+  'landing.sec.field.email': 'Account email',
+  'landing.sec.field.entryId': 'Entry ID',
+  'landing.sec.field.created': 'Created',
+  'landing.sec.field.title': 'Title',
+  'landing.sec.field.content': 'Content',
+  'landing.sec.specs': 'Vault specs',
+  'landing.sec.viewSource': 'View source on GitHub',
+  'landing.sec.spec.0.label': 'Entry encryption',
+  'landing.sec.spec.0.value': 'AES-256-GCM',
+  'landing.sec.spec.1.label': 'Encryption layers',
+  'landing.sec.spec.1.value': 'Browser + server',
+  'landing.sec.spec.2.label': 'IV length',
+  'landing.sec.spec.2.value': '96 bits',
+  'landing.sec.spec.3.label': 'Authentication tag',
+  'landing.sec.spec.3.value': '128 bits',
+  'landing.sec.spec.4.label': 'Sign-in for new and upgraded accounts',
+  'landing.sec.spec.4.value': 'OPAQUE',
+  'landing.sec.spec.5.label': 'Vault key wrapping with OPAQUE',
+  'landing.sec.spec.5.value': 'HKDF-SHA256 + AES-256-GCM',
+  'landing.sec.spec.6.label': 'Recovery key verification',
+  'landing.sec.spec.6.value': 'SHA-256 hash',
+  'landing.sec.spec.7.label': 'Session metadata',
+  'landing.sec.spec.7.value': 'IP subnet and user agent hash',
+  'landing.sec.spec.8.label': 'Legacy key derivation',
+  'landing.sec.spec.8.value': 'PBKDF2-SHA256 · 600,000 iterations',
+
+  'landing.faq.tag': 'FAQ',
+  'landing.faq.title1': 'Before you',
+  'landing.faq.title2': 'lock in.',
+  'landing.faq.0.q': 'What if I forget my master password?',
+  'landing.faq.0.a1': 'Open ',
+  'landing.faq.0.link': 'account recovery',
+  'landing.faq.0.a2':
+    ' and enter your email and recovery key. You can then set a new master password and keep your entries. If you downloaded the key at sign-up, look for ',
+  'landing.faq.1.q': 'What if I lose my recovery key?',
+  'landing.faq.1.a1':
+    'If you know your master password, sign in and change it under ',
+  'landing.faq.1.strong': 'Settings → Security',
+  'landing.faq.1.a2':
+    ' to get a new recovery key. Save the new key and wait for confirmation before discarding the old one. If you lose both your password and your recovery key, we can’t restore access to your vault.',
+  'landing.faq.2.q': 'Can Lock Room read my saved passwords?',
+  'landing.faq.2.a1':
+    'Your browser encrypts titles and contents before uploading them. The stored data alone doesn’t reveal your passwords. We can see account details and entry timestamps. ',
+  'landing.faq.2.link': 'Compare what your browser and our server see',
+  'landing.faq.3.q': 'Can I open my vault on another device?',
+  'landing.faq.3.a':
+    'Yes. Sign in with the same email and master password on the other device. Your browser downloads the encrypted entries and unlocks them locally.',
+  'landing.faq.4.q': 'Where is my vault stored?',
+  'landing.faq.4.a':
+    'The hosted version stores encrypted entries in a PostgreSQL database on the server. If you run your own instance, the entries live in the database you configure.',
+  'landing.faq.5.q': 'Can I export my vault?',
+  'landing.faq.5.a':
+    'Yes. You can export your decrypted vault locally as JSON under Settings → Export vault, or import from Lock Room JSON, Bitwarden CSV and Chrome CSV. Your recovery key file doesn’t include your entries.',
+  'landing.faq.6.q': 'What if Lock Room goes offline?',
+  'landing.faq.6.a':
+    'You need the server to sign in and retrieve entries. If the hosted service shuts down permanently, a recovery key alone can’t recreate your vault. Keep a separate, secure backup of essential information.',
+  'landing.faq.7.q': 'Is Lock Room open source?',
+  'landing.faq.7.a1': 'Yes. You can review the frontend and API in the ',
+  'landing.faq.7.link': 'GitHub repository',
+  'landing.faq.7.a2':
+    '. The README includes instructions for running your own instance.',
+
+  'landing.cta.title': 'Keep your secrets yours.',
 } as const
 
 export type TranslationKey = keyof typeof en

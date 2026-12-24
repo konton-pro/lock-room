@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, Pause, Play } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 
 export const ClientStatus = () => (
   <div className="flex items-center">
@@ -9,11 +10,14 @@ export const ClientStatus = () => (
   </div>
 )
 
-export const CreateVaultLink = () => (
-  <Link to="/register" className="site-button primary">
-    Create vault <ArrowRight size={20} />
-  </Link>
-)
+export function CreateVaultLink() {
+  const { t } = useI18n()
+  return (
+    <Link to="/register" className="site-button primary">
+      {t('title.register')} <ArrowRight size={20} />
+    </Link>
+  )
+}
 
 export function MotionToggle({
   subject,
@@ -24,11 +28,14 @@ export function MotionToggle({
   enabled: boolean
   onToggle: () => void
 }) {
+  const { t } = useI18n()
   return (
     <button
       className="motion-toggle"
       type="button"
-      aria-label={`${enabled ? 'Pause' : 'Play'} ${subject} animation`}
+      aria-label={t(enabled ? 'landing.motionPause' : 'landing.motionPlay', {
+        subject,
+      })}
       onClick={onToggle}
     >
       {enabled ? (
@@ -36,7 +43,7 @@ export function MotionToggle({
       ) : (
         <Play size={11} aria-hidden="true" />
       )}
-      Motion
+      {t('landing.motion')}
     </button>
   )
 }

@@ -8,6 +8,9 @@ export const ptBR: Record<TranslationKey, string> = {
   'lang.switchToEn': 'Switch language to English',
   'lang.switchToPtBR': 'Mudar idioma para Português (Brasil)',
 
+  // Títulos das páginas
+  'title.register': 'Criar cofre',
+
   // Ações e rótulos comuns
   'common.cancel': 'Cancelar',
   'common.close': 'Fechar',
@@ -307,10 +310,184 @@ export const ptBR: Record<TranslationKey, string> = {
   'generator.strengthAria': 'Força {label}, {bits} bits',
 
   // Landing page
+  'landing.nav.mainAria': 'Navegação principal',
+  'landing.nav.openMenu': 'Abrir menu',
+  'landing.nav.closeMenu': 'Fechar menu',
+  'landing.nav.features': 'Recursos',
+  'landing.nav.demo': 'Demo',
+  'landing.nav.architecture': 'Arquitetura',
+  'landing.nav.generator': 'Gerador',
+  'landing.nav.security': 'Segurança',
+  'landing.nav.faq': 'FAQ',
+  'landing.nav.accessVault': 'Acessar cofre',
+  'landing.footer.generator': 'Gerador de senhas',
+  'landing.footer.apiDocs': 'Docs da API',
+  'landing.footer.backToTop': 'Voltar ao topo',
+  'landing.motion': 'Animação',
+  'landing.motionPause': 'Pausar animação de {subject}',
+  'landing.motionPlay': 'Reproduzir animação de {subject}',
+  'landing.vault3dPause': 'Pausar animação 3D',
+  'landing.vault3dPlay': 'Reproduzir animação 3D',
+  'landing.vault3dPlayLabel': 'Ativar 3D',
+
   'landing.hero.label': 'Cofre de senhas zero-knowledge',
+  'landing.hero.line1a': 'Seus',
+  'landing.hero.line1b': 'segredos.',
+  'landing.hero.line2a': 'Suas',
+  'landing.hero.line2b': 'chaves.',
+  'landing.hero.copy1':
+    'Guarde senhas, chaves de API e notas em um único cofre privado.',
+  'landing.hero.copy2': 'Tudo é criptografado no seu dispositivo.',
+  'landing.hero.howItWorks': 'Como funciona',
+
+  'landing.features.aria': 'Recursos do cofre',
+  'landing.features.tag': 'Recursos',
+  'landing.features.subject': 'ícone de recurso',
+  'landing.features.0.title': 'Zero knowledge',
+  'landing.features.0.desc':
+    'A chave do seu cofre fica no seu dispositivo. O servidor armazena suas entradas sem conseguir lê-las.',
+  'landing.features.1.title': 'Criptografia dupla',
+  'landing.features.1.desc':
+    'Seu navegador criptografa cada entrada. O servidor adiciona uma segunda camada com outra chave antes de salvar.',
+  'landing.features.2.title': 'Recuperação de conta',
+  'landing.features.2.desc':
+    'Esqueceu sua senha? Use sua chave pessoal de recuperação para retomar o acesso ao cofre.',
+
+  'landing.demo.tag': 'Demo interativa',
+  'landing.demo.title': 'Por dentro do cofre.',
+  'landing.demo.intro1': 'Pesquise, revele ou adicione uma entrada de exemplo.',
+  'landing.demo.intro2':
+    'Sem precisar de conta. Tudo volta ao inicial ao recarregar.',
+  'landing.demo.import': 'Importar',
+  'landing.demo.export': 'Exportar',
+  'landing.demo.reset': 'Resetar demo',
+  'landing.demo.useInDemo': 'Usar na demo',
+  'landing.demo.sample.stripe.title': 'Chave de API Stripe',
+  'landing.demo.sample.codes.title': 'Códigos de recuperação',
+  'landing.demo.sample.codes.body':
+    'Códigos de exemplo\nPINE-0462\nLAKE-9273\nMINT-2051',
+  'landing.demo.sample.note.title': 'Nota privada',
+  'landing.demo.sample.note.body':
+    'Armário 24 do estúdio\nCombinação de exemplo 14-36-09',
+  'landing.demo.deleteConfirm': 'Remover “{title}” desta demonstração?',
+
+  'landing.arch.tag': 'Arquitetura',
+  'landing.arch.title': 'Como funciona.',
+  'landing.arch.subject': 'diagrama',
+  'landing.arch.0.title': 'Desbloqueie seu cofre',
+  'landing.arch.0.desc':
+    'Seu navegador usa sua senha mestra para desbloquear a chave do cofre. Clique em Criptografar para ver o que acontece ao salvar uma senha de Wi-Fi.',
+  'landing.arch.0.action': 'Criptografar',
+  'landing.arch.1.title': 'Criptografe no dispositivo',
+  'landing.arch.1.desc':
+    'Seu navegador usa a chave do cofre para criptografar “Studio Wi-Fi” e a senha. O servidor recebe apenas os dados cifrados.',
+  'landing.arch.1.action': 'Armazenar',
+  'landing.arch.2.title': 'Adicione uma segunda camada',
+  'landing.arch.2.desc':
+    'O servidor criptografa novamente a entrada com uma chave separada. O banco guarda as duas camadas juntas.',
+  'landing.arch.2.action': 'Abrir',
+  'landing.arch.3.title': 'Abra novamente',
+  'landing.arch.3.desc':
+    'O servidor remove a camada dele e devolve a entrada cifrada. Seu navegador usa sua chave para revelar a senha original.',
+  'landing.arch.3.action': 'Repetir',
+  'landing.arch.forgotSummary': 'Esqueceu sua senha mestra?',
+  'landing.arch.forgotBody':
+    'Use a chave de recuperação salva no cadastro para destravar uma cópia da chave do cofre no navegador. Guarde em lugar seguro, separado do cofre.',
+  'landing.arch.sampleLabel': 'Exemplo / {target}',
+  'landing.arch.stepSr': 'Passo {step}. {title}. {desc}',
+  'landing.arch.layer.server': 'Servidor',
+  'landing.arch.layer.serverDetail': 'Camada 02',
+  'landing.arch.layer.browser': 'Navegador',
+  'landing.arch.layer.browserDetail': 'Camada 01',
+  'landing.arch.layer.entry': 'Sua entrada',
+  'landing.arch.layer.entryDetail': 'Texto plano',
 
   'landing.gen.tag': 'Gerador de senhas',
   'landing.gen.title': 'Gere uma senha.',
   'landing.gen.intro1': 'Seu navegador gera a senha localmente.',
   'landing.gen.intro2': 'O Lock Room nunca envia nem salva.',
+
+  'landing.sec.tag': 'Segurança',
+  'landing.sec.title1': 'O que podemos ver.',
+  'landing.sec.title2': 'O que não podemos.',
+  'landing.sec.visibleTitle': 'Visível ao Lock Room',
+  'landing.sec.visibleDesc':
+    'Armazenamos seu nome e e-mail. Também vemos quantas entradas você tem e quando elas são criadas ou atualizadas.',
+  'landing.sec.encryptedTitle': 'Criptografado no seu dispositivo',
+  'landing.sec.encryptedDesc':
+    'Seu navegador cifra cada título, ícone e segredo antes do envio. Não conseguimos ler suas senhas, chaves de API ou notas pelos dados armazenados.',
+  'landing.sec.masterTitle': 'E a minha senha mestra?',
+  'landing.sec.masterDesc':
+    'Contas novas e atualizadas usam OPAQUE para autenticar sem enviar sua senha mestra ao servidor. Contas antigas continuam enviando até você atualizar.',
+  'landing.sec.switchAria': 'Ver dados de exemplo',
+  'landing.sec.yourBrowser': 'Seu navegador',
+  'landing.sec.ourServer': 'Nosso servidor',
+  'landing.sec.sampleTag': 'Exemplo',
+  'landing.sec.sampleServer':
+    'O servidor recebe o título e o conteúdo criptografados.',
+  'landing.sec.sampleBrowser':
+    'Seu navegador mostra a entrada depois que você desbloqueia o cofre.',
+  'landing.sec.encryptedSr': 'Criptografado',
+  'landing.sec.field.email': 'E-mail da conta',
+  'landing.sec.field.entryId': 'ID da entrada',
+  'landing.sec.field.created': 'Criada em',
+  'landing.sec.field.title': 'Título',
+  'landing.sec.field.content': 'Conteúdo',
+  'landing.sec.specs': 'Especificações do cofre',
+  'landing.sec.viewSource': 'Ver código no GitHub',
+  'landing.sec.spec.0.label': 'Criptografia das entradas',
+  'landing.sec.spec.0.value': 'AES-256-GCM',
+  'landing.sec.spec.1.label': 'Camadas de criptografia',
+  'landing.sec.spec.1.value': 'Navegador + servidor',
+  'landing.sec.spec.2.label': 'Tamanho do IV',
+  'landing.sec.spec.2.value': '96 bits',
+  'landing.sec.spec.3.label': 'Tag de autenticação',
+  'landing.sec.spec.3.value': '128 bits',
+  'landing.sec.spec.4.label': 'Login de contas novas e atualizadas',
+  'landing.sec.spec.4.value': 'OPAQUE',
+  'landing.sec.spec.5.label': 'Proteção da chave do cofre com OPAQUE',
+  'landing.sec.spec.5.value': 'HKDF-SHA256 + AES-256-GCM',
+  'landing.sec.spec.6.label': 'Verificação da chave de recuperação',
+  'landing.sec.spec.6.value': 'Hash SHA-256',
+  'landing.sec.spec.7.label': 'Metadados de sessão',
+  'landing.sec.spec.7.value': 'Sub-rede IP e hash do user agent',
+  'landing.sec.spec.8.label': 'Derivação de chave legada',
+  'landing.sec.spec.8.value': 'PBKDF2-SHA256 · 600.000 iterações',
+
+  'landing.faq.tag': 'FAQ',
+  'landing.faq.title1': 'Antes de',
+  'landing.faq.title2': 'trancar tudo.',
+  'landing.faq.0.q': 'E se eu esquecer minha senha mestra?',
+  'landing.faq.0.a1': 'Abra a ',
+  'landing.faq.0.link': 'recuperação de conta',
+  'landing.faq.0.a2':
+    ' e informe seu e-mail e chave de recuperação. Você poderá definir uma nova senha mestra mantendo suas entradas. Se baixou a chave no cadastro, procure por ',
+  'landing.faq.1.q': 'E se eu perder minha chave de recuperação?',
+  'landing.faq.1.a1': 'Se lembrar sua senha mestra, faça login e altere-a em ',
+  'landing.faq.1.strong': 'Configurações → Segurança',
+  'landing.faq.1.a2':
+    ' para gerar uma nova chave de recuperação. Salve a nova chave e aguarde a confirmação antes de descartar a antiga. Se perder tanto a senha quanto a chave de recuperação, não conseguimos restaurar o acesso ao cofre.',
+  'landing.faq.2.q': 'O Lock Room consegue ler minhas senhas salvas?',
+  'landing.faq.2.a1':
+    'Seu navegador criptografa títulos e conteúdos antes de enviar. Os dados salvos sozinhos não revelam suas senhas. Conseguimos ver dados da conta e datas das entradas. ',
+  'landing.faq.2.link': 'Compare o que seu navegador e nosso servidor veem',
+  'landing.faq.3.q': 'Posso abrir meu cofre em outro dispositivo?',
+  'landing.faq.3.a':
+    'Sim. Entre com o mesmo e-mail e senha mestra no outro dispositivo. Seu navegador baixa as entradas cifradas e as desbloqueia localmente.',
+  'landing.faq.4.q': 'Onde meu cofre fica armazenado?',
+  'landing.faq.4.a':
+    'A versão hospedada armazena as entradas criptografadas em um banco PostgreSQL no servidor. Se rodar sua própria instância, elas ficam no banco que você configurar.',
+  'landing.faq.5.q': 'Posso exportar meu cofre?',
+  'landing.faq.5.a':
+    'Sim. Você pode exportar seu cofre descriptografado localmente em JSON em Configurações → Exportar cofre, ou importar de JSON do Lock Room, Bitwarden CSV e Chrome CSV. O arquivo da chave de recuperação não inclui suas entradas.',
+  'landing.faq.6.q': 'E se o Lock Room ficar fora do ar?',
+  'landing.faq.6.a':
+    'Você precisa do servidor para entrar e baixar as entradas. Se o serviço hospedado encerrar permanentemente, a chave de recuperação sozinha não recria o cofre. Mantenha um backup separado e seguro das informações essenciais.',
+  'landing.faq.7.q': 'O Lock Room é open source?',
+  'landing.faq.7.a1': 'Sim. Você pode auditar o frontend e a API no ',
+  'landing.faq.7.link': 'repositório no GitHub',
+  'landing.faq.7.a2':
+    '. O README traz instruções para rodar sua própria instância.',
+
+  'landing.cta.title': 'Mantenha seus segredos seus.',
 }
