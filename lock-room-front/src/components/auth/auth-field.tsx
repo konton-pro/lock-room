@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
+import type { TranslationKey } from '@/lib/i18n'
 
-const messages: Record<string, string> = {
-  NAME_REQUIRED: 'Enter your display name.',
-  INVALID_EMAIL_FORMAT: 'Enter a valid email address.',
-  MIN_8_CHARS_REQUIRED: 'Use at least 8 characters.',
-  PASSWORDS_DO_NOT_MATCH: 'Passwords do not match.',
-  INVALID_RECOVERY_KEY_FORMAT: 'Enter all 64 characters of your recovery key.',
+const errorMessageKeys: Record<string, TranslationKey> = {
+  NAME_REQUIRED: 'auth.error.NAME_REQUIRED',
+  INVALID_EMAIL_FORMAT: 'auth.error.INVALID_EMAIL_FORMAT',
+  MIN_8_CHARS_REQUIRED: 'auth.error.MIN_8_CHARS_REQUIRED',
+  PASSWORDS_DO_NOT_MATCH: 'auth.error.PASSWORDS_DO_NOT_MATCH',
+  INVALID_RECOVERY_KEY_FORMAT: 'auth.error.INVALID_RECOVERY_KEY_FORMAT',
 }
 
 interface AuthFieldProps {
@@ -38,17 +40,24 @@ export function AuthField({
   error,
   login,
 }: AuthFieldProps) {
+  const { t } = useI18n()
   const [visible, setVisible] = useState(false)
   const recovery = id === 'recoveryKey'
   const secret = id !== 'name' && id !== 'email'
   const hint = !login && (id === 'password' || id === 'newPassword')
+  const resolvedError = error
+    ? error in errorMessageKeys
+      ? t(errorMessageKeys[error])
+      : error
+    : undefined
+
   return (
     <div className="auth-field">
       <div className="flex items-center justify-between">
         <label htmlFor={id}>{label}</label>
         {login && id === 'password' && (
           <Link className="forgot" to="/recover">
-            Forgot password?
+            {t('auth.field.forgotPassword')}
           </Link>
         )}
       </div>
@@ -83,21 +92,22 @@ export function AuthField({
           <button
             type="button"
             aria-controls={id}
-            aria-label={`${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
+            aria-label={`${visible ? t('common.hide') : t('common.show')} ${label.toLowerCase()}`}
             onClick={() => setVisible(!visible)}
           >
-            {visible ? '[ HIDE ]' : '[ SHOW ]'}
+            {visible ? t('auth.field.hide') : t('auth.field.show')}
           </button>
         )}
       </div>
-      {error ? (
+      {resolvedError ? (
         <p id={`${id}-info`} className="auth-error" role="alert">
-          {messages[error] ?? error}
+          {resolvedError}
         </p>
       ) : (
         hint && (
           <small id={`${id}-info`}>
-            {value.length >= 8 && '✓ '}At least 8 characters
+            {value.length >= 8 && '✓ '}
+            {t('auth.field.min8Hint')}
           </small>
         )
       )}
@@ -112,6 +122,7 @@ export function AuthSubmit({
   pending: boolean
   label: string
 }) {
+  const { t } = useI18n()
   return (
     <button
       type="submit"
@@ -119,7 +130,7 @@ export function AuthSubmit({
       disabled={pending}
       aria-busy={pending}
     >
-      {pending ? 'Processing…' : label} <ArrowRight size={20} />
+      {pending ? t('common.processing') : label} <ArrowRight size={20} />
     </button>
   )
 }

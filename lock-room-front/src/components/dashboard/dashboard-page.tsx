@@ -5,6 +5,7 @@ import { VaultToolbar } from './vault-toolbar'
 import { vaultQueries } from '@/queries/vault'
 import { VaultArt } from '@/components/landing/vault-art'
 import { useDeleteVaultEntry } from '@/hooks/use-delete-vault-entry'
+import { useI18n } from '@/lib/i18n'
 import { animateLayers } from './vault-layers'
 import { DashboardTopBar } from './dashboard-topbar'
 import { DashboardVaultContent } from './dashboard-vault-content'
@@ -20,6 +21,7 @@ import '../generator/generator.css'
 import './dashboard.css'
 
 export const DashboardPage = () => {
+  const { locale, t, tPlural } = useI18n()
   const {
     data: items = [],
     isLoading,
@@ -97,20 +99,22 @@ export const DashboardPage = () => {
           <section className="dashboard-hero">
             <div>
               <div className="tag">[ Vault_01 ]</div>
-              <h1>Your vault.</h1>
+              <h1>{t('dashboard.title')}</h1>
               <div className="metrics">
                 <LockKeyhole />
                 <span>
                   {isLoading
-                    ? 'Loading entries…'
+                    ? t('dashboard.loadingEntries')
                     : isError
-                      ? 'Vault unavailable'
-                      : items.length +
-                        ' encrypted ' +
-                        (items.length === 1 ? 'entry' : 'entries')}
+                      ? t('dashboard.vaultUnavailable')
+                      : tPlural('dashboard.encryptedCount', items.length)}
                 </span>
                 {latest && (
-                  <span className="last">Last added {formatDate(latest)}</span>
+                  <span className="last">
+                    {t('dashboard.lastAdded', {
+                      date: formatDate(latest, locale),
+                    })}
+                  </span>
                 )}
               </div>
             </div>
@@ -145,9 +149,9 @@ export const DashboardPage = () => {
           />
           {isError ? (
             <div className="empty">
-              <h2>Couldn’t load entries.</h2>
+              <h2>{t('dashboard.loadError')}</h2>
               <button className="ghost" onClick={() => void refetch()}>
-                Retry
+                {t('common.retry')}
               </button>
             </div>
           ) : (

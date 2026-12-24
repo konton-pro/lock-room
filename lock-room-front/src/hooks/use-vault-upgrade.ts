@@ -4,6 +4,7 @@ import { HTTPError } from 'ky'
 import { opaqueClient } from '@/lib/crypto/opaque'
 import { unwrapVaultKey, wrapVaultKey } from '@/lib/crypto/vault-key-wrap'
 import type { WrappedVaultKey } from '@/lib/crypto/vault-key-wrap'
+import type { TranslationKey } from '@/lib/i18n'
 import { checkVaultHeaders } from '@/lib/vault-check'
 import { listVaultItems } from '@/services/vault'
 import {
@@ -39,11 +40,11 @@ export const useVaultUpgrade = () => {
   const navigate = useNavigate()
   const [step, setStep] = useState<UpgradeStep>('upgrade')
   const [confirmation, setConfirmation] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<TranslationKey | null>(null)
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const candidate = useRef<Candidate | null>(null)
 
-  const fail = (message: string) => {
+  const fail = (message: TranslationKey) => {
     candidate.current = null
     setConfirmation('')
     setError(message)
@@ -84,8 +85,8 @@ export const useVaultUpgrade = () => {
     } catch (cause) {
       fail(
         cause instanceof HTTPError && cause.response.status === 429
-          ? 'Too many attempts. Wait a minute and try again.'
-          : 'The new sign-in couldn’t be created.',
+          ? 'login.error.rateLimited'
+          : 'upgrade.error.createFailed',
       )
     }
   }
@@ -100,7 +101,7 @@ export const useVaultUpgrade = () => {
     const staged = candidate.current
     const key = vaultKeyStore.getKey()
     if (!pending || !staged || !key) {
-      fail('The upgrade session expired.')
+      fail('upgrade.error.sessionExpired')
       return
     }
     setError(null)
@@ -121,7 +122,7 @@ export const useVaultUpgrade = () => {
       )
       if (!result) {
         setConfirmation('')
-        setError('That password doesn’t match. Try again.')
+        setError('upgrade.error.passwordMismatch')
         setStep('confirm')
         return
       }
@@ -131,12 +132,12 @@ export const useVaultUpgrade = () => {
         staged,
       )
       if (reopened !== pending.vaultKeyHex) {
-        fail('The new sign-in couldn’t open your vault.')
+        fail('upgrade.error.cannotOpenVault')
         return
       }
       const checked = await verifyEntries(key)
       if (checked === null) {
-        fail('Some entries couldn’t be checked.')
+        fail('upgrade.error.entriesUnchecked')
         return
       }
       await commitUpgrade(staged.flowId, result.finishLoginRequest).catch(
@@ -149,7 +150,7 @@ export const useVaultUpgrade = () => {
       setProgress({ done: checked, total: checked })
       setStep('done')
     } catch {
-      fail('The new sign-in couldn’t be confirmed.')
+      fail('upgrade.error.confirmFailed')
     }
   }
 

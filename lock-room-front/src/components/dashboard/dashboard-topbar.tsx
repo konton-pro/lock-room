@@ -8,8 +8,10 @@ import {
   Upload,
 } from 'lucide-react'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { LanguageToggle } from '@/components/ui/language-toggle'
 import { useOperatorName } from '@/hooks/use-operator-name'
 import { useLogout } from '@/hooks/use-logout'
+import { useI18n } from '@/lib/i18n'
 import { lockClientVault } from '@/lib/session'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 
@@ -23,6 +25,7 @@ type Props = {
 }
 
 export const DashboardTopBar = ({ onExport, onImport }: Props) => {
+  const { t } = useI18n()
   const operator = useOperatorName()
   const logout = useLogout()
   const navigate = useNavigate()
@@ -42,6 +45,8 @@ export const DashboardTopBar = ({ onExport, onImport }: Props) => {
     document.addEventListener('pointerdown', close)
     return () => document.removeEventListener('pointerdown', close)
   }, [open])
+  const accountDisplay =
+    operator === 'UNKNOWN' ? t('topbar.account') : operator.toLowerCase()
   return (
     <header>
       <Link className="brand" to="/dashboard">
@@ -64,7 +69,12 @@ export const DashboardTopBar = ({ onExport, onImport }: Props) => {
           type="button"
           ref={trigger}
           className="operator"
-          aria-label={`Settings for ${operator === 'UNKNOWN' ? 'account' : operator.toLowerCase()}`}
+          aria-label={t('topbar.settingsFor', {
+            name:
+              operator === 'UNKNOWN'
+                ? t('topbar.account').toLowerCase()
+                : operator.toLowerCase(),
+          })}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
@@ -74,16 +84,14 @@ export const DashboardTopBar = ({ onExport, onImport }: Props) => {
               d="M1 1h1v1H1zM3 1h1v2H3zM5 1h1v1H5zM2 2h1v1H2zM4 2h1v1H4zM1 3h2v2H1zM4 3h2v2H4zM2 5h3v1H2z"
             />
           </svg>
-          <span>
-            {operator === 'UNKNOWN' ? 'Account' : operator.toLowerCase()}
-          </span>
+          <span>{accountDisplay}</span>
           <ChevronDown className="account-arrow" />
         </button>
         {open && (
-          <nav aria-label="Settings">
-            <p>Settings</p>
+          <nav aria-label={t('topbar.settings')}>
+            <p>{t('topbar.settings')}</p>
             <Link to="/settings/security" onClick={() => setOpen(false)}>
-              <Shield size={16} /> Security
+              <Shield size={16} /> {t('topbar.security')}
             </Link>
             {hasPin && (
               <button
@@ -94,7 +102,7 @@ export const DashboardTopBar = ({ onExport, onImport }: Props) => {
                   void navigate({ to: '/unlock', replace: true })
                 }}
               >
-                <LockKeyhole size={16} /> Lock vault
+                <LockKeyhole size={16} /> {t('topbar.lockVault')}
               </button>
             )}
             {onImport && (
@@ -105,7 +113,7 @@ export const DashboardTopBar = ({ onExport, onImport }: Props) => {
                   onImport()
                 }}
               >
-                <Upload size={16} /> Import vault
+                <Upload size={16} /> {t('topbar.importVault')}
               </button>
             )}
             {onExport && (
@@ -116,18 +124,21 @@ export const DashboardTopBar = ({ onExport, onImport }: Props) => {
                   onExport()
                 }}
               >
-                <Download size={16} /> Export vault
+                <Download size={16} /> {t('topbar.exportVault')}
               </button>
             )}
           </nav>
         )}
       </div>
+      <div className="topbar-lang">
+        <LanguageToggle compact />
+      </div>
       <button
         className="logout"
-        aria-label="Log out"
+        aria-label={t('topbar.logOut')}
         onClick={() => void logout()}
       >
-        <span>Log out</span>
+        <span>{t('topbar.logOut')}</span>
         <LogOut />
       </button>
     </header>

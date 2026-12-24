@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import { animateVault } from './vault-motion'
 import type { Shape } from './vault-geometry'
 
@@ -32,6 +33,7 @@ export function VaultArt({
   animate?: typeof animateVault
   className?: string
 }) {
+  const { t } = useI18n()
   const ref = useRef<HTMLDivElement>(null)
   const animation = useRef<ReturnType<typeof animateVault> | null>(null)
   const [enabled, setEnabled] = useState<boolean | null>(null)
@@ -67,14 +69,16 @@ export function VaultArt({
         <button
           className="motion-toggle"
           type="button"
-          aria-label={enabled ? 'Pause 3D animation' : 'Play 3D animation'}
+          aria-label={t(
+            enabled ? 'landing.vault3dPause' : 'landing.vault3dPlay',
+          )}
           onClick={() => {
             saveMotion(!enabled)
             setEnabled(!enabled)
           }}
         >
           {enabled ? <Pause size={12} /> : <Play size={12} />}
-          {enabled ? '3D' : 'Play 3D'}
+          {enabled ? '3D' : t('landing.vault3dPlayLabel')}
         </button>
       )}
     </div>

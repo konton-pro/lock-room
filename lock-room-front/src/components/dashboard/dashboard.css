@@ -143,6 +143,12 @@ body:has(.dashboard dialog[open]) {
   .account-menu nav button:is(:hover, :focus-visible) {
     background: #222;
   }
+  .topbar-lang {
+    margin-left: 18px;
+    display: flex;
+    align-items: center;
+    flex: none;
+  }
   .logout {
     border-left: 1px solid #353535;
     padding: 5px 0 5px 25px;
@@ -752,6 +758,9 @@ body:has(.dashboard dialog[open]) {
     kbd {
       display: none;
     }
+    .topbar-lang {
+      margin-left: 12px;
+    }
     .logout {
       padding-left: 16px;
       margin-left: 15px;
@@ -888,6 +897,9 @@ body:has(.dashboard dialog[open]) {
     }
   }
   @media (max-width: 365px) {
+    dialog .bottom .primary {
+      flex-grow: 1;
+    }
     .dash-width {
       width: calc(100% - 28px);
     }
@@ -1830,6 +1842,8 @@ body:has(.dashboard dialog[open]) {
     }
     .bottom {
       gap: 7px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
     .bottom button {
       padding-inline: 9px;

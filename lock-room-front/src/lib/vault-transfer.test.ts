@@ -108,8 +108,12 @@ describe('vault export & import formats', () => {
       },
     ])
     expect(result.invalid).toEqual([
-      { row: 4, label: 'Row 4', reason: 'Missing entry name' },
-      { row: 5, label: 'Empty Entry', reason: 'Missing secret content' },
+      { row: 4, label: null, reason: 'transfer.reason.missingName' },
+      {
+        row: 5,
+        label: 'Empty Entry',
+        reason: 'transfer.reason.missingSecret',
+      },
     ])
   })
 
@@ -144,25 +148,25 @@ describe('vault export & import formats', () => {
       },
     ])
     expect(result.invalid).toEqual([
-      { row: 4, label: 'Row 4', reason: 'Missing entry name and URL' },
+      { row: 4, label: null, reason: 'transfer.reason.missingNameAndUrl' },
       {
         row: 5,
         label: 'BrokenRow',
-        reason: 'Missing password, username or note',
+        reason: 'transfer.reason.missingCredentials',
       },
     ])
   })
 
   it('rejects empty, malformed or unsupported files clearly', () => {
-    expect(() => parseImportFile('   ')).toThrow(/empty/i)
+    expect(() => parseImportFile('   ')).toThrow('transfer.error.emptyFile')
     expect(() => parseImportFile('{broken', 'backup.json')).toThrow(
-      /Invalid JSON/i,
+      'transfer.error.invalidJson',
     )
     expect(() => parseImportFile('a,b,c\n1,2,3', 'other.csv')).toThrow(
-      /Unsupported file format/i,
+      'transfer.error.unsupportedFormat',
     )
     expect(() =>
       parseImportFile('name,url,username,password\n"unclosed'),
-    ).toThrow(/Malformed CSV/i)
+    ).toThrow('transfer.error.malformedCsv')
   })
 })

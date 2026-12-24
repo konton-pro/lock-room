@@ -7,50 +7,54 @@ import {
   RotateCcw,
   Wifi,
 } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import { MotionToggle, SectionIndex } from './site-elements'
 import { useSectionMotion } from './use-section-motion'
 import { EncryptionLayers } from './encryption-layers'
 
 const STEPS = [
   {
-    title: 'Unlock your vault',
-    description:
-      'Your browser uses your master password to unlock the vault key. Select Encrypt to see what happens when you save a Wi-Fi password.',
-    action: 'Encrypt',
+    titleKey: 'landing.arch.0.title',
+    descKey: 'landing.arch.0.desc',
+    actionKey: 'landing.arch.0.action',
     layer: 'entry',
   },
   {
-    title: 'Encrypt on your device',
-    description:
-      'Your browser uses the vault key to encrypt both “Studio Wi-Fi” and its password. The server receives the encrypted entry.',
-    action: 'Store',
+    titleKey: 'landing.arch.1.title',
+    descKey: 'landing.arch.1.desc',
+    actionKey: 'landing.arch.1.action',
     layer: 'browser',
     sample: 'k8Sx2Qv4Lw9cT6Pr',
   },
   {
-    title: 'Add a second layer',
-    description:
-      'The server encrypts the entry again with a separate key. The database stores both layers together.',
-    action: 'Open',
+    titleKey: 'landing.arch.2.title',
+    descKey: 'landing.arch.2.desc',
+    actionKey: 'landing.arch.2.action',
     layer: 'server',
     sample: 'w2F9bN7rZs3mX6Da',
   },
   {
-    title: 'Open it again',
-    description:
-      'The server removes its layer and sends the encrypted entry back. Your browser uses your vault key to reveal the original Wi-Fi password.',
-    action: 'Replay',
+    titleKey: 'landing.arch.3.title',
+    descKey: 'landing.arch.3.desc',
+    actionKey: 'landing.arch.3.action',
     layer: 'entry',
   },
 ] as const
 
 export function ArchitectureSection() {
+  const { t } = useI18n()
   const [active, setActive] = useState(0)
   const motion = useSectionMotion()
   const step = STEPS[active]
   const encrypted = 'sample' in step
   const SampleIcon = encrypted ? LockKeyhole : Wifi
   const ActionIcon = active === STEPS.length - 1 ? RotateCcw : ArrowRight
+  const layerTarget =
+    step.layer === 'browser'
+      ? t('landing.arch.layer.browser').toLowerCase()
+      : step.layer === 'server'
+        ? t('landing.arch.layer.server').toLowerCase()
+        : 'Studio Wi-Fi'
 
   return (
     <section
@@ -60,16 +64,16 @@ export function ArchitectureSection() {
       className="site-width site-section two-columns"
     >
       <div className="section-meta">
-        <span>[ Architecture ]</span>
+        <span>[ {t('landing.arch.tag')} ]</span>
         <SectionIndex number={4} />
       </div>
-      <h2 id="architecture-heading">How it works.</h2>
+      <h2 id="architecture-heading">{t('landing.arch.title')}</h2>
       <div className="protocol-steps">
         <ol>
-          {STEPS.map(({ title, description }, i) => {
+          {STEPS.map(({ titleKey, descKey }, i) => {
             const selected = active === i
             return (
-              <li className="protocol-step" key={title}>
+              <li className="protocol-step" key={titleKey}>
                 <h3>
                   <button
                     type="button"
@@ -79,12 +83,12 @@ export function ArchitectureSection() {
                     onClick={() => setActive(i)}
                   >
                     <span aria-hidden="true">0{i + 1}</span>
-                    {title}
+                    {t(titleKey)}
                     <ArrowUpRight aria-hidden="true" size={20} />
                   </button>
                 </h3>
                 <p hidden={!selected} id={`step-${i}`}>
-                  {description}
+                  {t(descKey)}
                 </p>
               </li>
             )
@@ -93,20 +97,16 @@ export function ArchitectureSection() {
         <details className="protocol-recovery">
           <summary>
             <Plus aria-hidden="true" size={15} />
-            Forgot your master password?
+            {t('landing.arch.forgotSummary')}
           </summary>
-          <p>
-            Use the recovery key you saved at sign-up to unlock a backup of your
-            vault key in your browser. Keep it somewhere safe, separate from
-            your vault.
-          </p>
+          <p>{t('landing.arch.forgotBody')}</p>
         </details>
       </div>
       <figure className="protocol-demo">
         <div className="layer-stage" ref={motion.ref}>
           <EncryptionLayers layer={step.layer} />
           <MotionToggle
-            subject="diagram"
+            subject={t('landing.arch.subject')}
             enabled={motion.enabled}
             onToggle={motion.toggle}
           />
@@ -115,10 +115,14 @@ export function ArchitectureSection() {
           <SampleIcon size={22} aria-hidden="true" />
           <div aria-live="polite" aria-atomic="true">
             <span className="sr-only">
-              Step {active + 1}. {step.title}. {step.description}
+              {t('landing.arch.stepSr', {
+                step: active + 1,
+                title: t(step.titleKey),
+                desc: t(step.descKey),
+              })}
             </span>
             <span className="sample-label">
-              Sample / {encrypted ? step.layer : 'Studio Wi-Fi'}
+              {t('landing.arch.sampleLabel', { target: layerTarget })}
             </span>
             <code key={active}>
               {encrypted ? step.sample : 'maple-river-42'}
@@ -128,7 +132,7 @@ export function ArchitectureSection() {
             type="button"
             onClick={() => setActive((active + 1) % STEPS.length)}
           >
-            {step.action} <ActionIcon size={16} aria-hidden="true" />
+            {t(step.actionKey)} <ActionIcon size={16} aria-hidden="true" />
           </button>
         </figcaption>
       </figure>

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 
 type Props = {
   tag: string
@@ -10,6 +11,7 @@ type Props = {
   children: ReactNode
 }
 export function VaultDialog({ tag, title, onClose, busy, children }: Props) {
+  const { t } = useI18n()
   const ref = useRef<HTMLDialogElement>(null)
   const heading = useId()
   useEffect(() => {
@@ -46,7 +48,7 @@ export function VaultDialog({ tag, title, onClose, busy, children }: Props) {
       <button
         className="close"
         disabled={busy}
-        aria-label="Close"
+        aria-label={t('common.close')}
         onClick={onClose}
       >
         <X />

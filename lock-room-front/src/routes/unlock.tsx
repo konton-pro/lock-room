@@ -5,7 +5,7 @@ import { hasPinUnlockSession, hasUnlockedSession } from '@/lib/session'
 
 export const Route = createFileRoute('/unlock')({
   ssr: false,
-  head: () => authHead('Unlock vault'),
+  head: () => authHead(),
   beforeLoad: async ({ context }) => {
     if (await hasUnlockedSession(context.queryClient)) {
       throw redirect({ to: '/dashboard' })

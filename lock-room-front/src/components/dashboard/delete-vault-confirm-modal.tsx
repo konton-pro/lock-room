@@ -1,5 +1,6 @@
 import type { DeleteVaultEntryRequest } from '@/hooks/use-delete-vault-entry'
 import { isDecryptFailure } from '@/hooks/vault-card-utils'
+import { useI18n } from '@/lib/i18n'
 import { VaultDialog } from './vault-dialog'
 
 type Props = {
@@ -16,31 +17,30 @@ export function DeleteVaultConfirmModal({
   onCancel,
   onConfirm,
 }: Props) {
+  const { t } = useI18n()
+  const target =
+    entry.title && !isDecryptFailure(entry.title)
+      ? '“' + entry.title + '”'
+      : entry.formattedId
   return (
     <VaultDialog
       tag={entry.formattedId}
-      title="Delete entry?"
+      title={t('delete.title')}
       busy={isDeleting}
       onClose={onCancel}
     >
-      <p>
-        This will permanently delete{' '}
-        {entry.title && !isDecryptFailure(entry.title)
-          ? '“' + entry.title + '”'
-          : entry.formattedId}{' '}
-        from your vault. This action cannot be undone.
-      </p>
-      {error && <p role="alert">Couldn’t delete this entry. Try again.</p>}
+      <p>{t('delete.body', { target })}</p>
+      {error && <p role="alert">{t('delete.error')}</p>}
       <div className="bottom">
         <button className="ghost" disabled={isDeleting} onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </button>
         <button
           className="primary"
           disabled={isDeleting}
           onClick={() => void onConfirm()}
         >
-          {isDeleting ? 'Deleting…' : 'Delete entry'}
+          {isDeleting ? t('delete.deleting') : t('delete.confirm')}
         </button>
       </div>
     </VaultDialog>

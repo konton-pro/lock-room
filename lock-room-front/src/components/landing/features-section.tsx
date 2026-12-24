@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useI18n } from '@/lib/i18n'
 import { MotionToggle, SectionIndex } from './site-elements'
 import { useSectionMotion } from './use-section-motion'
 
@@ -67,28 +68,28 @@ function key(t: number) {
   })
 }
 
-const FEATURES = [
-  {
-    art: eye,
-    title: 'Zero knowledge',
-    description:
-      'Your vault key stays on your device. The server stores your entries without being able to read them.',
-  },
-  {
-    art: layers,
-    title: 'Double encryption',
-    description:
-      'Your browser encrypts each entry. The server adds a second layer with a separate key before storage.',
-  },
-  {
-    art: key,
-    title: 'Account recovery',
-    description:
-      'Forgot your password? Use your personal recovery key to regain access to your vault.',
-  },
-].map((feature) => ({ ...feature, still: feature.art(0) }))
+const FEATURES = (
+  [
+    {
+      art: eye,
+      titleKey: 'landing.features.0.title',
+      descKey: 'landing.features.0.desc',
+    },
+    {
+      art: layers,
+      titleKey: 'landing.features.1.title',
+      descKey: 'landing.features.1.desc',
+    },
+    {
+      art: key,
+      titleKey: 'landing.features.2.title',
+      descKey: 'landing.features.2.desc',
+    },
+  ] as const
+).map((feature) => ({ ...feature, still: feature.art(0) }))
 
 export function FeaturesSection() {
+  const { t } = useI18n()
   const motion = useSectionMotion()
   const [frame, setFrame] = useState(0)
   useEffect(() => {
@@ -99,30 +100,30 @@ export function FeaturesSection() {
     return () => window.clearInterval(timer)
   }, [motion.running])
   const current = Math.floor(frame / FRAMES)
-  const t = (frame % FRAMES) / FRAMES
+  const tFrame = (frame % FRAMES) / FRAMES
   return (
     <section
       id="features"
       className="site-width site-section"
-      aria-label="Vault features"
+      aria-label={t('landing.features.aria')}
     >
       <div className="section-meta">
-        <span>[ Features ]</span>
+        <span>[ {t('landing.features.tag')} ]</span>
         <MotionToggle
-          subject="feature icon"
+          subject={t('landing.features.subject')}
           enabled={motion.enabled}
           onToggle={motion.toggle}
         />
         <SectionIndex number={2} />
       </div>
       <div className="feature-grid grid md:grid-cols-3" ref={motion.ref}>
-        {FEATURES.map(({ art, still, title, description }, index) => (
-          <article key={title}>
+        {FEATURES.map(({ art, still, titleKey, descKey }, index) => (
+          <article key={titleKey}>
             <pre aria-hidden="true">
-              {motion.running && index === current ? art(t) : still}
+              {motion.running && index === current ? art(tFrame) : still}
             </pre>
-            <h2>{title}</h2>
-            <p>{description}</p>
+            <h2>{t(titleKey)}</h2>
+            <p>{t(descKey)}</p>
           </article>
         ))}
       </div>

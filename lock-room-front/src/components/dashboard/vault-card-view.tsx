@@ -1,6 +1,7 @@
 import { Check, Copy, Eye, EyeOff, Pencil, Star, Trash2 } from 'lucide-react'
 
 import type { useVaultCard } from '@/hooks/use-vault-card'
+import { useI18n } from '@/lib/i18n'
 import { getVaultBodyPreview } from '@/lib/vault-body'
 import type { VaultHeader } from '@/lib/vault-header'
 import { formatDate, formatId } from './dashboard-utils'
@@ -45,6 +46,7 @@ export function VaultCardView({
   onSelectTag,
   availableTags = [],
 }: Props) {
+  const { locale, t } = useI18n()
   const {
     title,
     body,
@@ -59,19 +61,21 @@ export function VaultCardView({
   } = card
   const formattedId = formatId(item.cuid)
   const name = isTitleDecryptFailed
-    ? 'Unavailable title'
-    : (title ?? 'Loading…')
+    ? t('card.unavailableTitle')
+    : (title ?? t('common.loading'))
   const icon = header?.icon ?? 'auto'
   const favorite = Boolean(header?.favorite)
   const tags = header?.tags ?? []
-  const revealLabel = revealed ? 'Hide content' : 'Reveal content'
-  const favoriteLabel = favorite ? 'Remove from favorites' : 'Add to favorites'
+  const revealLabel = revealed ? t('card.hideContent') : t('card.revealContent')
+  const favoriteLabel = favorite
+    ? t('card.removeFavorite')
+    : t('card.addFavorite')
   return (
     <>
       <article className={favorite ? 'is-favorite' : undefined}>
         <button
           className="open-entry"
-          aria-label={'Open details for ' + formattedId}
+          aria-label={t('card.openDetails', { id: formattedId })}
           aria-haspopup="dialog"
           aria-expanded={isSelected}
           onClick={() => onOpenDetails(item.cuid)}
@@ -82,7 +86,7 @@ export function VaultCardView({
             <h3 title={name}>{name}</h3>
             <div className="meta">
               {formattedId}
-              <span>{formatDate(item.createdAt)}</span>
+              <span>{formatDate(item.createdAt, locale)}</span>
             </div>
           </div>
           {onToggleFavorite && (
@@ -101,7 +105,7 @@ export function VaultCardView({
           )}
         </div>
         {tags.length > 0 && (
-          <div className="entry-tags" aria-label="Entry tags">
+          <div className="entry-tags" aria-label={t('card.entryTagsAria')}>
             {tags.map((tag) => {
               const active =
                 selectedTag !== null &&
@@ -127,13 +131,13 @@ export function VaultCardView({
         <div className="secret">
           <div className="data">
             {!revealed ? (
-              <span className="mask" aria-label="Content hidden">
+              <span className="mask" aria-label={t('card.contentHidden')}>
                 ••••••••••••
               </span>
             ) : loadingBody ? (
-              'Loading…'
+              t('common.loading')
             ) : isBodyDecryptFailed ? (
-              'Content unavailable'
+              t('card.contentUnavailable')
             ) : body !== null ? (
               getVaultBodyPreview(body)
             ) : (
@@ -143,17 +147,19 @@ export function VaultCardView({
           <div className="actions">
             <button
               className="quick-delete"
-              aria-label="Delete entry"
-              title="Delete entry"
+              aria-label={t('card.deleteEntry')}
+              title={t('card.deleteEntry')}
               disabled={isDeleting}
               onClick={requestDelete}
             >
               <Trash2 />
-              {isDeleting && <span className="feedback">DELETING</span>}
+              {isDeleting && (
+                <span className="feedback">{t('card.feedbackDeleting')}</span>
+              )}
             </button>
             <button
-              aria-label="Edit entry"
-              title="Edit entry"
+              aria-label={t('card.editEntry')}
+              title={t('card.editEntry')}
               disabled={!header || isTitleDecryptFailed}
               onClick={onEdit}
             >
@@ -167,15 +173,19 @@ export function VaultCardView({
               {revealed ? <EyeOff /> : <Eye />}
             </button>
             <button
-              aria-label="Copy content"
-              title="Copy content"
+              aria-label={t('card.copyContent')}
+              title={t('card.copyContent')}
               disabled={copying}
               onClick={() => void copy()}
             >
               {copied ? <Check /> : <Copy />}
               {(copying || copied || copyFailed) && (
                 <span className="feedback" role="status">
-                  {copying ? 'COPYING' : copyFailed ? 'COPY FAILED' : 'COPIED'}
+                  {copying
+                    ? t('card.feedbackCopying')
+                    : copyFailed
+                      ? t('card.feedbackCopyFailed')
+                      : t('card.feedbackCopied')}
                 </span>
               )}
             </button>

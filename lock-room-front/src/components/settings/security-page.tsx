@@ -26,20 +26,26 @@ import {
 } from '@/lib/auto-lock'
 import type { AutoLockMinutes } from '@/lib/auto-lock'
 import { CLIPBOARD_CLEAR_DELAY_MS } from '@/lib/clipboard-clear'
+import { useI18n } from '@/lib/i18n'
+import type { TranslationKey } from '@/lib/i18n'
 import '../landing/landing.css'
 import '../dashboard/dashboard.css'
 import '../auth/auth.css'
 import './security.css'
 
-const steps = {
-  preparing: 'Verifying your password…',
-  encrypting: 'Re-encrypting your vault…',
-  confirm: 'Save the new recovery key.',
-  saving: 'Saving your vault…',
-  checking: 'Checking whether the change was saved…',
+const stepKeys: Record<
+  'preparing' | 'encrypting' | 'confirm' | 'saving' | 'checking',
+  TranslationKey
+> = {
+  preparing: 'security.step.preparing',
+  encrypting: 'security.step.encrypting',
+  confirm: 'security.step.confirm',
+  saving: 'security.step.saving',
+  checking: 'security.step.checking',
 }
 
 export function SecurityPage() {
+  const { locale, t, tPlural } = useI18n()
   const {
     phase,
     field,
@@ -58,6 +64,11 @@ export function SecurityPage() {
   )
   const clipboardSeconds = Math.round(CLIPBOARD_CLEAR_DELAY_MS / 1000)
 
+  const passwordField = (id: Parameters<typeof field>[0]) => {
+    const { error, ...props } = field(id)
+    return { ...props, error: error && t(error) }
+  }
+
   const updateAutoLock = (rawValue: string) => {
     const parsed = Number(rawValue)
     if (!isAutoLockMinutes(parsed)) return
@@ -72,22 +83,25 @@ export function SecurityPage() {
         </div>
         <div inert={locked}>
           <Link to="/dashboard" className="site-link back">
-            <ArrowLeft size={18} /> Back to vault
+            <ArrowLeft size={18} /> {t('common.backToVault')}
           </Link>
         </div>
         <main>
           <section className="security-title">
-            <div className="tag">[ Security ]</div>
+            <div className="tag">[ {t('security.tag')} ]</div>
             <h1>
-              Change master
+              {t('security.headingLine1')}
               <br />
-              password.
+              {t('security.headingLine2')}
             </h1>
             <div className="key-scene">
               <VaultArt shape="key" paused={locked} />
             </div>
           </section>
-          <section aria-label="Change master password" className="change-panel">
+          <section
+            aria-label={t('security.sectionAria')}
+            className="change-panel"
+          >
             {phase === 'form' ? (
               <form
                 noValidate
@@ -98,116 +112,104 @@ export function SecurityPage() {
               >
                 <div className="auth-fields">
                   <AuthField
-                    {...field('currentPassword')}
-                    label="Current password"
+                    {...passwordField('currentPassword')}
+                    label={t('security.currentPassword')}
                   />
-                  <AuthField {...field('newPassword')} label="New password" />
                   <AuthField
-                    {...field('confirmPassword')}
-                    label="Confirm new password"
+                    {...passwordField('newPassword')}
+                    label={t('security.newPassword')}
+                  />
+                  <AuthField
+                    {...passwordField('confirmPassword')}
+                    label={t('security.confirmNewPassword')}
                   />
                 </div>
                 <div className="change-notes">
                   <p>
-                    <Monitor /> Other devices will be signed out.
+                    <Monitor /> {t('security.noteDevices')}
                   </p>
                   <p>
-                    <KeyRound /> You’ll need to save a new recovery key.
+                    <KeyRound /> {t('security.noteRecovery')}
                   </p>
                 </div>
                 {errors.form && (
                   <p className="auth-error" role="alert">
-                    {errors.form}
+                    {t(errors.form)}
                   </p>
                 )}
-                <AuthSubmit pending={false} label="Change password" />
+                <AuthSubmit pending={false} label={t('security.submit')} />
               </form>
             ) : phase === 'success' ? (
               <div className="change-result" role="status">
                 <h2>
-                  <Check /> Password changed.
+                  <Check /> {t('security.successTitle')}
                 </h2>
                 <p>
-                  {total > 0 &&
-                    `${total} ${total === 1 ? 'entry' : 'entries'} updated. `}
-                  Other sessions have ended.
+                  {total > 0 && tPlural('security.successUpdated', total)}
+                  {t('security.successSessions')}
                 </p>
-                <p>
-                  Your new recovery key is active. You can discard the old one.
-                </p>
+                <p>{t('security.successRecovery')}</p>
                 <Link to="/dashboard" className="site-button primary">
-                  Back to vault <ArrowRight size={20} />
+                  {t('common.backToVault')} <ArrowRight size={20} />
                 </Link>
               </div>
             ) : phase === 'expired' ? (
               <div className="change-result" role="alert">
-                <h2>Sign in again.</h2>
-                <p>
-                  Your session or vault changed. If you saved a new recovery
-                  key, keep both keys until you confirm which password works.
-                </p>
+                <h2>{t('security.expiredTitle')}</h2>
+                <p>{t('security.expiredBody')}</p>
                 <Link to="/login" className="site-button primary">
-                  Sign in <ArrowRight size={20} />
+                  {t('auth.switch.signIn')} <ArrowRight size={20} />
                 </Link>
               </div>
             ) : phase === 'unknown' ? (
               <div className="change-result" role="alert">
-                <h2>Connection lost.</h2>
-                <p>
-                  We couldn’t confirm the change. Keep both recovery keys and
-                  check the result before trying again.
-                </p>
+                <h2>{t('security.unknownTitle')}</h2>
+                <p>{t('security.unknownBody')}</p>
                 <button
                   type="button"
                   className="site-button primary"
                   onClick={() => void check()}
                 >
-                  Check status <ArrowRight />
+                  {t('security.checkStatus')} <ArrowRight />
                 </button>
               </div>
             ) : (
               <div className="change-result" role="status">
-                <h2>{steps[phase]}</h2>
+                <h2>{t(stepKeys[phase])}</h2>
                 {phase !== 'preparing' && (
-                  <p>
-                    {done} / {total} {total === 1 ? 'entry' : 'entries'}
-                  </p>
+                  <p>{tPlural('common.entriesProgress', total, { done })}</p>
                 )}
                 <progress
-                  aria-label="Vault update"
+                  aria-label={t('security.vaultUpdateAria')}
                   value={phase === 'encrypting' ? done : undefined}
                   max={total || 1}
                 />
-                <p>Keep this page open until the change is confirmed.</p>
+                <p>{t('security.keepOpen')}</p>
               </div>
             )}
           </section>
           <section
-            aria-label="Auto-lock and clipboard"
+            aria-label={t('security.sessionGuardAria')}
             className="session-security-panel"
             inert={locked}
           >
-            <div className="tag">[ Session_Guard ]</div>
+            <div className="tag">[ {t('security.sessionGuardTag')} ]</div>
             <div className="session-security-grid">
               <div className="session-security-control">
                 <label htmlFor="auto-lock-timeout">
                   <Clock size={15} aria-hidden="true" />
-                  Auto-lock timeout
+                  {t('security.autoLockLabel')}
                 </label>
-                <p>
-                  Lock the vault and return to sign in after inactivity on
-                  mouse, keyboard and tab focus. A warning appears before
-                  locking.
-                </p>
+                <p>{t('security.autoLockDesc')}</p>
                 <select
                   id="auto-lock-timeout"
-                  aria-label="Auto-lock timeout"
+                  aria-label={t('security.autoLockLabel')}
                   value={autoLockMinutes}
                   onChange={(event) => updateAutoLock(event.target.value)}
                 >
                   {AUTO_LOCK_OPTIONS.map((option) => (
                     <option key={option} value={option}>
-                      {formatAutoLockOption(option)}
+                      {formatAutoLockOption(option, locale)}
                     </option>
                   ))}
                 </select>
@@ -215,12 +217,16 @@ export function SecurityPage() {
               <div className="session-security-control">
                 <div className="session-security-label">
                   <ClipboardCheck size={15} aria-hidden="true" />
-                  Clipboard auto-clear
+                  {t('security.clipboardLabel')}
                 </div>
                 <p>
-                  Secrets copied from your vault are automatically cleared after{' '}
-                  <strong>{clipboardSeconds} seconds</strong>, only if the
-                  clipboard still holds the copied value.
+                  {t('security.clipboardDescBefore')}
+                  <strong>
+                    {t('security.clipboardDescStrong', {
+                      seconds: clipboardSeconds,
+                    })}
+                  </strong>
+                  {t('security.clipboardDescAfter')}
                 </p>
               </div>
               <PinSettingsPanel />
@@ -235,7 +241,7 @@ export function SecurityPage() {
           <RecoveryKeyModal
             recoveryKey={generatedKey}
             onAcknowledged={() => void confirm()}
-            action="Confirm password change"
+            action={t('security.confirmRecoveryAction')}
             replacing
             onCancel={cancel}
           />

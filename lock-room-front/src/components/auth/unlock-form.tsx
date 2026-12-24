@@ -4,6 +4,7 @@ import { Delete, KeyRound } from 'lucide-react'
 import { AuthLayout } from './auth-layout'
 import { AuthSubmit } from './auth-field'
 import { PinCodeInput } from './pin-code-input'
+import { useI18n } from '@/lib/i18n'
 import {
   PIN_MAX_ATTEMPTS,
   PIN_MAX_LENGTH,
@@ -17,13 +18,20 @@ import { vaultKeyStore } from '@/stores/vault-key-store'
 const KEYPAD_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
 const ATTEMPT_SLOTS = Array.from({ length: PIN_MAX_ATTEMPTS }, (_, i) => i)
 
+type UnlockErrorState =
+  | { kind: 'length' }
+  | { kind: 'invalid'; remaining: number }
+  | { kind: 'remaining'; remaining: number }
+  | null
+
 export function UnlockForm() {
+  const { t, tPlural } = useI18n()
   const navigate = useNavigate()
   const [pin, setPin] = useState('')
   const [pending, setPending] = useState(false)
   const [accountName, setAccountName] = useState<string | null>(null)
   const [remainingAttempts, setRemainingAttempts] = useState(PIN_MAX_ATTEMPTS)
-  const [error, setError] = useState<string | null>(null)
+  const [errorState, setErrorState] = useState<UnlockErrorState>(null)
   const [shakeKey, setShakeKey] = useState(0)
 
   useEffect(() => {
@@ -39,9 +47,7 @@ export function UnlockForm() {
       const remaining = Math.max(0, PIN_MAX_ATTEMPTS - record.failedAttempts)
       setRemainingAttempts(remaining)
       if (record.failedAttempts > 0) {
-        setError(
-          `${remaining} ${remaining === 1 ? 'attempt' : 'attempts'} remaining before full sign-in is required.`,
-        )
+        setErrorState({ kind: 'remaining', remaining })
       }
     })
     return () => {
@@ -56,7 +62,7 @@ export function UnlockForm() {
 
   const updatePin = (digits: string) => {
     setPin(digits)
-    if (error) setError(null)
+    if (errorState) setErrorState(null)
   }
 
   const appendDigit = (digit: string) => {
@@ -79,13 +85,11 @@ export function UnlockForm() {
     if (pending) return
     if (!isValidPin(pin)) {
       setShakeKey((prev) => prev + 1)
-      setError(
-        `Enter a ${PIN_MIN_LENGTH} to ${PIN_MAX_LENGTH}-digit numeric PIN.`,
-      )
+      setErrorState({ kind: 'length' })
       return
     }
     setPending(true)
-    setError(null)
+    setErrorState(null)
     try {
       const result = await vaultKeyStore.unlockWithPin(pin)
       if (result.status === 'unlocked') {
@@ -96,9 +100,7 @@ export function UnlockForm() {
         setPin('')
         setRemainingAttempts(result.remainingAttempts)
         setShakeKey((prev) => prev + 1)
-        setError(
-          `Invalid PIN. ${result.remainingAttempts} ${result.remainingAttempts === 1 ? 'attempt' : 'attempts'} remaining.`,
-        )
+        setErrorState({ kind: 'invalid', remaining: result.remainingAttempts })
         return
       }
       clearClientSessionState()
@@ -108,10 +110,25 @@ export function UnlockForm() {
     }
   }
 
+  const errorMessage = !errorState
+    ? null
+    : errorState.kind === 'length'
+      ? t('unlock.error.invalidLength', {
+          min: PIN_MIN_LENGTH,
+          max: PIN_MAX_LENGTH,
+        })
+      : errorState.kind === 'invalid'
+        ? tPlural('unlock.error.invalidPin', errorState.remaining)
+        : tPlural('unlock.error.remainingBeforeSignIn', errorState.remaining)
+
   const lengthStatus =
     pin.length === 0
-      ? `${PIN_MIN_LENGTH}–${PIN_MAX_LENGTH} digits`
-      : `${pin.length} / ${PIN_MIN_LENGTH}–${PIN_MAX_LENGTH}`
+      ? t('unlock.digitsRange', { min: PIN_MIN_LENGTH, max: PIN_MAX_LENGTH })
+      : t('unlock.digitsCount', {
+          count: pin.length,
+          min: PIN_MIN_LENGTH,
+          max: PIN_MAX_LENGTH,
+        })
 
   return (
     <AuthLayout screen="unlock" paused={pending}>
@@ -119,14 +136,17 @@ export function UnlockForm() {
         <div className="unlock-meta">
           {accountName ? (
             <p className="unlock-account" role="status">
-              Signed in as <strong>{accountName}</strong>
+              {t('unlock.signedInAs')} <strong>{accountName}</strong>
             </p>
           ) : (
             <span />
           )}
           <div
             className="unlock-attempts"
-            aria-label={`${remainingAttempts} of ${PIN_MAX_ATTEMPTS} PIN attempts remaining`}
+            aria-label={t('unlock.attemptsAria', {
+              remaining: remainingAttempts,
+              max: PIN_MAX_ATTEMPTS,
+            })}
           >
             <span className="unlock-attempt-pips" aria-hidden="true">
               {ATTEMPT_SLOTS.map((index) => (
@@ -149,11 +169,11 @@ export function UnlockForm() {
         <div className="unlock-pin-stack">
           <PinCodeInput
             id="unlock-pin"
-            label="Quick PIN"
+            label={t('unlock.quickPin')}
             value={pin}
             onChange={updatePin}
             autoFocus
-            invalid={Boolean(error)}
+            invalid={Boolean(errorMessage)}
             shakeKey={shakeKey}
             disabled={pending}
             statusText={lengthStatus}
@@ -163,7 +183,7 @@ export function UnlockForm() {
           <div
             className="pin-keypad"
             role="group"
-            aria-label="Numeric PIN keypad"
+            aria-label={t('unlock.keypadAria')}
           >
             {KEYPAD_DIGITS.map((digit) => (
               <button
@@ -179,11 +199,11 @@ export function UnlockForm() {
             <button
               type="button"
               className="pin-key pin-key--action"
-              aria-label="Clear PIN"
+              aria-label={t('unlock.clearPin')}
               disabled={pending || pin.length === 0}
               onClick={clearDigits}
             >
-              CLR
+              {t('unlock.clearKey')}
             </button>
             <button
               type="button"
@@ -196,7 +216,7 @@ export function UnlockForm() {
             <button
               type="button"
               className="pin-key pin-key--action"
-              aria-label="Backspace"
+              aria-label={t('unlock.backspace')}
               disabled={pending || pin.length === 0}
               onClick={backspaceDigit}
             >
@@ -205,21 +225,22 @@ export function UnlockForm() {
           </div>
         </div>
 
-        {error && (
+        {errorMessage && (
           <p className="auth-error" role="alert">
-            {error}
+            {errorMessage}
           </p>
         )}
-        <AuthSubmit pending={pending} label="Unlock vault" />
+        <AuthSubmit pending={pending} label={t('unlock.submit')} />
       </form>
       <div className="auth-switch">
-        <span>Forgot your PIN?</span>
+        <span>{t('unlock.forgotPin')}</span>
         <button
           type="button"
           className="unlock-master-button"
           onClick={useMasterPassword}
         >
-          <KeyRound size={15} aria-hidden="true" /> Use master password
+          <KeyRound size={15} aria-hidden="true" />{' '}
+          {t('unlock.useMasterPassword')}
         </button>
       </div>
     </AuthLayout>

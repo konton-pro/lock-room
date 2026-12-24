@@ -6,6 +6,7 @@ import {
   createVaultBodyQueryOptions,
   isDecryptFailure,
 } from '@/hooks/vault-card-utils'
+import { useI18n } from '@/lib/i18n'
 import {
   ENTRY_TYPE_DEFAULT_ICON,
   convertEntryBodyType,
@@ -37,25 +38,28 @@ export function EditEntryModal({
   suggestedTags = [],
   onClose,
 }: Props) {
+  const { t } = useI18n()
   const bodyQuery = useQuery(createVaultBodyQueryOptions(item))
   const loaded = bodyQuery.data
   const unavailable =
     bodyQuery.isError || (loaded !== undefined && isDecryptFailure(loaded))
   return (
-    <VaultDialog tag={formattedId} title="Edit entry." onClose={onClose}>
+    <VaultDialog
+      tag={formattedId}
+      title={t('entry.editTitle')}
+      onClose={onClose}
+    >
       {unavailable ? (
         <>
-          <p role="alert">
-            This entry can’t be edited because its content is unavailable.
-          </p>
+          <p role="alert">{t('entry.unavailableEdit')}</p>
           <div className="bottom">
             <button type="button" className="ghost" onClick={onClose}>
-              Close
+              {t('common.close')}
             </button>
           </div>
         </>
       ) : loaded === undefined ? (
-        <p role="status">Loading…</p>
+        <p role="status">{t('common.loading')}</p>
       ) : (
         <EditEntryForm
           id={item.cuid}
@@ -85,6 +89,7 @@ function EditEntryForm({
   suggestedTags: string[]
   onClose: () => void
 }) {
+  const { t } = useI18n()
   const initialParsed = useMemo(
     () => parseVaultBody(initialBody),
     [initialBody],
@@ -137,13 +142,13 @@ function EditEntryForm({
     >
       <fieldset disabled={update.isPending}>
         <label>
-          Entry title
+          {t('entry.titleLabel')}
           <input
             value={title}
             autoFocus
             onChange={(event) => setTitle(event.target.value)}
             required
-            placeholder="Label your entry"
+            placeholder={t('entry.titlePlaceholder')}
           />
         </label>
         <EntryTypeFields
@@ -153,7 +158,7 @@ function EditEntryForm({
         />
         <div className="entry-meta-section">
           <div className="entry-section-divider" aria-hidden="true">
-            <span>[ Metadata ]</span>
+            <span>[ {t('entry.metadata')} ]</span>
           </div>
           <IconPicker title={title} icon={icon} onChange={setIcon} />
           <div className="favorite-field">
@@ -168,7 +173,7 @@ function EditEntryForm({
               onClick={() => setFavorite((value) => !value)}
             >
               <Star />
-              {favorite ? 'Favorited' : 'Mark as favorite'}
+              {favorite ? t('entry.favorited') : t('entry.markFavorite')}
             </button>
           </div>
           <TagEditor
@@ -177,19 +182,18 @@ function EditEntryForm({
             suggestions={suggestedTags}
           />
         </div>
-        {update.isError && (
-          <p role="alert">Couldn’t save your changes. Try again.</p>
-        )}
+        {update.isError && <p role="alert">{t('entry.saveChangesError')}</p>}
         <div className="bottom">
           <button type="button" className="ghost" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
             disabled={!valid || !changed}
             className="primary"
           >
-            {update.isPending ? 'Saving…' : 'Save changes'} <Save />
+            {update.isPending ? t('common.saving') : t('entry.saveChanges')}{' '}
+            <Save />
           </button>
         </div>
       </fieldset>

@@ -3,68 +3,77 @@ import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { VaultArt } from '@/components/landing/vault-art'
 import { ClientStatus } from '@/components/landing/site-elements'
+import { LanguageToggle } from '@/components/ui/language-toggle'
 import landingCss from '@/components/landing/landing.css?url'
 import { useRedirectAuthenticated } from '@/hooks/use-redirect-authenticated'
-import { formatPageTitle } from '@/lib/page-title'
+import { useI18n } from '@/lib/i18n'
+import type { TranslationKey } from '@/lib/i18n'
 import authCss from './auth.css?url'
 
-export const authHead = (pageTitle?: string) => ({
-  meta: pageTitle ? [{ title: formatPageTitle(pageTitle) }] : undefined,
+export const authHead = () => ({
   links: [landingCss, authCss].map((href) => ({ rel: 'stylesheet', href })),
 })
 
 const screens = {
   login: {
-    label: 'Authentication',
-    title: 'Welcome back.',
-    intro: 'Sign in to access your encrypted vault.',
+    labelKey: 'auth.login.label',
+    titleKey: 'auth.login.title',
+    introKey: 'auth.login.intro',
     status: 'VAULT_ACCESS',
     shape: 'fingerprint',
-    caption: 'Your secrets.',
+    captionKey: 'auth.login.caption',
   },
   register: {
-    label: 'Registration',
-    title: 'Create your vault.',
-    intro: 'One private vault for all your secrets.',
+    labelKey: 'auth.register.label',
+    titleKey: 'auth.register.title',
+    introKey: 'auth.register.intro',
     status: 'CREATE_VAULT',
     shape: 'key',
-    caption: 'Your keys.',
+    captionKey: 'auth.register.caption',
   },
   verify: {
-    label: 'Recovery · 01 / 02',
-    title: 'Recover access.',
-    intro:
-      'Enter your email and the recovery key you saved when you created your vault.',
+    labelKey: 'auth.verify.label',
+    titleKey: 'auth.verify.title',
+    introKey: 'auth.verify.intro',
     status: 'VERIFY_KEY',
     shape: 'key',
-    caption: 'Your keys.',
+    captionKey: 'auth.verify.caption',
   },
   generator: {
-    label: 'Tools',
-    title: 'Password generator.',
-    intro: 'Generated in your browser. Only your settings are saved.',
+    labelKey: 'auth.generator.label',
+    titleKey: 'auth.generator.title',
+    introKey: 'auth.generator.intro',
     status: 'GENERATOR',
     shape: 'key',
-    caption: 'Your keys.',
+    captionKey: 'auth.generator.caption',
   },
   reset: {
-    label: 'Recovery · 02 / 02',
-    title: 'New password.',
-    intro:
-      'Your recovery key is verified. Choose a new master password for your vault.',
+    labelKey: 'auth.reset.label',
+    titleKey: 'auth.reset.title',
+    introKey: 'auth.reset.intro',
     status: 'RESET_PASSWORD',
     shape: 'fingerprint',
-    caption: 'Your secrets.',
+    captionKey: 'auth.reset.caption',
   },
   unlock: {
-    label: 'Quick Unlock',
-    title: 'Unlock vault.',
-    intro: 'Enter your PIN to decrypt your vault on this browser.',
+    labelKey: 'auth.unlock.label',
+    titleKey: 'auth.unlock.title',
+    introKey: 'auth.unlock.intro',
     status: 'PIN_UNLOCK',
     shape: 'keypad',
-    caption: 'Your keys.',
+    captionKey: 'auth.unlock.caption',
   },
-} as const
+} as const satisfies Record<
+  string,
+  {
+    labelKey: TranslationKey
+    titleKey: TranslationKey
+    introKey: TranslationKey
+    status: string
+    shape: 'fingerprint' | 'key' | 'keypad'
+    captionKey: TranslationKey
+  }
+>
 
 export function AuthLayout({
   screen = 'login',
@@ -76,6 +85,7 @@ export function AuthLayout({
   paused?: boolean
 }) {
   useRedirectAuthenticated(screen !== 'generator' && screen !== 'unlock')
+  const { t } = useI18n()
   const content = screens[screen]
   const recovering = screen === 'verify' || screen === 'reset'
   return (
@@ -87,31 +97,36 @@ export function AuthLayout({
         <Link to="/" className="brand">
           <span>[</span> LOCK-ROOM <span>]</span>
         </Link>
-        <Link to="/" className="site-link">
-          <ArrowLeft size={16} /> Back to home
-        </Link>
+        <div className="auth-header-actions">
+          <LanguageToggle compact />
+          <Link to="/" className="site-link">
+            <ArrowLeft size={16} /> {t('common.backHome')}
+          </Link>
+        </div>
       </header>
       <main className="auth-main">
         <section className="auth-panel">
-          <p className="auth-label">[ {content.label} ]</p>
-          <h1 aria-live="polite">{content.title}</h1>
-          <p className="auth-intro">{content.intro}</p>
+          <p className="auth-label">[ {t(content.labelKey)} ]</p>
+          <h1 aria-live="polite">{t(content.titleKey)}</h1>
+          <p className="auth-intro">{t(content.introKey)}</p>
           {children}
           {screen !== 'unlock' && (
             <div className="auth-switch">
               {recovering ? (
                 <Link to="/login">
-                  <ArrowLeft size={15} /> Back to login
+                  <ArrowLeft size={15} /> {t('common.backToLogin')}
                 </Link>
               ) : (
                 <>
                   {screen === 'register'
-                    ? 'Already have a vault?'
+                    ? t('auth.switch.alreadyHave')
                     : screen === 'generator'
-                      ? 'Need somewhere safe to keep it?'
-                      : 'New to Lock Room?'}
+                      ? t('auth.switch.needSafe')
+                      : t('auth.switch.newHere')}
                   <Link to={screen === 'register' ? '/login' : '/register'}>
-                    {screen === 'register' ? 'Sign in' : 'Create vault'}{' '}
+                    {screen === 'register'
+                      ? t('auth.switch.signIn')
+                      : t('auth.switch.createVault')}{' '}
                     <ArrowUpRight size={15} />
                   </Link>
                 </>
@@ -122,7 +137,7 @@ export function AuthLayout({
         <div className="auth-art">
           <VaultArt shape={content.shape} paused={paused} />
           <div aria-hidden="true" className="site-label">
-            {content.caption}
+            {t(content.captionKey)}
           </div>
         </div>
       </main>

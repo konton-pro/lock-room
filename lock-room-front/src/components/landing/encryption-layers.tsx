@@ -1,9 +1,25 @@
 import { useId } from 'react'
+import { useI18n } from '@/lib/i18n'
 
 const layers = [
-  { id: 'server', label: 'Server', detail: 'Layer 02', y: 314 },
-  { id: 'browser', label: 'Browser', detail: 'Layer 01', y: 209 },
-  { id: 'entry', label: 'Your entry', detail: 'Plaintext', y: 104 },
+  {
+    id: 'server',
+    labelKey: 'landing.arch.layer.server',
+    detailKey: 'landing.arch.layer.serverDetail',
+    y: 314,
+  },
+  {
+    id: 'browser',
+    labelKey: 'landing.arch.layer.browser',
+    detailKey: 'landing.arch.layer.browserDetail',
+    y: 209,
+  },
+  {
+    id: 'entry',
+    labelKey: 'landing.arch.layer.entry',
+    detailKey: 'landing.arch.layer.entryDetail',
+    y: 104,
+  },
 ] as const
 
 // The three faces share a projection so their corners stay aligned as the focus moves.
@@ -18,6 +34,7 @@ export function EncryptionLayers({
   layer: (typeof layers)[number]['id']
 }) {
   const uid = useId()
+  const { t } = useI18n()
   const activeLayer = layers.find(({ id }) => id === layer)!
   return (
     <svg className="encryption-layers" viewBox="0 0 660 430" aria-hidden="true">
@@ -75,7 +92,7 @@ export function EncryptionLayers({
           stroke="#666"
           strokeDasharray="3 6"
         />
-        {layers.map(({ id, label, detail, y }) => {
+        {layers.map(({ id, labelKey, detailKey, y }) => {
           const selected = id === layer
           const entry = id === 'entry'
           return (
@@ -147,7 +164,7 @@ export function EncryptionLayers({
                   fontSize="15"
                   letterSpacing="1"
                 >
-                  {label}
+                  {t(labelKey)}
                 </text>
                 <text
                   x="270"
@@ -157,7 +174,7 @@ export function EncryptionLayers({
                   fontSize="12"
                   letterSpacing="1"
                 >
-                  {detail}
+                  {t(detailKey)}
                 </text>
               </g>
             </g>
