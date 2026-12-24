@@ -1,3 +1,4 @@
+import { Install } from '@/components/install'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
@@ -229,6 +230,7 @@ export function SecurityPage() {
                 </p>
               </div>
               <PinSettingsPanel />
+              <Install placement="settings" />
             </div>
           </section>
         </main>

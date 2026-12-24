@@ -764,6 +764,15 @@ export const en = {
   'landing.faq.7.a2':
     '. The README includes instructions for running your own instance.',
 
+  'install.title': 'App',
+  'install.action': 'Install app',
+  'install.dismiss': 'Hide install shortcut',
+  'install.homeScreenSteps': 'In Safari, tap Share → Add to Home Screen → Add.',
+  'install.dockSteps':
+    'On macOS Sonoma 14 or later, open Safari and choose File → Add to Dock. If the option is missing, check your macOS version.',
+  'install.failed':
+    'We couldn’t open the installer. Look for the install option in your browser menu.',
+
   'landing.cta.title': 'Keep your secrets yours.',
 } as const
 

@@ -56,7 +56,11 @@ export function VaultArt({
   }, [shape, paused, enabled, animate])
 
   return (
-    <div className={className} ref={ref}>
+    <div
+      className={className}
+      ref={ref}
+      data-motion={paused || enabled === false ? 'paused' : 'active'}
+    >
       <i />
       <i />
       <i />

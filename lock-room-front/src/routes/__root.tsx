@@ -1,3 +1,5 @@
+import installScript from '@/lib/install-prompt.ts?bootstrap'
+import { Install, InstallProvider } from '@/components/install'
 import {
   HeadContent,
   Scripts,
@@ -40,6 +42,10 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     meta: [
       {
         charSet: 'utf-8',
+      },
+      {
+        name: 'theme-color',
+        content: '#030303',
       },
       {
         name: 'viewport',
@@ -113,6 +119,9 @@ function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      {!pathname.startsWith('/settings/') && (
+        <Install pathname={pathname} placement="floating" />
+      )}
       {!hasOwnLayout && <Header />}
       {children}
       {!hasOwnLayout && <Footer />}
@@ -141,6 +150,10 @@ const LocalizedDocument = ({ children }: { children: React.ReactNode }) => {
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
         />
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: installScript }}
+        />
         <PageMeta />
         <HeadContent />
       </head>
@@ -149,7 +162,9 @@ const LocalizedDocument = ({ children }: { children: React.ReactNode }) => {
         style={{ fontFamily: 'var(--font-mono)' }}
       >
         <TanStackQueryProvider>
-          <AppShell>{children}</AppShell>
+          <InstallProvider>
+            <AppShell>{children}</AppShell>
+          </InstallProvider>
           <TanStackDevtools
             config={{
               position: 'bottom-right',
