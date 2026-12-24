@@ -2,16 +2,17 @@ import { AuthLayout } from '@/components/auth/auth-layout'
 import { AuthField, AuthSubmit } from '@/components/auth/auth-field'
 import { useLoginForm } from '@/hooks/use-login-form'
 import type { LoginError } from '@/hooks/use-login-form'
+import { useI18n } from '@/lib/i18n'
+import type { TranslationKey } from '@/lib/i18n'
 
-const LOGIN_ERRORS: Record<LoginError, string> = {
-  credentials:
-    'Unable to sign in. Check your email and password and try again.',
-  'legacy-disabled':
-    'This vault needs a security upgrade. Use your recovery key to restore access.',
-  'rate-limited': 'Too many attempts. Wait a minute and try again.',
+const LOGIN_ERROR_KEYS: Record<LoginError, TranslationKey> = {
+  credentials: 'login.error.credentials',
+  'legacy-disabled': 'login.error.legacyDisabled',
+  'rate-limited': 'login.error.rateLimited',
 }
 
 export const LoginForm = () => {
+  const { t } = useI18n()
   const { form, error, isError, resetMutation } = useLoginForm()
 
   return (
@@ -32,8 +33,8 @@ export const LoginForm = () => {
               <AuthField
                 login
                 id={field.name}
-                label="Email address"
-                placeholder="you@example.com"
+                label={t('login.emailLabel')}
+                placeholder={t('login.emailPlaceholder')}
                 value={field.state.value}
                 onChange={field.handleChange}
                 onBlur={field.handleBlur}
@@ -46,8 +47,8 @@ export const LoginForm = () => {
               <AuthField
                 login
                 id={field.name}
-                label="Master password"
-                placeholder="Enter your password"
+                label={t('login.passwordLabel')}
+                placeholder={t('login.passwordPlaceholder')}
                 value={field.state.value}
                 onChange={field.handleChange}
                 onBlur={field.handleBlur}
@@ -58,11 +59,13 @@ export const LoginForm = () => {
         </div>
         {error && (
           <p className="auth-error" role="alert">
-            {LOGIN_ERRORS[error]}
+            {t(LOGIN_ERROR_KEYS[error])}
           </p>
         )}
         <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(pending) => <AuthSubmit pending={pending} label="Access vault" />}
+          {(pending) => (
+            <AuthSubmit pending={pending} label={t('login.submit')} />
+          )}
         </form.Subscribe>
       </form>
     </AuthLayout>

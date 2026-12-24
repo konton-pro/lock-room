@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import { PIN_MAX_LENGTH, PIN_MIN_LENGTH } from '@/lib/pin-unlock'
 
 interface PinCodeInputProps {
@@ -31,6 +32,7 @@ export function PinCodeInput({
   compact = false,
   disabled = false,
 }: PinCodeInputProps) {
+  const { t } = useI18n()
   const inputRef = useRef<HTMLInputElement>(null)
   const [focused, setFocused] = useState(false)
   const [visible, setVisible] = useState(false)
@@ -51,7 +53,7 @@ export function PinCodeInput({
             type="button"
             className="pin-visibility-btn"
             aria-controls={id}
-            aria-label={`${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
+            aria-label={`${visible ? t('common.hide') : t('common.show')} ${label.toLowerCase()}`}
             disabled={disabled}
             onClick={() => {
               setVisible((prev) => !prev)
@@ -61,12 +63,12 @@ export function PinCodeInput({
             {visible ? (
               <>
                 <EyeOff size={13} aria-hidden="true" />
-                <span>Hide</span>
+                <span>{t('common.hide')}</span>
               </>
             ) : (
               <>
                 <Eye size={13} aria-hidden="true" />
-                <span>Show</span>
+                <span>{t('common.show')}</span>
               </>
             )}
           </button>

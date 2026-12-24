@@ -4,6 +4,15 @@
   display: flex;
   flex-direction: column;
 }
+.auth-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+}
+.auth-page .site-header .site-link {
+  white-space: nowrap;
+}
 .auth-main {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -593,10 +602,14 @@
 @media (max-width: 800px) {
   .auth-page .site-header {
     height: 68px;
+    gap: 8px;
+  }
+  .auth-header-actions {
+    gap: 10px;
   }
   .auth-page .site-header .site-link {
     font-size: 10px;
-    gap: 8px;
+    gap: 6px;
   }
   .auth-main {
     display: flex;
@@ -705,5 +718,22 @@
   .recovery-dialog .site-button.primary {
     font-size: 12px;
     padding-inline: 8px;
+  }
+}
+@media (max-width: 480px) {
+  .auth-page .brand {
+    font-size: 14px;
+  }
+  .auth-header-actions {
+    gap: 8px;
+  }
+  .auth-page .site-header .site-link {
+    font-size: 9.5px;
+    gap: 4px;
+    letter-spacing: 0.02em;
+  }
+  .auth-page .site-header .site-link svg {
+    width: 13px;
+    height: 13px;
   }
 }

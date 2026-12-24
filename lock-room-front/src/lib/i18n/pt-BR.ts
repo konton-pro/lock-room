@@ -21,9 +21,137 @@ export const ptBR: Record<TranslationKey, string> = {
   'common.copy': 'Copiar',
   'common.copied': 'Copiado',
   'common.copying': 'Copiando',
+  'common.show': 'Mostrar',
   'common.hide': 'Ocultar',
+  'common.processing': 'Processando…',
+  'common.backHome': 'Voltar ao início',
+  'common.backToLogin': 'Voltar ao login',
   'common.entries.one': '{count} entrada',
   'common.entries.other': '{count} entradas',
+
+  // Auth layout & campos
+  'auth.login.label': 'Autenticação',
+  'auth.login.title': 'Bem-vindo de volta.',
+  'auth.login.intro': 'Entre para acessar seu cofre criptografado.',
+  'auth.login.caption': 'Seus segredos.',
+  'auth.register.label': 'Cadastro',
+  'auth.register.title': 'Crie seu cofre.',
+  'auth.register.intro': 'Um cofre privado para todos os seus segredos.',
+  'auth.register.caption': 'Suas chaves.',
+  'auth.verify.label': 'Recuperação · 01 / 02',
+  'auth.verify.title': 'Recuperar acesso.',
+  'auth.verify.intro':
+    'Informe seu e-mail e a chave de recuperação salva ao criar seu cofre.',
+  'auth.verify.caption': 'Suas chaves.',
+  'auth.generator.label': 'Ferramentas',
+  'auth.generator.title': 'Gerador de senhas.',
+  'auth.generator.intro':
+    'Gerado no seu navegador. Apenas suas preferências são salvas.',
+  'auth.generator.caption': 'Suas chaves.',
+  'auth.reset.label': 'Recuperação · 02 / 02',
+  'auth.reset.title': 'Nova senha.',
+  'auth.reset.intro':
+    'Chave de recuperação verificada. Escolha uma nova senha mestra para o seu cofre.',
+  'auth.reset.caption': 'Seus segredos.',
+  'auth.unlock.label': 'Desbloqueio rápido',
+  'auth.unlock.title': 'Desbloquear cofre.',
+  'auth.unlock.intro':
+    'Digite seu PIN para descriptografar seu cofre neste navegador.',
+  'auth.unlock.caption': 'Suas chaves.',
+  'auth.switch.alreadyHave': 'Já tem um cofre?',
+  'auth.switch.signIn': 'Entrar',
+  'auth.switch.needSafe': 'Precisa de um lugar seguro para guardar?',
+  'auth.switch.newHere': 'Novo no Lock Room?',
+  'auth.switch.createVault': 'Criar cofre',
+  'auth.field.forgotPassword': 'Esqueceu a senha?',
+  'auth.field.show': '[ VER ]',
+  'auth.field.hide': '[ OCULTAR ]',
+  'auth.field.min8Hint': 'Pelo menos 8 caracteres',
+  'auth.error.NAME_REQUIRED': 'Informe seu nome de exibição.',
+  'auth.error.INVALID_EMAIL_FORMAT': 'Informe um endereço de e-mail válido.',
+  'auth.error.MIN_8_CHARS_REQUIRED': 'Use pelo menos 8 caracteres.',
+  'auth.error.PASSWORDS_DO_NOT_MATCH': 'As senhas não coincidem.',
+  'auth.error.INVALID_RECOVERY_KEY_FORMAT':
+    'Informe todos os 64 caracteres da sua chave de recuperação.',
+
+  // Login
+  'login.emailLabel': 'Endereço de e-mail',
+  'login.emailPlaceholder': 'voce@exemplo.com',
+  'login.passwordLabel': 'Senha mestra',
+  'login.passwordPlaceholder': 'Digite sua senha',
+  'login.submit': 'Acessar cofre',
+  'login.error.credentials':
+    'Não foi possível entrar. Verifique seu e-mail e senha e tente novamente.',
+  'login.error.legacyDisabled':
+    'Este cofre precisa de uma atualização de segurança. Use sua chave de recuperação para restaurar o acesso.',
+  'login.error.rateLimited':
+    'Muitas tentativas. Aguarde um minuto e tente novamente.',
+
+  // Cadastro
+  'register.nameLabel': 'Nome de exibição',
+  'register.namePlaceholder': 'Seu nome',
+  'register.emailLabel': 'Endereço de e-mail',
+  'register.emailPlaceholder': 'voce@exemplo.com',
+  'register.passwordLabel': 'Senha mestra',
+  'register.passwordPlaceholder': 'Crie uma senha',
+  'register.confirmLabel': 'Confirmar senha',
+  'register.confirmPlaceholder': 'Repita sua senha',
+  'register.submit': 'Criar cofre',
+  'register.error': 'Não foi possível criar seu cofre. Tente novamente.',
+
+  // Modal de chave de recuperação
+  'recoveryModal.tag': 'Chave de recuperação',
+  'recoveryModal.titleNew': 'Salve sua nova chave.',
+  'recoveryModal.title': 'Salve sua chave.',
+  'recoveryModal.introReplace':
+    'Esta chave substitui a atual somente se a troca de senha for concluída. Guarde ambas até ver a confirmação.',
+  'recoveryModal.introInitial':
+    'Use esta chave para recuperar seu cofre caso esqueça sua senha mestra.',
+  'recoveryModal.introWarning':
+    'Guarde em um local seguro. Você não verá esta chave novamente.',
+  'recoveryModal.copyKey': 'Copiar chave',
+  'recoveryModal.download': 'Baixar',
+  'recoveryModal.copyFailed':
+    'Falha ao copiar. Selecione a chave manualmente ou faça o download.',
+  'recoveryModal.confirmCheckbox': 'Já salvei minha chave de recuperação.',
+  'recoveryModal.defaultAction': 'Continuar para o login',
+  'recoveryModal.cancelChange': 'Cancelar troca de senha',
+  'recoveryModal.fileContent':
+    'CHAVE DE RECUPERAÇÃO DO LOCK-ROOM\n\n{key}\n\nGuarde este arquivo em um lugar seguro. Não compartilhe com ninguém.',
+
+  // Recuperação
+  'recover.recoveryKeyLabel': 'Chave de recuperação',
+  'recover.recoveryKeyPlaceholder': 'Cole a chave de recuperação',
+  'recover.verifyError':
+    'Não foi possível validar seu e-mail e chave de recuperação. Verifique ambos e tente novamente.',
+  'recover.verifySubmit': 'Verificar chave',
+  'recover.newPasswordLabel': 'Nova senha mestra',
+  'recover.resetError':
+    'Não foi possível atualizar sua senha. Tente novamente.',
+  'recover.resetSubmit': 'Redefinir senha',
+
+  // Desbloqueio rápido (PIN)
+  'unlock.signedInAs': 'Conectado como',
+  'unlock.quickPin': 'PIN rápido',
+  'unlock.digitsRange': '{min}–{max} dígitos',
+  'unlock.digitsCount': '{count} / {min}–{max}',
+  'unlock.attemptsAria': '{remaining} de {max} tentativas de PIN restantes',
+  'unlock.keypadAria': 'Teclado numérico de PIN',
+  'unlock.clearPin': 'Limpar PIN',
+  'unlock.clearKey': 'LIMPAR',
+  'unlock.backspace': 'Apagar dígito',
+  'unlock.submit': 'Desbloquear cofre',
+  'unlock.forgotPin': 'Esqueceu seu PIN?',
+  'unlock.useMasterPassword': 'Usar senha mestra',
+  'unlock.error.invalidLength':
+    'Digite um PIN numérico de {min} a {max} dígitos.',
+  'unlock.error.invalidPin.one': 'PIN inválido. {count} tentativa restante.',
+  'unlock.error.invalidPin.other':
+    'PIN inválido. {count} tentativas restantes.',
+  'unlock.error.remainingBeforeSignIn.one':
+    '{count} tentativa restante antes de exigir login completo.',
+  'unlock.error.remainingBeforeSignIn.other':
+    '{count} tentativas restantes antes de exigir login completo.',
 
   // Barra superior e cabeçalho do dashboard
   'topbar.account': 'Conta',

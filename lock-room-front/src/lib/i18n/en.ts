@@ -19,9 +19,132 @@ export const en = {
   'common.copy': 'Copy',
   'common.copied': 'Copied',
   'common.copying': 'Copying',
+  'common.show': 'Show',
   'common.hide': 'Hide',
+  'common.processing': 'Processing…',
+  'common.backHome': 'Back to home',
+  'common.backToLogin': 'Back to login',
   'common.entries.one': '{count} entry',
   'common.entries.other': '{count} entries',
+
+  // Auth layout & fields
+  'auth.login.label': 'Authentication',
+  'auth.login.title': 'Welcome back.',
+  'auth.login.intro': 'Sign in to access your encrypted vault.',
+  'auth.login.caption': 'Your secrets.',
+  'auth.register.label': 'Registration',
+  'auth.register.title': 'Create your vault.',
+  'auth.register.intro': 'One private vault for all your secrets.',
+  'auth.register.caption': 'Your keys.',
+  'auth.verify.label': 'Recovery · 01 / 02',
+  'auth.verify.title': 'Recover access.',
+  'auth.verify.intro':
+    'Enter your email and the recovery key you saved when you created your vault.',
+  'auth.verify.caption': 'Your keys.',
+  'auth.generator.label': 'Tools',
+  'auth.generator.title': 'Password generator.',
+  'auth.generator.intro':
+    'Generated in your browser. Only your settings are saved.',
+  'auth.generator.caption': 'Your keys.',
+  'auth.reset.label': 'Recovery · 02 / 02',
+  'auth.reset.title': 'New password.',
+  'auth.reset.intro':
+    'Your recovery key is verified. Choose a new master password for your vault.',
+  'auth.reset.caption': 'Your secrets.',
+  'auth.unlock.label': 'Quick Unlock',
+  'auth.unlock.title': 'Unlock vault.',
+  'auth.unlock.intro': 'Enter your PIN to decrypt your vault on this browser.',
+  'auth.unlock.caption': 'Your keys.',
+  'auth.switch.alreadyHave': 'Already have a vault?',
+  'auth.switch.signIn': 'Sign in',
+  'auth.switch.needSafe': 'Need somewhere safe to keep it?',
+  'auth.switch.newHere': 'New to Lock Room?',
+  'auth.switch.createVault': 'Create vault',
+  'auth.field.forgotPassword': 'Forgot password?',
+  'auth.field.show': '[ SHOW ]',
+  'auth.field.hide': '[ HIDE ]',
+  'auth.field.min8Hint': 'At least 8 characters',
+  'auth.error.NAME_REQUIRED': 'Enter your display name.',
+  'auth.error.INVALID_EMAIL_FORMAT': 'Enter a valid email address.',
+  'auth.error.MIN_8_CHARS_REQUIRED': 'Use at least 8 characters.',
+  'auth.error.PASSWORDS_DO_NOT_MATCH': 'Passwords do not match.',
+  'auth.error.INVALID_RECOVERY_KEY_FORMAT':
+    'Enter all 64 characters of your recovery key.',
+
+  // Login
+  'login.emailLabel': 'Email address',
+  'login.emailPlaceholder': 'you@example.com',
+  'login.passwordLabel': 'Master password',
+  'login.passwordPlaceholder': 'Enter your password',
+  'login.submit': 'Access vault',
+  'login.error.credentials':
+    'Unable to sign in. Check your email and password and try again.',
+  'login.error.legacyDisabled':
+    'This vault needs a security upgrade. Use your recovery key to restore access.',
+  'login.error.rateLimited': 'Too many attempts. Wait a minute and try again.',
+
+  // Register
+  'register.nameLabel': 'Display name',
+  'register.namePlaceholder': 'Your name',
+  'register.emailLabel': 'Email address',
+  'register.emailPlaceholder': 'you@example.com',
+  'register.passwordLabel': 'Master password',
+  'register.passwordPlaceholder': 'Create a password',
+  'register.confirmLabel': 'Confirm password',
+  'register.confirmPlaceholder': 'Repeat your password',
+  'register.submit': 'Create vault',
+  'register.error': 'Unable to create your vault. Please try again.',
+
+  // Recovery key modal
+  'recoveryModal.tag': 'Recovery key',
+  'recoveryModal.titleNew': 'Save your new key.',
+  'recoveryModal.title': 'Save your key.',
+  'recoveryModal.introReplace':
+    'This key replaces your current recovery key only if the password change succeeds. Keep both until you see confirmation.',
+  'recoveryModal.introInitial':
+    'Use this key to recover your vault if you forget your master password.',
+  'recoveryModal.introWarning':
+    'Save it somewhere safe. You won’t see it again.',
+  'recoveryModal.copyKey': 'Copy key',
+  'recoveryModal.download': 'Download',
+  'recoveryModal.copyFailed':
+    'Copy failed. Select the key manually or download it.',
+  'recoveryModal.confirmCheckbox': 'I’ve saved my recovery key.',
+  'recoveryModal.defaultAction': 'Continue to login',
+  'recoveryModal.cancelChange': 'Cancel password change',
+  'recoveryModal.fileContent':
+    'LOCK-ROOM RECOVERY KEY\n\n{key}\n\nStore this file in a safe place. Do not share it with anyone.',
+
+  // Recover
+  'recover.recoveryKeyLabel': 'Recovery key',
+  'recover.recoveryKeyPlaceholder': 'Paste your recovery key',
+  'recover.verifyError':
+    'Unable to verify your email and recovery key. Check both and try again.',
+  'recover.verifySubmit': 'Verify key',
+  'recover.newPasswordLabel': 'New master password',
+  'recover.resetError': 'Unable to update your password. Please try again.',
+  'recover.resetSubmit': 'Reset password',
+
+  // Unlock (Quick PIN)
+  'unlock.signedInAs': 'Signed in as',
+  'unlock.quickPin': 'Quick PIN',
+  'unlock.digitsRange': '{min}–{max} digits',
+  'unlock.digitsCount': '{count} / {min}–{max}',
+  'unlock.attemptsAria': '{remaining} of {max} PIN attempts remaining',
+  'unlock.keypadAria': 'Numeric PIN keypad',
+  'unlock.clearPin': 'Clear PIN',
+  'unlock.clearKey': 'CLR',
+  'unlock.backspace': 'Backspace',
+  'unlock.submit': 'Unlock vault',
+  'unlock.forgotPin': 'Forgot your PIN?',
+  'unlock.useMasterPassword': 'Use master password',
+  'unlock.error.invalidLength': 'Enter a {min} to {max}-digit numeric PIN.',
+  'unlock.error.invalidPin.one': 'Invalid PIN. {count} attempt remaining.',
+  'unlock.error.invalidPin.other': 'Invalid PIN. {count} attempts remaining.',
+  'unlock.error.remainingBeforeSignIn.one':
+    '{count} attempt remaining before full sign-in is required.',
+  'unlock.error.remainingBeforeSignIn.other':
+    '{count} attempts remaining before full sign-in is required.',
 
   // Dashboard top bar & hero
   'topbar.account': 'Account',

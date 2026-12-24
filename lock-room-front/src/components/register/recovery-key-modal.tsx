@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { formatRecoveryKey } from '@/lib/crypto/recovery-crypto'
+import { useI18n } from '@/lib/i18n'
 
 export function RecoveryKeyModal({
   recoveryKey,
   onAcknowledged,
-  action = 'Continue to login',
+  action,
   replacing = false,
   onCancel,
 }: {
@@ -15,6 +16,7 @@ export function RecoveryKeyModal({
   replacing?: boolean
   onCancel?: () => void
 }) {
+  const { t } = useI18n()
   const dialog = useRef<HTMLDialogElement>(null)
   const [confirmed, setConfirmed] = useState(false)
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>(
@@ -45,10 +47,8 @@ export function RecoveryKeyModal({
 
   const download = () => {
     const file = new Blob(
-      [
-        `LOCK-ROOM RECOVERY KEY\n\n${formatted}\n\nStore this file in a safe place. Do not share it with anyone.`,
-      ],
-      { type: 'text/plain' },
+      [t('recoveryModal.fileContent', { key: formatted })],
+      { type: 'text/plain;charset=utf-8' },
     )
     const link = document.createElement('a')
     link.href = URL.createObjectURL(file)
@@ -65,15 +65,15 @@ export function RecoveryKeyModal({
       aria-describedby="recovery-description"
       onCancel={(e) => e.preventDefault()}
     >
-      <p className="auth-label">[ Recovery key ]</p>
+      <p className="auth-label">[ {t('recoveryModal.tag')} ]</p>
       <h2 id="recovery-title">
-        {replacing ? 'Save your new key.' : 'Save your key.'}
+        {replacing ? t('recoveryModal.titleNew') : t('recoveryModal.title')}
       </h2>
       <p className="auth-intro" id="recovery-description">
         {replacing
-          ? 'This key replaces your current recovery key only if the password change succeeds. Keep both until you see confirmation.'
-          : 'Use this key to recover your vault if you forget your master password.'}{' '}
-        Save it somewhere safe. You won’t see it again.
+          ? t('recoveryModal.introReplace')
+          : t('recoveryModal.introInitial')}{' '}
+        {t('recoveryModal.introWarning')}
       </p>
       <code className="recovery-code" dir="ltr">
         {formatted}
@@ -85,15 +85,17 @@ export function RecoveryKeyModal({
           onClick={copy}
           aria-live="polite"
         >
-          {copyStatus === 'copied' ? 'Copied' : 'Copy key'}
+          {copyStatus === 'copied'
+            ? t('common.copied')
+            : t('recoveryModal.copyKey')}
         </button>
         <button className="site-button" type="button" onClick={download}>
-          Download
+          {t('recoveryModal.download')}
         </button>
       </div>
       {copyStatus === 'failed' && (
         <p role="alert" className="auth-error">
-          Copy failed. Select the key manually or download it.
+          {t('recoveryModal.copyFailed')}
         </p>
       )}
       <label className="recovery-confirm flex items-center gap-3">
@@ -102,7 +104,7 @@ export function RecoveryKeyModal({
           checked={confirmed}
           onChange={(e) => setConfirmed(e.target.checked)}
         />
-        I’ve saved my recovery key.
+        {t('recoveryModal.confirmCheckbox')}
       </label>
       <button
         className="site-button primary"
@@ -110,11 +112,11 @@ export function RecoveryKeyModal({
         disabled={!confirmed}
         onClick={onAcknowledged}
       >
-        {action} <ArrowRight size={20} />
+        {action ?? t('recoveryModal.defaultAction')} <ArrowRight size={20} />
       </button>
       {onCancel && (
         <button className="cancel-change" type="button" onClick={onCancel}>
-          Cancel password change
+          {t('recoveryModal.cancelChange')}
         </button>
       )}
     </dialog>

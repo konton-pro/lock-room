@@ -1,8 +1,10 @@
 import { AuthField, AuthSubmit } from '@/components/auth/auth-field'
 import { AuthLayout } from '@/components/auth/auth-layout'
 import { useRecoverForm } from '@/hooks/use-recover-form'
+import { useI18n } from '@/lib/i18n'
 
 export function RecoverForm() {
+  const { t } = useI18n()
   const { step, verifyForm, resetForm, error, clearError } = useRecoverForm()
   return (
     <AuthLayout screen={step}>
@@ -21,8 +23,8 @@ export function RecoverForm() {
               {(field) => (
                 <AuthField
                   id="email"
-                  label="Email address"
-                  placeholder="you@example.com"
+                  label={t('login.emailLabel')}
+                  placeholder={t('login.emailPlaceholder')}
                   value={field.state.value}
                   onChange={field.handleChange}
                   onBlur={field.handleBlur}
@@ -34,8 +36,8 @@ export function RecoverForm() {
               {(field) => (
                 <AuthField
                   id="recoveryKey"
-                  label="Recovery key"
-                  placeholder="Paste your recovery key"
+                  label={t('recover.recoveryKeyLabel')}
+                  placeholder={t('recover.recoveryKeyPlaceholder')}
                   value={field.state.value}
                   onChange={field.handleChange}
                   onBlur={field.handleBlur}
@@ -46,12 +48,13 @@ export function RecoverForm() {
           </div>
           {error && (
             <p className="auth-error" role="alert">
-              Unable to verify your email and recovery key. Check both and try
-              again.
+              {t('recover.verifyError')}
             </p>
           )}
           <verifyForm.Subscribe selector={(state) => state.isSubmitting}>
-            {(pending) => <AuthSubmit label="Verify key" pending={pending} />}
+            {(pending) => (
+              <AuthSubmit label={t('recover.verifySubmit')} pending={pending} />
+            )}
           </verifyForm.Subscribe>
         </form>
       ) : (
@@ -69,8 +72,8 @@ export function RecoverForm() {
               {(field) => (
                 <AuthField
                   id="newPassword"
-                  label="New master password"
-                  placeholder="Create a password"
+                  label={t('recover.newPasswordLabel')}
+                  placeholder={t('register.passwordPlaceholder')}
                   value={field.state.value}
                   onChange={field.handleChange}
                   onBlur={field.handleBlur}
@@ -82,8 +85,8 @@ export function RecoverForm() {
               {(field) => (
                 <AuthField
                   id="confirmPassword"
-                  label="Confirm password"
-                  placeholder="Repeat your password"
+                  label={t('register.confirmLabel')}
+                  placeholder={t('register.confirmPlaceholder')}
                   value={field.state.value}
                   onChange={field.handleChange}
                   onBlur={field.handleBlur}
@@ -94,12 +97,12 @@ export function RecoverForm() {
           </div>
           {error && (
             <p className="auth-error" role="alert">
-              Unable to update your password. Please try again.
+              {t('recover.resetError')}
             </p>
           )}
           <resetForm.Subscribe selector={(state) => state.isSubmitting}>
             {(pending) => (
-              <AuthSubmit label="Reset password" pending={pending} />
+              <AuthSubmit label={t('recover.resetSubmit')} pending={pending} />
             )}
           </resetForm.Subscribe>
         </form>
