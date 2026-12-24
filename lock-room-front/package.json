@@ -1,6 +1,6 @@
 {
   "name": "lock-room-front",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "private": true,
   "packageManager": "pnpm@11.7.0",
   "type": "module",
