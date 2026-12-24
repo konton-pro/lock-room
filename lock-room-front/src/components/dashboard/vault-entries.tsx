@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import type { ReactNode } from 'react'
 import { Star, Tag } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import type { VaultHeader } from '@/lib/vault-header'
 import { formatId, normalizeSearchText } from './dashboard-utils'
 
@@ -30,6 +31,7 @@ export function VaultEntries<T extends { cuid: string; createdAt: string }>({
   loadingHeaders,
   children,
 }: Props<T>) {
+  const { t } = useI18n()
   const tagMap = new Map<string, { tag: string; count: number }>()
   for (const { header } of entries) {
     if (!header?.tags.length) continue
@@ -74,10 +76,14 @@ export function VaultEntries<T extends { cuid: string; createdAt: string }>({
     (availableTags.length > 0 || normalizedSelectedTag !== null)
 
   const tagFilterBar = showTagFilter && onSelectTag && (
-    <div className="tag-filter-bar" role="group" aria-label="Filter by tag">
+    <div
+      className="tag-filter-bar"
+      role="group"
+      aria-label={t('entries.filterByTag')}
+    >
       <span className="tag-filter-label">
         <Tag />
-        Tags
+        {t('entries.tags')}
       </span>
       <button
         type="button"
@@ -87,7 +93,7 @@ export function VaultEntries<T extends { cuid: string; createdAt: string }>({
         aria-pressed={normalizedSelectedTag === null}
         onClick={() => onSelectTag(null)}
       >
-        All
+        {t('entries.all')}
       </button>
       {availableTags.map(({ tag, count }) => {
         const active = tag.toLocaleLowerCase() === normalizedSelectedTag
@@ -112,7 +118,7 @@ export function VaultEntries<T extends { cuid: string; createdAt: string }>({
       <>
         {tagFilterBar}
         <div className="empty" role="status">
-          Loading entries…
+          {t('dashboard.loadingEntries')}
         </div>
       </>
     )
@@ -120,25 +126,28 @@ export function VaultEntries<T extends { cuid: string; createdAt: string }>({
   if (!matches.length) {
     const emptyDetail =
       trimmedQuery && selectedTag
-        ? `No entries match “${trimmedQuery}” in #${selectedTag}.`
+        ? t('entries.noMatchQueryTag', {
+            query: trimmedQuery,
+            tag: selectedTag,
+          })
         : trimmedQuery
-          ? `No entries match “${trimmedQuery}”.`
+          ? t('entries.noMatchQuery', { query: trimmedQuery })
           : selectedTag
-            ? `No entries tagged #${selectedTag}.`
+            ? t('entries.noMatchTag', { tag: selectedTag })
             : null
     const resetLabel = !entries.length
-      ? 'New entry'
+      ? t('toolbar.newEntry')
       : selectedTag && trimmedQuery
-        ? 'Clear filters'
+        ? t('entries.clearFilters')
         : selectedTag
-          ? 'Clear filter'
-          : 'Clear search'
+          ? t('entries.clearFilter')
+          : t('entries.clearSearch')
     return (
       <>
         {tagFilterBar}
         <div className="empty" role="status">
           <h2>
-            {entries.length ? 'No matching entries.' : 'Your vault is empty.'}
+            {entries.length ? t('entries.noMatches') : t('entries.emptyVault')}
           </h2>
           {entries.length > 0 && emptyDetail && (
             <p className="empty-detail">{emptyDetail}</p>
@@ -159,10 +168,10 @@ export function VaultEntries<T extends { cuid: string; createdAt: string }>({
     return (
       <>
         {tagFilterBar}
-        <section className="entries-group" aria-label="Favorites">
+        <section className="entries-group" aria-label={t('entries.favorites')}>
           <div className="entries-heading">
             <Star />
-            <span>Favorites</span>
+            <span>{t('entries.favorites')}</span>
             <em>{favorites.length}</em>
           </div>
           <div className={gridClass}>
@@ -172,9 +181,12 @@ export function VaultEntries<T extends { cuid: string; createdAt: string }>({
           </div>
         </section>
         {others.length > 0 && (
-          <section className="entries-group" aria-label="Vault entries">
+          <section
+            className="entries-group"
+            aria-label={t('entries.vaultEntriesAria')}
+          >
             <div className="entries-heading">
-              <span>All entries</span>
+              <span>{t('entries.allEntries')}</span>
               <em>{others.length}</em>
             </div>
             <div className={gridClass}>
@@ -191,7 +203,7 @@ export function VaultEntries<T extends { cuid: string; createdAt: string }>({
   return (
     <>
       {tagFilterBar}
-      <section className={gridClass} aria-label="Vault entries">
+      <section className={gridClass} aria-label={t('entries.vaultEntriesAria')}>
         {matches.map((entry) => (
           <Fragment key={entry.item.cuid}>{children(entry)}</Fragment>
         ))}

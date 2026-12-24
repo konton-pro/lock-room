@@ -8,8 +8,25 @@ import {
   Terminal,
   Wifi,
 } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
+import type { TranslationKey } from '@/lib/i18n'
 import { iconLabels, resolveIcon } from '@/lib/vault-header'
 import type { VaultHeader, VaultIcon } from '@/lib/vault-header'
+
+const iconLabelKeys: Record<VaultIcon, TranslationKey> = {
+  auto: 'icons.auto',
+  lock: 'icons.lock',
+  key: 'icons.key',
+  note: 'icons.note',
+  mail: 'icons.mail',
+  card: 'icons.card',
+  github: 'icons.github',
+  stripe: 'icons.stripe',
+  vercel: 'icons.vercel',
+  terminal: 'icons.terminal',
+  figma: 'icons.figma',
+  wifi: 'icons.wifi',
+}
 
 const marks = {
   github: (
@@ -63,34 +80,37 @@ export function IconPicker({
   icon: VaultIcon
   onChange: (icon: VaultIcon) => void
 }) {
+  const { t } = useI18n()
+  const resolved = resolveIcon({ icon, title })
   return (
     <fieldset className="icon-picker">
       <legend>
-        Icon{' '}
+        {t('icons.legend')}{' '}
         <span>
-          {iconLabels[icon]}
-          {icon === 'auto'
-            ? ' · ' + iconLabels[resolveIcon({ icon, title })]
-            : ''}
+          {t(iconLabelKeys[icon])}
+          {icon === 'auto' ? ' · ' + t(iconLabelKeys[resolved]) : ''}
         </span>
       </legend>
       <div>
-        {(Object.keys(iconLabels) as VaultIcon[]).map((key) => (
-          <label key={key} title={iconLabels[key]}>
-            <input
-              type="radio"
-              name="icon"
-              aria-label={iconLabels[key]}
-              checked={key === icon}
-              onChange={() => onChange(key)}
-            />
-            {key === 'auto' ? (
-              <span className="mark">AUTO</span>
-            ) : (
-              <EntryIcon title={title} icon={key} />
-            )}
-          </label>
-        ))}
+        {(Object.keys(iconLabels) as VaultIcon[]).map((key) => {
+          const label = t(iconLabelKeys[key])
+          return (
+            <label key={key} title={label}>
+              <input
+                type="radio"
+                name="icon"
+                aria-label={label}
+                checked={key === icon}
+                onChange={() => onChange(key)}
+              />
+              {key === 'auto' ? (
+                <span className="mark">AUTO</span>
+              ) : (
+                <EntryIcon title={title} icon={key} />
+              )}
+            </label>
+          )
+        })}
       </div>
     </fieldset>
   )

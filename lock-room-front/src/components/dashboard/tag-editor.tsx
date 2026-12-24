@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import { normalizeTag, normalizeTags } from '@/lib/vault-header'
 
 type Props = {
@@ -17,6 +18,7 @@ export function TagEditor({
   compact = false,
   suggestions = [],
 }: Props) {
+  const { t, tPlural } = useI18n()
   const [draft, setDraft] = useState('')
 
   const addTag = (raw: string) => {
@@ -42,7 +44,12 @@ export function TagEditor({
       disabled={disabled}
     >
       <legend>
-        Tags <span>{tags.length ? `${tags.length} added` : 'Optional'}</span>
+        {t('entries.tags')}{' '}
+        <span>
+          {tags.length
+            ? tPlural('tags.added', tags.length)
+            : t('tags.optional')}
+        </span>
       </legend>
       {tags.length > 0 && (
         <div className="tag-list">
@@ -51,8 +58,8 @@ export function TagEditor({
               <span>#{tag}</span>
               <button
                 type="button"
-                aria-label={`Remove tag ${tag}`}
-                title={`Remove tag ${tag}`}
+                aria-label={t('tags.removeAria', { tag })}
+                title={t('tags.removeAria', { tag })}
                 onClick={() => removeTag(tag)}
               >
                 <X />
@@ -65,8 +72,8 @@ export function TagEditor({
         <input
           type="text"
           value={draft}
-          placeholder="Add tag (e.g. work, finance)"
-          aria-label="New tag"
+          placeholder={t('tags.placeholder')}
+          aria-label={t('tags.newTagAria')}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' || event.key === ',') {
@@ -79,16 +86,16 @@ export function TagEditor({
         <button
           type="button"
           className="ghost tag-add"
-          aria-label="Add tag"
+          aria-label={t('tags.addAria')}
           disabled={!draft.trim()}
           onClick={() => addTag(draft)}
         >
           <Plus />
-          Add
+          {t('tags.add')}
         </button>
       </div>
       {unusedSuggestions.length > 0 && (
-        <div className="tag-suggestions" aria-label="Suggested tags">
+        <div className="tag-suggestions" aria-label={t('tags.suggestedAria')}>
           {unusedSuggestions.slice(0, 6).map((suggestion) => (
             <button
               key={suggestion}
