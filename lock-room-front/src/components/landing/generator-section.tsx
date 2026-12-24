@@ -1,8 +1,10 @@
 import { GeneratorPanel } from '@/components/generator/generator-panel'
+import { useI18n } from '@/lib/i18n'
 import { SectionIndex } from './site-elements'
 import '../generator/generator.css'
 
 export function GeneratorSection() {
+  const { t } = useI18n()
   return (
     <section
       id="generator"
@@ -10,14 +12,14 @@ export function GeneratorSection() {
       aria-labelledby="generator-heading"
     >
       <div className="section-meta">
-        <span>[ Password generator ]</span>
+        <span>[ {t('landing.gen.tag')} ]</span>
         <SectionIndex number={5} />
       </div>
       <div className="tool-intro">
-        <h2 id="generator-heading">Generate a password.</h2>
+        <h2 id="generator-heading">{t('landing.gen.title')}</h2>
         <p>
-          Your browser generates the password locally. <br />
-          Lock Room never sends or saves it.
+          {t('landing.gen.intro1')} <br />
+          {t('landing.gen.intro2')}
         </p>
       </div>
       <GeneratorPanel standalone rememberOptions={false} />

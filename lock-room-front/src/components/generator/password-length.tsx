@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -12,6 +13,7 @@ type Props = {
 }
 
 export function PasswordLength({ length, onChange }: Props) {
+  const { t } = useI18n()
   const slider = useId()
   const [draft, setDraft] = useState<string | null>(null)
   const progress =
@@ -28,11 +30,11 @@ export function PasswordLength({ length, onChange }: Props) {
   return (
     <div className="pg-length">
       <div className="pg-length-heading">
-        <label htmlFor={slider}>Length</label>
+        <label htmlFor={slider}>{t('generator.length')}</label>
         <div className="pg-stepper">
           <button
             type="button"
-            aria-label="Decrease length"
+            aria-label={t('generator.decreaseLength')}
             disabled={length <= MIN_PASSWORD_LENGTH}
             onClick={() => onChange(length - 1)}
           >
@@ -41,7 +43,7 @@ export function PasswordLength({ length, onChange }: Props) {
           <input
             type="number"
             inputMode="numeric"
-            aria-label="Password length"
+            aria-label={t('generator.lengthAria')}
             min={MIN_PASSWORD_LENGTH}
             max={MAX_PASSWORD_LENGTH}
             value={draft ?? length}
@@ -57,7 +59,7 @@ export function PasswordLength({ length, onChange }: Props) {
           />
           <button
             type="button"
-            aria-label="Increase length"
+            aria-label={t('generator.increaseLength')}
             disabled={length >= MAX_PASSWORD_LENGTH}
             onClick={() => onChange(length + 1)}
           >

@@ -32,7 +32,7 @@ describe('Landing page generator', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
     expect(await screen.findByText('Copied')).toBeTruthy()
     expect(writeText).toHaveBeenCalledWith(output.textContent)
-    expect(read).not.toHaveBeenCalled()
+    expect(read).not.toHaveBeenCalledWith('lock-room:generator')
     expect(save).not.toHaveBeenCalled()
     expect(fetch).not.toHaveBeenCalled()
   })

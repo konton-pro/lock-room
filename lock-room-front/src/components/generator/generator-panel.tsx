@@ -2,18 +2,34 @@ import { useState } from 'react'
 import { Check, Copy, RefreshCw } from 'lucide-react'
 import { PasswordLength } from './password-length'
 import { usePasswordGenerator } from '@/hooks/use-password-generator'
+import { useI18n } from '@/lib/i18n'
+import type { TranslationKey } from '@/lib/i18n'
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   clampPasswordLength,
 } from '@/lib/password-generator'
+import type { PasswordStrength } from '@/lib/password-generator'
 
-const types = [
-  ['lowercase', 'a-z', 'Lowercase'],
-  ['uppercase', 'A-Z', 'Uppercase'],
-  ['numbers', '0-9', 'Numbers'],
-  ['symbols', '!@#', 'Symbols'],
-] as const
+const types: ReadonlyArray<
+  readonly [
+    'lowercase' | 'uppercase' | 'numbers' | 'symbols',
+    string,
+    TranslationKey,
+  ]
+> = [
+  ['lowercase', 'a-z', 'generator.lowercase'],
+  ['uppercase', 'A-Z', 'generator.uppercase'],
+  ['numbers', '0-9', 'generator.numbers'],
+  ['symbols', '!@#', 'generator.symbols'],
+]
+
+const strengthKeys: Record<PasswordStrength['label'], TranslationKey> = {
+  Weak: 'generator.strength.Weak',
+  Fair: 'generator.strength.Fair',
+  Good: 'generator.strength.Good',
+  Strong: 'generator.strength.Strong',
+}
 
 const charClass = (char: string) =>
   /[0-9]/.test(char) ? 'digit' : /[a-zA-Z]/.test(char) ? undefined : 'symbol'
@@ -31,19 +47,21 @@ type Props = {
 
 export function GeneratorPanel({
   onUse,
-  useLabel = 'Save as entry',
+  useLabel,
   compact = false,
   standalone = false,
   rememberOptions,
 }: Props) {
+  const { t } = useI18n()
   const g = usePasswordGenerator(rememberOptions)
   const selected = types.filter(([type]) => g.options[type]).length
   const [turns, setTurns] = useState(0)
   const page = standalone && !compact
   const segments = page ? 12 : 4
+  const strengthLabel = t(strengthKeys[g.strength.label])
 
   const password = (
-    <output className="pg-output" aria-label="Generated password">
+    <output className="pg-output" aria-label={t('generator.outputAria')}>
       {g.ready ? (
         [...g.password].map((char, index) => (
           <span key={index} className={charClass(char)}>
@@ -61,8 +79,8 @@ export function GeneratorPanel({
     <button
       type="button"
       className="pg-icon"
-      aria-label="Generate another password"
-      title="Generate another"
+      aria-label={t('generator.refreshAria')}
+      title={t('generator.refreshTitle')}
       disabled={!g.ready}
       onClick={() => {
         g.regenerate()
@@ -80,14 +98,17 @@ export function GeneratorPanel({
       onClick={() => void g.copy()}
     >
       {g.copied ? <Check /> : <Copy />}
-      {g.copied ? 'Copied' : 'Copy'}
+      {g.copied ? t('common.copied') : t('common.copy')}
     </button>
   )
   const strength = (
     <div
       className={`pg-strength level-${g.strength.level}`}
       role="status"
-      aria-label={`Strength ${g.strength.label}, ${g.strength.bits} bits`}
+      aria-label={t('generator.strengthAria', {
+        label: strengthLabel,
+        bits: g.strength.bits,
+      })}
     >
       <span className="bars" aria-hidden="true">
         {Array.from({ length: segments }, (_, index) => (
@@ -96,12 +117,12 @@ export function GeneratorPanel({
       </span>
       {page ? (
         <>
-          <span>{g.strength.label}</span>
+          <span>{strengthLabel}</span>
           <span className="pg-bits">{g.strength.bits} bits</span>
         </>
       ) : (
         <span>
-          {g.strength.label} · {g.strength.bits} bits
+          {strengthLabel} · {g.strength.bits} bits
         </span>
       )}
     </div>
@@ -113,7 +134,8 @@ export function GeneratorPanel({
         <div className="pg-preview">
           <div className="pg-toolbar">
             <span className="pg-caption">
-              [ <span>Generated </span>Password ]
+              [ <span>{t('generator.captionPrefix')}</span>
+              {t('generator.captionMain')} ]
             </span>
             {refresh}
             {copy}
@@ -132,9 +154,9 @@ export function GeneratorPanel({
       )}
       <span className={g.copyFailed ? 'pg-error' : 'pg-sr'} role="status">
         {g.copyFailed
-          ? 'Could not copy. Select the password and copy it manually.'
+          ? t('generator.copyFailed')
           : g.copied
-            ? 'Password copied to the clipboard'
+            ? t('generator.copiedStatus')
             : ''}
       </span>
       {page ? (
@@ -145,7 +167,7 @@ export function GeneratorPanel({
       ) : (
         <label className="pg-length">
           <span>
-            Length <b>{g.options.length}</b>
+            {t('generator.length')} <b>{g.options.length}</b>
           </span>
           <input
             type="range"
@@ -159,8 +181,12 @@ export function GeneratorPanel({
           />
         </label>
       )}
-      <div className="pg-types" role="group" aria-label="Character types">
-        {types.map(([type, label, name]) => (
+      <div
+        className="pg-types"
+        role="group"
+        aria-label={t('generator.charTypesAria')}
+      >
+        {types.map(([type, label, nameKey]) => (
           <label key={type}>
             <input
               type="checkbox"
@@ -170,7 +196,7 @@ export function GeneratorPanel({
             />
             <span>
               {label}
-              {page && <small>{name}</small>}
+              {page && <small>{t(nameKey)}</small>}
             </span>
           </label>
         ))}
@@ -184,7 +210,7 @@ export function GeneratorPanel({
               disabled={!g.ready}
               onClick={() => onUse(g.password)}
             >
-              {useLabel}
+              {useLabel ?? t('generator.saveAsEntry')}
             </button>
           )}
           {!page && copy}
