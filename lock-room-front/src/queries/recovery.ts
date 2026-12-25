@@ -1,10 +1,9 @@
 import {
-  storeRecoveryKey,
   getRecoveryStatus,
   verifyRecoveryKey,
   resetWithRecoveryKey,
 } from '@/services/recovery'
-import type { StoreRecoveryPayload, VerifyRecoveryPayload, ResetRecoveryPayload } from '@/types/recovery'
+import type { VerifyRecoveryPayload, ResetRecoveryPayload } from '@/types/recovery'
 
 export const recoveryQueries = {
   status: () => ({
@@ -14,9 +13,6 @@ export const recoveryQueries = {
 }
 
 export const recoveryMutations = {
-  store: () => ({
-    mutationFn: (payload: StoreRecoveryPayload) => storeRecoveryKey(payload),
-  }),
   verify: () => ({
     mutationFn: (payload: VerifyRecoveryPayload) => verifyRecoveryKey(payload),
   }),

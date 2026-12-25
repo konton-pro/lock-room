@@ -64,7 +64,8 @@ export const reauthStartSchema = z.strictObject({
 export const reauthFinishSchema = z.strictObject({
   flowId: z.uuid(),
   finishLoginRequest: message,
-  registrationRequest: message,
+  // Only a password change needs a new registration.
+  registrationRequest: message.optional(),
 });
 
 export const recoveryStartSchema = z.strictObject({

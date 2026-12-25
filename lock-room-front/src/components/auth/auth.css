@@ -392,6 +392,44 @@
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 6px;
 }
+.pin-slots--code {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.two-factor-login {
+  margin-top: 34px;
+}
+.two-factor-login .two-factor-field {
+  margin-bottom: 28px;
+}
+.two-factor-field {
+  display: grid;
+  gap: 12px;
+}
+.two-factor-login .two-factor-alert {
+  margin: 0 0 28px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.two-factor-links {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.two-factor-links .unlock-master-button {
+  font-weight: 500;
+}
+.two-factor-switch {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b9b9b9;
+  font-size: 13px;
+  cursor: pointer;
+}
+.two-factor-switch:hover {
+  color: white;
+  text-decoration: underline;
+}
 .pin-native-input {
   position: absolute;
   inset: 0;

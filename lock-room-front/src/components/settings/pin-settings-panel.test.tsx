@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PinSettingsPanel } from './pin-settings-panel'
 import { generateRandomKey } from '@/lib/crypto/keys'
@@ -144,5 +144,14 @@ describe('PinSettingsPanel', () => {
     expect(await screen.findByText('Quick PIN unlock removed.')).toBeTruthy()
     expect(screen.getByText('Disabled')).toBeTruthy()
     expect(await hasPinUnlockRecord()).toBe(false)
+  })
+
+  it('shows the PIN as off once a password change removes it', async () => {
+    await vaultKeyStore.enablePin('1234')
+    render(<PinSettingsPanel />)
+    expect(await screen.findByText('Enabled')).toBeTruthy()
+
+    act(() => vaultKeyStore.notifyRotation('v-2'))
+    expect(screen.getByText('Disabled')).toBeTruthy()
   })
 })

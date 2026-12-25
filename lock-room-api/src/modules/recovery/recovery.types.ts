@@ -2,13 +2,6 @@ import type { ServerCrypto } from "@modules/vault/vault.types";
 
 export type { ServerCrypto };
 
-export type StoreRecoveryInput = {
-  encryptedPayload: string;
-  iv: string;
-  tag: string;
-  recoveryKeyHash: string;
-};
-
 export type ResetRecoveryInput = {
   email: string;
   recoveryKeyHash: string;

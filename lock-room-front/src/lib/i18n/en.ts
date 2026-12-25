@@ -70,6 +70,25 @@ export const en = {
   'auth.unlock.title': 'Unlock vault.',
   'auth.unlock.intro': 'Enter your PIN to decrypt your vault on this browser.',
   'auth.unlock.caption': 'Your keys.',
+  'auth.twoFactor.label': 'Two-factor',
+  'auth.twoFactor.title': 'Verify it’s you.',
+  'auth.twoFactor.intro':
+    'Enter the code from your authenticator app to open your vault.',
+  'auth.twoFactor.backupIntro':
+    'Enter one of your backup codes to open your vault.',
+  'auth.twoFactor.caption': 'Your keys.',
+  'auth.failedCodes.label': 'Security alert',
+  'auth.failedCodes.title': 'Was this you?',
+  'auth.failedCodes.intro':
+    'You’re signed in. Check this before you open your vault.',
+  'auth.failedCodes.count.one':
+    'A wrong two-factor code was entered since you last used a valid one.',
+  'auth.failedCodes.count.other':
+    '{count} wrong two-factor codes were entered since you last used a valid one.',
+  'auth.failedCodes.advice':
+    'Whoever gets to that step usually knows your master password. If it wasn’t you, change it now.',
+  'auth.failedCodes.changePassword': 'Change master password',
+  'auth.failedCodes.itWasMe': 'It was me, open my vault',
   'auth.switch.alreadyHave': 'Already have a vault?',
   'auth.switch.signIn': 'Sign in',
   'auth.switch.needSafe': 'Need somewhere safe to keep it?',
@@ -96,6 +115,8 @@ export const en = {
     'Unable to sign in. Check your email and password and try again.',
   'login.error.legacyDisabled':
     'This vault needs a security upgrade. Use your recovery key to restore access.',
+  'login.error.challengeExpired':
+    'That sign-in took too long. Enter your password again.',
   'login.error.rateLimited': 'Too many attempts. Wait a minute and try again.',
 
   // Register
@@ -219,10 +240,14 @@ export const en = {
   'upgrade.error.confirmFailed': 'The new sign-in couldn’t be confirmed.',
 
   // Security settings & PIN panel
-  'security.tag': 'Security',
-  'security.headingLine1': 'Change master',
-  'security.headingLine2': 'password.',
-  'security.sectionAria': 'Change master password',
+  'security.title': 'Security.',
+  'security.intro': 'How you get into your vault, and when it locks.',
+  'security.accountTitle': 'Account access',
+  'security.accountDesc': 'Applies on every device you sign in on.',
+  'security.browserTitle': 'This browser',
+  'security.browserDesc': 'Applies only to the browser you’re using now.',
+  'security.passwordTitle': 'Master password',
+  'security.passwordDesc': 'Opens and encrypts your vault.',
   'security.currentPassword': 'Current password',
   'security.newPassword': 'New password',
   'security.confirmNewPassword': 'Confirm new password',
@@ -257,27 +282,80 @@ export const en = {
   'security.keepOpen': 'Keep this page open until the change is confirmed.',
   'security.vaultUpdateAria': 'Vault update',
   'security.confirmRecoveryAction': 'Confirm password change',
-  'security.sessionGuardAria': 'Auto-lock and clipboard',
-  'security.sessionGuardTag': 'Session_Guard',
-  'security.autoLockLabel': 'Auto-lock timeout',
+  'security.autoLockLabel': 'Auto-lock',
   'security.autoLockDesc':
-    'Lock the vault and return to sign in after inactivity on mouse, keyboard and tab focus. A warning appears before locking.',
+    'Locks the vault after a period without use, with a warning first.',
   'security.clipboardLabel': 'Clipboard auto-clear',
-  'security.clipboardDescBefore':
-    'Secrets copied from your vault are automatically cleared after ',
-  'security.clipboardDescStrong': '{seconds} seconds',
-  'security.clipboardDescAfter':
-    ', only if the clipboard still holds the copied value.',
+  'security.clipboardDesc':
+    'Clears a secret you copied, if it’s still on the clipboard.',
+  'security.clipboardValue': '{seconds} seconds',
+
+  // Two-factor
+  'twoFactor.title': 'Two-factor authentication',
+  'twoFactor.description':
+    'Asks for a code from an authenticator app when you sign in with your master password.',
+  'twoFactor.setupNote':
+    'Quick PIN unlock won’t ask for the code. Resetting your password with the recovery key turns two-factor off, so keep that key somewhere safe.',
+  'twoFactor.upgradeFirst':
+    'Upgrade your vault to the new sign-in to use two-factor authentication.',
+  'twoFactor.setupBtn': 'Set up two-factor',
+  'twoFactor.continue': 'Continue',
+  'twoFactor.qrAria': 'QR code for your authenticator app',
+  'twoFactor.scanIntro':
+    'Scan this code with an authenticator app, such as Google Authenticator or Authy, then enter the 6-digit code it shows.',
+  'twoFactor.manualIntro': 'Can’t scan it? Enter this key in the app:',
+  'twoFactor.codeLabel': 'Verification code',
+  'twoFactor.backupCodeLabel': 'Backup code',
+  'twoFactor.useBackupCode': 'Use a backup code',
+  'twoFactor.useApp': 'Use the authenticator app',
+  'twoFactor.lostAccess': 'Use recovery key',
+  'twoFactor.enableSubmit': 'Turn on two-factor',
+  'twoFactor.codesTitle': 'Two-factor is on. Save your backup codes.',
+  'twoFactor.codesIntro':
+    'Each one signs you in once if you lose your phone. They won’t be shown again.',
+  'twoFactor.codesAria': 'Backup codes',
+  'twoFactor.copyCodes': 'Copy codes',
+  'twoFactor.copiedHint':
+    'Codes copied. Paste them now: the clipboard clears in {seconds} seconds.',
+  'twoFactor.copyFailed':
+    'Couldn’t copy the codes. Select and copy them, or download the file.',
+  'twoFactor.codesDone': 'I’ve saved them',
+  'twoFactor.codesFile':
+    'Lock Room backup codes\n\n{codes}\n\nEach code works once. Keep them away from your master password.\n',
+  'twoFactor.codesLeft.one': '{count} backup code left.',
+  'twoFactor.codesLeft.other': '{count} backup codes left.',
+  'twoFactor.replaceBtn': 'New backup codes',
+  'twoFactor.replaceIntro':
+    'Your current backup codes will stop working. Enter a code to continue.',
+  'twoFactor.replaceSubmit': 'Create new codes',
+  'twoFactor.disableBtn': 'Turn off',
+  'twoFactor.disableIntro': 'Enter a code to turn two-factor off.',
+  'twoFactor.disableSubmit': 'Turn off two-factor',
+  'twoFactor.notice.disabled': 'Two-factor authentication is off.',
+  'twoFactor.error.password': 'Incorrect master password.',
+  'twoFactor.error.incomplete': 'Enter the full code.',
+  'twoFactor.error.invalidCode':
+    'That code isn’t valid. Wait for a new one and try again.',
+  'twoFactor.error.invalidBackupCode':
+    'That backup code isn’t valid or was already used.',
+  'twoFactor.error.lockedMinutes.one':
+    'Too many wrong codes. Wait {count} minute and try again.',
+  'twoFactor.error.lockedMinutes.other':
+    'Too many wrong codes. Wait {count} minutes and try again.',
+  'twoFactor.error.lockedHours.one':
+    'Too many wrong codes. Wait {count} hour and try again.',
+  'twoFactor.error.lockedHours.other':
+    'Too many wrong codes. Wait {count} hours and try again.',
+  'twoFactor.error.failed': 'Something went wrong. Try again.',
+  'twoFactor.error.status': 'Couldn’t check two-factor authentication.',
 
   'pin.title': 'Quick PIN unlock',
   'pin.enabled': 'Enabled',
   'pin.disabled': 'Disabled',
   'pin.description':
-    'Protect your vault key locally with a {min}–{max}-digit PIN on this browser. After {maxAttempts} wrong attempts, the local PIN is wiped and your master password is required.',
-  'pin.policyAria': 'PIN protection policy',
-  'pin.specDigits': '{min}–{max} DIGITS',
-  'pin.specAttempts': '{max} ATTEMPTS MAX',
-  'pin.specLocal': 'LOCAL BROWSER ONLY',
+    'Opens the vault on this browser without your master password.',
+  'pin.setupNote':
+    'After {maxAttempts} wrong attempts, the PIN is wiped and your master password is required.',
   'pin.setupBtn': 'Set up PIN',
   'pin.changeBtn': 'Change PIN',
   'pin.removeBtn': 'Remove PIN',
@@ -765,6 +843,7 @@ export const en = {
     '. The README includes instructions for running your own instance.',
 
   'install.title': 'App',
+  'install.description': 'Opens Lock Room in its own window.',
   'install.action': 'Install app',
   'install.dismiss': 'Hide install shortcut',
   'install.homeScreenSteps': 'In Safari, tap Share → Add to Home Screen → Add.',

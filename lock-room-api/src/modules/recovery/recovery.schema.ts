@@ -1,14 +1,5 @@
 import { z } from "zod";
 
-export const storeRecoverySchema = {
-  body: z.object({
-    encryptedPayload: z.string(),
-    iv: z.string(),
-    tag: z.string(),
-    recoveryKeyHash: z.string().length(64),
-  }),
-};
-
 export const verifyRecoverySchema = {
   body: z.object({
     email: z.email(),

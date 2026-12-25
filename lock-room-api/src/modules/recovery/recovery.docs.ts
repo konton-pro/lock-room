@@ -5,64 +5,6 @@ const base64Field = {
   description: "Base64-encoded",
 };
 
-export const storeRecoveryDocs = {
-  detail: {
-    tags: ["Recovery"],
-    summary: "Store recovery key",
-    description:
-      "Store a client-encrypted recovery payload. The client encrypts its master key with a recovery key and sends the ciphertext. The server applies an additional AES-256-GCM layer. Replaces any existing recovery key.",
-    security,
-    requestBody: {
-      required: true,
-      content: {
-        "application/json": {
-          schema: {
-            type: "object" as const,
-            required: ["encryptedPayload", "iv", "tag", "recoveryKeyHash"],
-            properties: {
-              encryptedPayload: {
-                ...base64Field,
-                description: "Master key encrypted with recovery key (base64)",
-              },
-              iv: {
-                ...base64Field,
-                description: "IV used for recovery key encryption (base64)",
-              },
-              tag: {
-                ...base64Field,
-                description: "Auth tag from encryption (base64)",
-              },
-              recoveryKeyHash: {
-                type: "string" as const,
-                description: "SHA-256 hex hash of the recovery key",
-                minLength: 64,
-                maxLength: 64,
-              },
-            },
-          },
-        },
-      },
-    },
-    responses: {
-      201: {
-        description: "Recovery key stored",
-        content: {
-          "application/json": {
-            schema: {
-              type: "object" as const,
-              properties: {
-                cuid: { type: "string" as const },
-              },
-            },
-          },
-        },
-      },
-      401: { description: "Missing or invalid session" },
-      422: { description: "Validation error" },
-    },
-  },
-};
-
 export const statusRecoveryDocs = {
   detail: {
     tags: ["Recovery"],

@@ -4,6 +4,7 @@ export const OPAQUE_FLOW_TTL_MS = {
   upgrade: 600_000,
   recovery: 600_000,
   reauth: 300_000,
+  "two-factor": 300_000,
 } as const;
 
 export const OPAQUE_ERRORS = {

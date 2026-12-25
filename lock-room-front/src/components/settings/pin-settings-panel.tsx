@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { KeyRound, ShieldCheck, Trash2 } from 'lucide-react'
+import { KeyRound, ShieldCheck } from 'lucide-react'
 import { PinCodeInput } from '@/components/auth/pin-code-input'
 import { useI18n } from '@/lib/i18n'
 import {
@@ -11,6 +11,7 @@ import {
 } from '@/lib/pin-unlock'
 import { clearClientSessionState } from '@/lib/session'
 import { vaultKeyStore } from '@/stores/vault-key-store'
+import { SecurityRow } from './security-row'
 
 type PinNoticeKind = 'enabled' | 'updated' | 'removed' | null
 type PinErrorState =
@@ -26,7 +27,11 @@ type PinErrorState =
 export function PinSettingsPanel() {
   const { t, tPlural } = useI18n()
   const navigate = useNavigate()
-  const [enabled, setEnabled] = useState(() => vaultKeyStore.hasPinEnabled())
+  // A password change removes the PIN, so its state is read from the store.
+  const enabled = useSyncExternalStore(
+    vaultKeyStore.subscribe,
+    vaultKeyStore.hasPinEnabled,
+  )
   const [mode, setMode] = useState<'idle' | 'setup' | 'change'>('idle')
   const [currentPin, setCurrentPin] = useState('')
   const [newPin, setNewPin] = useState('')
@@ -37,13 +42,7 @@ export function PinSettingsPanel() {
   const [shakeKey, setShakeKey] = useState(0)
 
   useEffect(() => {
-    let cancelled = false
-    void vaultKeyStore.refreshPinStatus().then((hasPin) => {
-      if (!cancelled) setEnabled(hasPin)
-    })
-    return () => {
-      cancelled = true
-    }
+    void vaultKeyStore.refreshPinStatus()
   }, [])
 
   const resetForm = () => {
@@ -52,6 +51,12 @@ export function PinSettingsPanel() {
     setConfirmPin('')
     setErrorState(null)
     setMode('idle')
+  }
+
+  const open = (next: 'setup' | 'change') => {
+    setNoticeKind(null)
+    setErrorState(null)
+    setMode(next)
   }
 
   const triggerError = (nextError: NonNullable<PinErrorState>) => {
@@ -74,7 +79,6 @@ export function PinSettingsPanel() {
     setBusy(true)
     try {
       await vaultKeyStore.enablePin(newPin)
-      setEnabled(true)
       setNoticeKind('enabled')
       resetForm()
     } catch {
@@ -121,7 +125,7 @@ export function PinSettingsPanel() {
         void navigate({ to: '/login', replace: true })
         return
       }
-      setEnabled(false)
+      await vaultKeyStore.refreshPinStatus()
       resetForm()
     } finally {
       setBusy(false)
@@ -134,7 +138,6 @@ export function PinSettingsPanel() {
     setNoticeKind(null)
     try {
       await vaultKeyStore.disablePin()
-      setEnabled(false)
       resetForm()
       setNoticeKind('removed')
     } finally {
@@ -191,85 +194,57 @@ export function PinSettingsPanel() {
     : 'neutral'
 
   return (
-    <div className="session-security-control pin-settings-card">
-      <div className="pin-settings-header">
-        <div className="session-security-label">
-          <KeyRound size={15} aria-hidden="true" />
-          {t('pin.title')}
-        </div>
-        <span className={enabled ? 'pin-badge active' : 'pin-badge'}>
-          <span className="pin-badge-dot" aria-hidden="true" />
-          {enabled ? t('pin.enabled') : t('pin.disabled')}
-        </span>
-      </div>
-      <p>
-        {t('pin.description', {
-          min: PIN_MIN_LENGTH,
-          max: PIN_MAX_LENGTH,
-          maxAttempts: PIN_MAX_ATTEMPTS,
-        })}
-      </p>
-
-      <div className="pin-spec-strip" aria-label={t('pin.policyAria')}>
-        <span>
-          {t('pin.specDigits', { min: PIN_MIN_LENGTH, max: PIN_MAX_LENGTH })}
-        </span>
-        <span>{t('pin.specAttempts', { max: PIN_MAX_ATTEMPTS })}</span>
-        <span>{t('pin.specLocal')}</span>
-      </div>
-
+    <SecurityRow
+      icon={KeyRound}
+      title={t('pin.title')}
+      enabled={enabled}
+      description={t('pin.description')}
+      action={
+        mode === 'idle' &&
+        (enabled ? (
+          <>
+            <button
+              type="button"
+              className="ghost"
+              disabled={busy}
+              onClick={() => open('change')}
+            >
+              {t('pin.changeBtn')}
+            </button>
+            <button
+              type="button"
+              className="ghost pin-remove"
+              disabled={busy}
+              onClick={() => void handleRemove()}
+            >
+              {t('pin.removeBtn')}
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="ghost"
+            disabled={busy || !vaultKeyStore.canConfigurePin()}
+            onClick={() => open('setup')}
+          >
+            {t('pin.setupBtn')}
+          </button>
+        ))
+      }
+    >
       {notice && (
         <p className="pin-notice" role="status">
           <ShieldCheck size={14} aria-hidden="true" />
           {notice}
         </p>
       )}
+      {mode === 'setup' && (
+        <p>{t('pin.setupNote', { maxAttempts: PIN_MAX_ATTEMPTS })}</p>
+      )}
       {error && (
         <p className="auth-error" role="alert">
           {error}
         </p>
-      )}
-
-      {mode === 'idle' && !enabled && (
-        <div className="pin-actions">
-          <button
-            type="button"
-            className="ghost"
-            disabled={busy || !vaultKeyStore.canConfigurePin()}
-            onClick={() => {
-              setNoticeKind(null)
-              setErrorState(null)
-              setMode('setup')
-            }}
-          >
-            {t('pin.setupBtn')}
-          </button>
-        </div>
-      )}
-
-      {mode === 'idle' && enabled && (
-        <div className="pin-actions">
-          <button
-            type="button"
-            className="ghost"
-            disabled={busy}
-            onClick={() => {
-              setNoticeKind(null)
-              setErrorState(null)
-              setMode('change')
-            }}
-          >
-            {t('pin.changeBtn')}
-          </button>
-          <button
-            type="button"
-            className="ghost pin-remove"
-            disabled={busy}
-            onClick={() => void handleRemove()}
-          >
-            <Trash2 size={14} aria-hidden="true" /> {t('pin.removeBtn')}
-          </button>
-        </div>
       )}
 
       {mode === 'setup' && (
@@ -329,7 +304,7 @@ export function PinSettingsPanel() {
 
       {mode === 'change' && (
         <form
-          className="pin-form pin-form--change"
+          className="pin-form"
           noValidate
           onSubmit={(event) => void handleChange(event)}
         >
@@ -396,6 +371,6 @@ export function PinSettingsPanel() {
           </div>
         </form>
       )}
-    </div>
+    </SecurityRow>
   )
 }

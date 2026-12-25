@@ -43,6 +43,12 @@ During registration, a **256-bit recovery key** is generated. This key:
 - Encrypts a copy of your Master Key on the server (double-encrypted with Layer 2)
 - Allows account recovery if you forget your password
 
+### Two-factor authentication
+
+Open **Settings → Security** to ask for a code from an authenticator app at every sign-in with the master password. Setup asks for the master password, shows a QR code drawn in the browser and gives you 10 single-use backup codes. Resetting the password with the recovery key turns two-factor off. See [how it works](docs/auth-v2.md#two-factor-authentication).
+
+Apply migration `0009_two_factor` together with the API release: sign-in reads the new table.
+
 ### Changing your master password
 
 Open the account menu in the dashboard and choose **Settings → Security**. Enter the current password, the new password and its confirmation. v2 accounts prove the current password with a fresh OPAQUE login, so neither password is sent. The browser creates independent vault and recovery keys and re-encrypts every entry with fresh IVs. Save the replacement recovery key offline and keep the old one until the change succeeds.
@@ -82,6 +88,8 @@ The API is publicly accessible at `https://lockroom.api.konton.pro`.
 |--------|------|-------------|------|
 | POST | `/v2/auth/register/start`, `/finish` | Register with OPAQUE | No |
 | POST | `/v2/auth/login/start`, `/finish` | Sign in with OPAQUE and receive the wrapped master key | No |
+| POST | `/v2/auth/login/two-factor` | Finish a sign-in with an authenticator or backup code | No |
+| GET, POST | `/v2/auth/two-factor`, `/v2/auth/two-factor/*` | Check, set up and turn off two-factor authentication | Session |
 | POST | `/v2/auth/upgrade/*` | Move a v1 account to OPAQUE | Session |
 | POST | `/v2/auth/reauth/*`, `/v2/auth/change-password/*` | Change the master password of a v2 account | Session |
 | POST | `/v2/recovery/reset/start`, `/finish` | Reset the password with the recovery key | No |
@@ -271,7 +279,7 @@ pnpm check   # format + lint fix
 
 ### Planned (v1.2)
 
-- [ ] Two-factor authentication (2FA)
+- [x] Two-factor authentication (2FA)
 - [ ] Active sessions overview and remote revocation
 - [ ] Password breach checking
 - [ ] Vault entry version history

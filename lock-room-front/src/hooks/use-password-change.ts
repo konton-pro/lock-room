@@ -253,6 +253,8 @@ export function usePasswordChange() {
 
   function cancel() {
     pending.current = null
+    setFields(empty)
+    setErrors({})
     setGeneratedKey(null)
     setPhase('form')
   }

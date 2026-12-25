@@ -6,38 +6,10 @@ import { recoveryRepository } from "@modules/recovery/recovery.repository";
 import { RECOVERY_ERRORS } from "@modules/recovery/recovery.constants";
 import type {
   ServerCrypto,
-  StoreRecoveryInput,
   ResetRecoveryInput,
 } from "@modules/recovery/recovery.types";
 
 export const recoveryService = {
-  store: async (
-    input: StoreRecoveryInput,
-    userCuid: string,
-    crypto: ServerCrypto,
-    version: string | null,
-  ) => {
-    const userId = await recoveryRepository.findUserIdByCuid(userCuid);
-
-    if (!userId) throw new NotFoundException(RECOVERY_ERRORS.USER_NOT_FOUND);
-
-    const payloadBuffer = Buffer.from(input.encryptedPayload, "base64");
-    const l2 = crypto.encrypt(payloadBuffer);
-
-    return recoveryRepository.upsert(
-      {
-        userId,
-        encryptedPayload: l2.encrypted,
-        clientIv: Buffer.from(input.iv, "base64"),
-        clientTag: Buffer.from(input.tag, "base64"),
-        serverIv: l2.iv,
-        serverTag: l2.tag,
-        recoveryKeyHash: input.recoveryKeyHash,
-      },
-      version,
-    );
-  },
-
   status: async (userCuid: string) => {
     const recovery = await recoveryRepository.findByUserCuid(userCuid);
 

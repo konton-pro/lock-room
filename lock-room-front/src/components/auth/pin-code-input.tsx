@@ -15,9 +15,9 @@ interface PinCodeInputProps {
   statusTone?: 'neutral' | 'ok' | 'error'
   compact?: boolean
   disabled?: boolean
+  /** Fixed length of a one-time code, which is shown as it is typed. */
+  codeLength?: number
 }
-
-const SLOTS = Array.from({ length: PIN_MAX_LENGTH }, (_, index) => index)
 
 export function PinCodeInput({
   id,
@@ -31,13 +31,18 @@ export function PinCodeInput({
   statusTone = 'neutral',
   compact = false,
   disabled = false,
+  codeLength,
 }: PinCodeInputProps) {
   const { t } = useI18n()
   const inputRef = useRef<HTMLInputElement>(null)
   const [focused, setFocused] = useState(false)
-  const [visible, setVisible] = useState(false)
+  const [revealed, setRevealed] = useState(false)
 
-  const activeIndex = Math.min(value.length, PIN_MAX_LENGTH - 1)
+  const visible = revealed || codeLength !== undefined
+  const minLength = codeLength ?? PIN_MIN_LENGTH
+  const maxLength = codeLength ?? PIN_MAX_LENGTH
+  const slots = Array.from({ length: maxLength }, (_, index) => index)
+  const activeIndex = Math.min(value.length, maxLength - 1)
 
   return (
     <div className={`pin-field${compact ? ' pin-field--compact' : ''}`}>
@@ -49,29 +54,31 @@ export function PinCodeInput({
               {statusText}
             </span>
           )}
-          <button
-            type="button"
-            className="pin-visibility-btn"
-            aria-controls={id}
-            aria-label={`${visible ? t('common.hide') : t('common.show')} ${label.toLowerCase()}`}
-            disabled={disabled}
-            onClick={() => {
-              setVisible((prev) => !prev)
-              inputRef.current?.focus()
-            }}
-          >
-            {visible ? (
-              <>
-                <EyeOff size={13} aria-hidden="true" />
-                <span>{t('common.hide')}</span>
-              </>
-            ) : (
-              <>
-                <Eye size={13} aria-hidden="true" />
-                <span>{t('common.show')}</span>
-              </>
-            )}
-          </button>
+          {!codeLength && (
+            <button
+              type="button"
+              className="pin-visibility-btn"
+              aria-controls={id}
+              aria-label={`${visible ? t('common.hide') : t('common.show')} ${label.toLowerCase()}`}
+              disabled={disabled}
+              onClick={() => {
+                setRevealed((prev) => !prev)
+                inputRef.current?.focus()
+              }}
+            >
+              {visible ? (
+                <>
+                  <EyeOff size={13} aria-hidden="true" />
+                  <span>{t('common.hide')}</span>
+                </>
+              ) : (
+                <>
+                  <Eye size={13} aria-hidden="true" />
+                  <span>{t('common.show')}</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
 
@@ -83,6 +90,7 @@ export function PinCodeInput({
           shakeKey > 0 &&
             (shakeKey % 2 === 1 ? 'pin-slots--shake-a' : 'pin-slots--shake-b'),
           compact && 'pin-slots--compact',
+          codeLength && 'pin-slots--code',
         ]
           .filter(Boolean)
           .join(' ')}
@@ -96,9 +104,9 @@ export function PinCodeInput({
           inputMode="numeric"
           pattern="[0-9]*"
           autoFocus={autoFocus}
-          autoComplete="off"
+          autoComplete={codeLength ? 'one-time-code' : 'off'}
           spellCheck={false}
-          maxLength={PIN_MAX_LENGTH}
+          maxLength={codeLength ? undefined : maxLength}
           value={value}
           disabled={disabled}
           aria-invalid={invalid ? true : undefined}
@@ -107,18 +115,18 @@ export function PinCodeInput({
           onChange={(event) => {
             const digits = event.target.value
               .replace(/\D/g, '')
-              .slice(0, PIN_MAX_LENGTH)
+              .slice(0, maxLength)
             onChange(digits)
           }}
         />
-        {SLOTS.map((index) => {
+        {slots.map((index) => {
           const isFilled = index < value.length
           const char = isFilled ? value[index] : ''
-          const isRequired = index < PIN_MIN_LENGTH
+          const isRequired = index < minLength
           const isActive =
             focused &&
             !disabled &&
-            (value.length < PIN_MAX_LENGTH
+            (value.length < maxLength
               ? index === value.length
               : index === activeIndex)
 

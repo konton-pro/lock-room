@@ -9,6 +9,7 @@ import { passwordChangeService } from "@modules/auth/password-change.service";
 import { recoveryRepository } from "@modules/recovery/recovery.repository";
 import { opaqueRepository } from "@modules/opaque/opaque.repository";
 import { OPAQUE_ERRORS } from "@modules/opaque/opaque.constants";
+import { twoFactorService } from "@modules/two-factor/two-factor.service";
 import type {
   ChangePasswordV2,
   RecoveryFinish,
@@ -50,6 +51,23 @@ const credentialOfInput = (input: {
   wrappedVaultKey: input.wrappedVaultKey,
   wrappedVaultKeyIv: input.wrappedVaultKeyIv,
 });
+
+const signedIn = async (userId: number, verifiedHash: string) => {
+  const user = await authRepository.findById(userId);
+  if (!user?.wrappedVaultKey || !user.wrappedVaultKeyIv)
+    throw invalidCredentials();
+  return {
+    userCuid: user.cuid,
+    verifiedHash,
+    response: {
+      accountId: user.cuid,
+      name: user.name,
+      vaultVersion: user.vaultVersion,
+      wrappedVaultKey: user.wrappedVaultKey,
+      wrappedVaultKeyIv: user.wrappedVaultKeyIv,
+    },
+  };
+};
 
 export const opaqueService = {
   registerStart: async (email: string, registrationRequest: string) => {
@@ -106,20 +124,35 @@ export const opaqueService = {
       opaqueServer.finishLogin(flow.loginState, finishLoginRequest);
     if (!verified || !flow.userId || !flow.baseCredential)
       throw invalidCredentials();
-    const user = await authRepository.findById(flow.userId);
-    if (!user?.wrappedVaultKey || !user.wrappedVaultKeyIv)
-      throw invalidCredentials();
+    if (await twoFactorService.isEnabled(flow.userId)) {
+      const challenge = await opaqueRepository.createFlow({
+        purpose: "two-factor",
+        userId: flow.userId,
+        accountId: flow.accountId,
+        baseCredential: flow.baseCredential,
+      });
+      return { twoFactorRequired: true as const, flowId: challenge.id };
+    }
     return {
-      userCuid: user.cuid,
-      verifiedHash: flow.baseCredential,
-      response: {
-        accountId: user.cuid,
-        name: user.name,
-        vaultVersion: user.vaultVersion,
-        wrappedVaultKey: user.wrappedVaultKey,
-        wrappedVaultKeyIv: user.wrappedVaultKeyIv,
-      },
+      twoFactorRequired: false as const,
+      ...(await signedIn(flow.userId, flow.baseCredential)),
     };
+  },
+
+  loginTwoFactor: async (
+    flowId: string,
+    code: string,
+    crypto: ServerCrypto,
+  ) => {
+    const { userId, baseCredential } = await opaqueRepository.findFlow(
+      flowId,
+      "two-factor",
+    );
+    if (!userId || !baseCredential) throw invalidCredentials();
+    const failedCodes = await twoFactorService.verify(userId, code, crypto);
+    await opaqueRepository.consumeFlow(flowId, "two-factor");
+    const session = await signedIn(userId, baseCredential);
+    return { ...session, response: { ...session.response, failedCodes } };
   },
 
   upgradeStart: async (scope: SessionScope, registrationRequest: string) => {
@@ -214,7 +247,7 @@ export const opaqueService = {
     input: {
       flowId: string;
       finishLoginRequest: string;
-      registrationRequest: string;
+      registrationRequest?: string;
     },
   ) => {
     const user = await requireUser(scope.cuid);
@@ -226,10 +259,9 @@ export const opaqueService = {
       await opaqueRepository.deleteFlow(flow.id);
       throw new ForbiddenException(OPAQUE_ERRORS.INCORRECT_PASSWORD);
     }
-    const registrationResponse = opaqueServer.registrationResponse(
-      user.cuid,
-      input.registrationRequest,
-    );
+    const registrationResponse =
+      input.registrationRequest &&
+      opaqueServer.registrationResponse(user.cuid, input.registrationRequest);
     await opaqueRepository.markVerified(flow.id);
     return { reauthId: flow.id, registrationResponse };
   },

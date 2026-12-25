@@ -1,5 +1,6 @@
 import { AuthLayout } from '@/components/auth/auth-layout'
 import { AuthField, AuthSubmit } from '@/components/auth/auth-field'
+import { TwoFactorForm } from './two-factor-form'
 import { useLoginForm } from '@/hooks/use-login-form'
 import type { LoginError } from '@/hooks/use-login-form'
 import { useI18n } from '@/lib/i18n'
@@ -9,11 +10,22 @@ const LOGIN_ERROR_KEYS: Record<LoginError, TranslationKey> = {
   credentials: 'login.error.credentials',
   'legacy-disabled': 'login.error.legacyDisabled',
   'rate-limited': 'login.error.rateLimited',
+  'challenge-expired': 'login.error.challengeExpired',
 }
 
 export const LoginForm = () => {
   const { t } = useI18n()
-  const { form, error, isError, resetMutation } = useLoginForm()
+  const { form, error, isError, resetMutation, verifyCode, leaveChallenge } =
+    useLoginForm()
+
+  if (verifyCode)
+    return (
+      <TwoFactorForm
+        verify={verifyCode}
+        onExpired={() => leaveChallenge('challenge-expired')}
+        onCancel={() => leaveChallenge(null)}
+      />
+    )
 
   return (
     <AuthLayout>

@@ -9,24 +9,41 @@ export type OpaqueReauth = {
   newExportKey: string
 }
 
-export const reauthenticate = async (
-  currentPassword: string,
-  newPassword: string,
-): Promise<OpaqueReauth> => {
-  const login = await opaqueClient.startLogin(currentPassword)
-  const registration = await opaqueClient.startRegistration(newPassword)
+const provePassword = async (
+  password: string,
+  registrationRequest?: string,
+) => {
+  const login = await opaqueClient.startLogin(password)
   const started = await startReauth(login.startLoginRequest)
   const result = await opaqueClient.finishLogin(
     login.clientLoginState,
     started.loginResponse,
-    currentPassword,
+    password,
   )
   if (!result) throw new InvalidCredentialsError()
   const finished = await finishReauth({
     flowId: started.flowId,
     finishLoginRequest: result.finishLoginRequest,
-    registrationRequest: registration.registrationRequest,
+    registrationRequest,
   })
+  return { ...finished, exportKey: result.exportKey }
+}
+
+/** Proves the master password and returns the id of the verified proof. */
+export const confirmPassword = async (password: string): Promise<string> =>
+  (await provePassword(password)).reauthId
+
+export const reauthenticate = async (
+  currentPassword: string,
+  newPassword: string,
+): Promise<OpaqueReauth> => {
+  const registration = await opaqueClient.startRegistration(newPassword)
+  const finished = await provePassword(
+    currentPassword,
+    registration.registrationRequest,
+  )
+  if (!finished.registrationResponse)
+    throw new Error('Missing registration response')
   const next = await opaqueClient.finishRegistration(
     registration.clientRegistrationState,
     finished.registrationResponse,
@@ -34,7 +51,7 @@ export const reauthenticate = async (
   )
   return {
     reauthId: finished.reauthId,
-    exportKey: result.exportKey,
+    exportKey: finished.exportKey,
     registrationRecord: next.registrationRecord,
     newExportKey: next.exportKey,
   }

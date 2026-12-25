@@ -21,6 +21,8 @@ interface AuthFieldProps {
     | 'confirmPassword'
     | 'newPassword'
     | 'recoveryKey'
+    | 'twoFactorPassword'
+    | 'backupCode'
   label: string
   placeholder: string
   value: string
@@ -28,6 +30,7 @@ interface AuthFieldProps {
   onBlur: () => void
   error?: string
   login?: boolean
+  autoFocus?: boolean
 }
 
 export function AuthField({
@@ -39,11 +42,12 @@ export function AuthField({
   onBlur,
   error,
   login,
+  autoFocus,
 }: AuthFieldProps) {
   const { t } = useI18n()
   const [visible, setVisible] = useState(false)
   const recovery = id === 'recoveryKey'
-  const secret = id !== 'name' && id !== 'email'
+  const secret = id !== 'name' && id !== 'email' && id !== 'backupCode'
   const hint = !login && (id === 'password' || id === 'newPassword')
   const resolvedError = error
     ? error in errorMessageKeys
@@ -67,20 +71,23 @@ export function AuthField({
           id={id}
           name={id}
           required
+          autoFocus={autoFocus}
           type={
             secret && !visible ? 'password' : id === 'email' ? 'email' : 'text'
           }
           autoComplete={
-            recovery
+            recovery || id === 'backupCode'
               ? 'off'
               : secret
-                ? login || id === 'currentPassword'
+                ? login ||
+                  id === 'currentPassword' ||
+                  id === 'twoFactorPassword'
                   ? 'current-password'
                   : 'new-password'
                 : id
           }
           autoCapitalize={recovery ? 'none' : undefined}
-          spellCheck={secret ? false : undefined}
+          spellCheck={secret || id === 'backupCode' ? false : undefined}
           placeholder={placeholder}
           value={value}
           onChange={(event) => onChange(event.target.value)}
