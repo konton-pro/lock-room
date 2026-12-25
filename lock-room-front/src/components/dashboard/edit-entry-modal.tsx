@@ -39,7 +39,9 @@ export function EditEntryModal({
   onClose,
 }: Props) {
   const { t } = useI18n()
-  const bodyQuery = useQuery(createVaultBodyQueryOptions(item))
+  // The entry as it was opened, so a list refresh does not reset the form.
+  const [opened] = useState(item)
+  const bodyQuery = useQuery(createVaultBodyQueryOptions(opened))
   const loaded = bodyQuery.data
   const unavailable =
     bodyQuery.isError || (loaded !== undefined && isDecryptFailure(loaded))

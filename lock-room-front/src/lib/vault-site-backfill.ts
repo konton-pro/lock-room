@@ -6,14 +6,11 @@ import { vaultKeyStore } from '@/stores/vault-key-store'
 import { decryptVaultField } from './crypto/vault-crypto'
 import { getLoginSite } from './vault-body'
 import { inOneTab, updateInBackground } from './vault-locks'
-import { encryptHeader, parseHeader } from './vault-header'
+import { encryptHeader, headerIv, parseHeader } from './vault-header'
 import type { VaultHeader } from './vault-header'
 
 // Two requests an entry, which leaves most of the API's limit to the user.
 export const BACKFILL_DELAY_MS = 3000
-
-const headerIv = (item: Pick<VaultListItem, 'clientHeaderIv' | 'clientIv'>) =>
-  item.clientHeaderIv ?? item.clientIv
 
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {

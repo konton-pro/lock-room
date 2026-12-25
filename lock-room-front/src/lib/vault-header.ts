@@ -104,6 +104,10 @@ export function parseHeader(text: string, legacy: boolean): VaultHeader {
   return header
 }
 
+/** Legacy entries share one IV between header and body. */
+export const headerIv = (item: { clientHeaderIv?: string; clientIv: string }) =>
+  item.clientHeaderIv ?? item.clientIv
+
 export async function encryptHeader(header: VaultHeaderInput, key: CryptoKey) {
   const { ciphertext, iv } = await encryptVaultField(
     JSON.stringify({

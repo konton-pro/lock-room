@@ -87,7 +87,6 @@ describe('useDeleteVaultEntry', () => {
     })
     expect(removeQueriesSpy).toHaveBeenCalledWith({
       queryKey: ['vault', 'body', 'vault-entry-1234'],
-      exact: true,
     })
     expect(removeQueriesSpy).toHaveBeenCalledWith({
       queryKey: ['vault', 'title', 'vault-entry-1234'],

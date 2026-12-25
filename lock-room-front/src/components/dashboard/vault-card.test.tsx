@@ -119,12 +119,7 @@ describe('VaultCard actions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add to favorites' }))
 
     expect(mutateHeaderMock).toHaveBeenCalledTimes(1)
-    expect(mutateHeaderMock).toHaveBeenCalledWith({
-      title: 'ACHE-JA-SUPERADMIN',
-      icon: 'key',
-      favorite: true,
-      tags: ['admin'],
-    })
+    expect(mutateHeaderMock).toHaveBeenCalledWith({ favorite: true })
     expect(onOpenDetailsMock).not.toHaveBeenCalled()
   })
 

@@ -28,7 +28,8 @@ export const decryptVaultTitle = async (
 }
 
 export const createVaultBodyQueryOptions = (item: VaultListItem) => ({
-  queryKey: ['vault', 'body', item.cuid] as const,
+  // By IV, so a body edited in another tab is read again.
+  queryKey: ['vault', 'body', item.cuid, item.clientIv] as const,
   queryFn: async () => {
     const masterKey = vaultKeyStore.getKey()
     if (!masterKey) return DECRYPT_FAILED

@@ -8,8 +8,8 @@ import {
 } from '@/services/vault'
 import type {
   CreateVaultPayload,
+  UpdateHeaderPayload,
   UpdateVaultPayload,
-  VaultHeaderPayload,
 } from '@/services/vault'
 
 export const vaultQueries = {
@@ -30,7 +30,7 @@ export const vaultMutations = {
       payload,
     }: {
       id: string
-      payload: VaultHeaderPayload
+      payload: UpdateHeaderPayload
     }) => updateVaultHeader(id, payload),
   }),
   update: () => ({

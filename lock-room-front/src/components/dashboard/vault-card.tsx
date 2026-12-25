@@ -34,19 +34,19 @@ export function VaultCard({
   availableTags = [],
 }: Props) {
   const card = useVaultCard(item, header?.title)
-  const headerUpdate = useUpdateHeader(item.cuid)
+  const headerUpdate = useUpdateHeader(item, header)
   const [editing, setEditing] = useState(false)
   const [editingIcon, setEditingIcon] = useState(false)
   const formattedId = formatId(item.cuid)
 
   const toggleFavorite = () => {
     if (!header || card.isTitleDecryptFailed || headerUpdate.isPending) return
-    headerUpdate.mutate({ ...header, favorite: !header.favorite })
+    headerUpdate.mutate({ favorite: !header.favorite })
   }
 
   const updateTags = (tags: string[]) => {
     if (!header || card.isTitleDecryptFailed || headerUpdate.isPending) return
-    headerUpdate.mutate({ ...header, tags })
+    headerUpdate.mutate({ tags })
   }
 
   return (
@@ -77,7 +77,7 @@ export function VaultCard({
         card.title &&
         !card.isTitleDecryptFailed && (
           <EditIcon
-            id={item.cuid}
+            item={item}
             header={header}
             onClose={() => setEditingIcon(false)}
           />

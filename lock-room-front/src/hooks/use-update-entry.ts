@@ -39,6 +39,7 @@ export function useUpdateEntry(id: string, onSaved: () => void) {
         ['vault', 'title', id, payload.clientHeaderIv],
         header,
       )
+      client.setQueryData(['vault', 'body', id, payload.clientIv], body)
       client.setQueryData<VaultListItem[]>(queryKey, (items) =>
         items?.map((item) =>
           item.cuid === id
@@ -51,7 +52,6 @@ export function useUpdateEntry(id: string, onSaved: () => void) {
             : item,
         ),
       )
-      client.setQueryData(['vault', 'body', id], body)
       void client.invalidateQueries({
         queryKey: vaultQueries.detail(id).queryKey,
       })
