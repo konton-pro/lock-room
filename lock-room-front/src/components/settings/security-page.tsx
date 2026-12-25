@@ -6,6 +6,7 @@ import { DashboardFooterMetrics } from '@/components/dashboard/dashboard-footer-
 import { Install } from '@/components/install'
 import { VaultArt } from '@/components/landing/vault-art'
 import { RecoveryKeyModal } from '@/components/register/recovery-key-modal'
+import { ExtensionPanel } from './extension-panel'
 import { PasswordPanel } from './password-panel'
 import { PinSettingsPanel } from './pin-settings-panel'
 import { SecurityRow, SecuritySection } from './security-row'
@@ -67,8 +68,9 @@ export function SecurityPage() {
             description={t('security.accountDesc')}
           >
             <PasswordPanel change={change} />
-            <div inert={locked}>
+            <div className="security-rows" inert={locked}>
               <TwoFactorPanel />
+              <ExtensionPanel />
             </div>
           </SecuritySection>
           <div inert={locked}>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { extensionQueries } from '@/queries/extension'
 import { twoFactorMutations, twoFactorQueries } from '@/queries/two-factor'
 import { isCompleteCode, toTwoFactorError } from '@/lib/two-factor'
 import type { TwoFactorError } from '@/lib/two-factor'
@@ -63,6 +64,10 @@ export function useTwoFactor() {
     }
     // Also after a failure: the change may have been saved before a lost reply.
     void refresh()
+    // Turning two-factor on disconnects the extension.
+    void client.invalidateQueries({
+      queryKey: extensionQueries.status().queryKey,
+    })
   }
 
   const submitPassword = () => {

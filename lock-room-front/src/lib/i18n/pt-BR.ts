@@ -366,6 +366,18 @@ export const ptBR: Record<TranslationKey, string> = {
     'Não foi possível verificar o status das duas etapas.',
 
   'pin.title': 'Desbloqueio rápido com PIN',
+  'extension.title': 'Extensão do navegador',
+  'extension.description':
+    'Lê o seu cofre e adiciona itens. Editar e apagar só é possível por aqui.',
+  'extension.connected': 'Conectada',
+  'extension.disconnected': 'Não conectada',
+  'extension.usage': 'Conectada em {connected}. Último uso em {used}.',
+  'extension.disconnectBtn': 'Desconectar',
+  'extension.notice.disconnected': 'Extensão desconectada.',
+  'extension.error.status':
+    'Não foi possível verificar a extensão do navegador.',
+  'extension.error.disconnect':
+    'Não foi possível desconectar a extensão. Tente novamente.',
   'pin.enabled': 'Ativado',
   'pin.disabled': 'Desativado',
   'pin.description': 'Abre o cofre neste navegador sem a senha mestra.',

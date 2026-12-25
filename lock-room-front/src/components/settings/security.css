@@ -74,6 +74,10 @@
     border: 1px solid var(--line);
     background: var(--line);
   }
+  .security-rows {
+    display: grid;
+    gap: 1px;
+  }
   .security-row {
     display: grid;
     grid-template-columns: 18px minmax(0, 1fr) auto;
