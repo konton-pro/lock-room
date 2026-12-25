@@ -4,6 +4,7 @@ import {
   convertEntryBodyType,
   createEmptyEntryBody,
   formatCardNumberDisplay,
+  getLoginSite,
   getSafeExternalUrl,
   getVaultBodyCopyValue,
   getVaultBodyPreview,
@@ -184,5 +185,34 @@ describe('vault-body structured format & legacy compatibility', () => {
     expect(getSafeExternalUrl('javascript:alert(1)')).toBeNull()
     expect(getSafeExternalUrl('data:text/html,hi')).toBeNull()
     expect(getSafeExternalUrl('   ')).toBeNull()
+  })
+
+  it('reads the site of a login only, without path, port or credentials', () => {
+    const login = (url: string) =>
+      getLoginSite(
+        serializeVaultBody({
+          type: 'login',
+          username: 'david',
+          password: 'secret',
+          url,
+          notes: '',
+        }),
+      )
+    expect(login('https://user:pw@Accounts.GitHub.com:8443/login?a=b')).toBe(
+      'accounts.github.com',
+    )
+    expect(login('github.com/login')).toBe('github.com')
+    expect(login('javascript:alert(1)')).toBe('')
+    expect(login('')).toBe('')
+    expect(getLoginSite('plain legacy text https://github.com')).toBe('')
+    expect(
+      getLoginSite(
+        serializeVaultBody({
+          type: 'note',
+          content: '',
+          url: 'https://github.com',
+        }),
+      ),
+    ).toBe('')
   })
 })

@@ -70,6 +70,7 @@ describe('useUpdateHeader', () => {
         icon: 'github',
         favorite: true,
         tags: ['Work', ' Dev ', 'work'],
+        site: 'github.com',
       })
     })
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
@@ -91,6 +92,7 @@ describe('useUpdateHeader', () => {
       icon: 'github',
       favorite: true,
       tags: ['Work', 'Dev'],
+      site: 'github.com',
     })
 
     const items = queryClient.getQueryData<VaultListItem[]>(['vault', 'list'])
@@ -110,6 +112,7 @@ describe('useUpdateHeader', () => {
       icon: 'github',
       favorite: true,
       tags: ['Work', 'Dev'],
+      site: 'github.com',
     })
   })
 })

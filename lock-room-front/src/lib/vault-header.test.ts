@@ -19,6 +19,26 @@ describe('vault header', () => {
     })
   })
 
+  it('keeps the site encrypted and tells an empty one from a missing one', async () => {
+    const key = await importRawKey(generateRandomKey())
+    const roundTrip = async (site?: string) => {
+      const { encryptedHeader, clientHeaderIv } = await encryptHeader(
+        { title: 'GitHub', icon: 'github', site },
+        key,
+      )
+      return parseHeader(
+        await decryptVaultField(encryptedHeader, clientHeaderIv, key),
+        false,
+      )
+    }
+    expect((await roundTrip('github.com')).site).toBe('github.com')
+    expect((await roundTrip('')).site).toBe('')
+    expect(await roundTrip()).not.toHaveProperty('site')
+    expect(
+      parseHeader('{"v":2,"title":"Odd","icon":"auto","site":7}', false),
+    ).not.toHaveProperty('site')
+  })
+
   it('reads v1 headers with default favorite and empty tags for backward compatibility', () => {
     expect(
       parseHeader('{"v":1,"title":"Legacy v1","icon":"github"}', false),

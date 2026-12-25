@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { vaultMutations, vaultQueries } from '@/queries/vault'
 import { encryptVaultField } from '@/lib/crypto/vault-crypto'
+import { getLoginSite } from '@/lib/vault-body'
 import { encryptHeader } from '@/lib/vault-header'
 import type { VaultHeaderInput } from '@/lib/vault-header'
 import { vaultKeyStore } from '@/stores/vault-key-store'
@@ -22,7 +23,10 @@ export const useNewEntry = (onClose: () => void) => {
     setState('saving')
     try {
       const key = vaultKeyStore.requireKey()
-      const header = await encryptHeader({ title, icon, favorite, tags }, key)
+      const header = await encryptHeader(
+        { title, icon, favorite, tags, site: getLoginSite(body) },
+        key,
+      )
       const content = await encryptVaultField(body, key)
       await mutateAsync({
         ...header,

@@ -409,6 +409,13 @@ export function getSafeExternalUrl(rawUrl: string): string | null {
   }
 }
 
+/** The host kept in the encrypted header. Only logins can be filled in. */
+export function getLoginSite(raw: string): string {
+  const { entry } = parseVaultBody(raw)
+  const url = entry.type === 'login' ? getSafeExternalUrl(entry.url) : null
+  return url ? new URL(url).hostname : ''
+}
+
 export function isDefaultIconForAnyType(icon: VaultIcon): boolean {
   return icon === 'auto' || icon === 'note' || icon === 'card' || icon === 'key'
 }

@@ -15,6 +15,7 @@ export function useUpdateHeader(id: string, onSaved?: () => void) {
         icon: input.icon,
         favorite: Boolean(input.favorite),
         tags: normalizeTags(input.tags),
+        site: input.site,
       }
       const payload = await encryptHeader(header, key)
       await vaultMutations.updateHeader().mutationFn({ id, payload })

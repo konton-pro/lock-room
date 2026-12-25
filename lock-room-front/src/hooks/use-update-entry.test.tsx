@@ -97,6 +97,7 @@ describe('useUpdateEntry', () => {
       icon: 'mail',
       favorite: true,
       tags: ['Work', 'Finance'],
+      site: '',
     })
     expect(
       await decryptVaultField(payload.encryptedBody, payload.clientIv, key),

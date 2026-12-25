@@ -1,4 +1,5 @@
 import { decryptVaultField, encryptVaultField } from './crypto/vault-crypto'
+import { getLoginSite } from './vault-body'
 import { encryptHeader, parseHeader } from './vault-header'
 import { createExportFilename, serializeVaultExport } from './vault-transfer'
 import type {
@@ -127,6 +128,7 @@ export async function importVaultEntries(
                 icon: candidate.icon,
                 favorite: candidate.favorite,
                 tags: candidate.tags,
+                site: getLoginSite(candidate.body),
               },
               key,
             ),
