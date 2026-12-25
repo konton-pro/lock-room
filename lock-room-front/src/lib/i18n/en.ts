@@ -315,6 +315,8 @@ export const en = {
     'Each one signs you in once if you lose your phone. They won’t be shown again.',
   'twoFactor.codesAria': 'Backup codes',
   'twoFactor.copyCodes': 'Copy codes',
+  'twoFactor.copiedHint':
+    'Codes copied. Paste them now: the clipboard clears in {seconds} seconds.',
   'twoFactor.copyFailed':
     'Couldn’t copy the codes. Select and copy them, or download the file.',
   'twoFactor.codesDone': 'I’ve saved them',

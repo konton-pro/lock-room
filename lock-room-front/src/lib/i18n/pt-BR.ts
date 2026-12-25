@@ -329,6 +329,8 @@ export const ptBR: Record<TranslationKey, string> = {
     'Cada um permite entrar uma vez se você perder o celular. Eles não serão mostrados de novo.',
   'twoFactor.codesAria': 'Códigos de backup',
   'twoFactor.copyCodes': 'Copiar códigos',
+  'twoFactor.copiedHint':
+    'Códigos copiados. Cole agora: a área de transferência é limpa em {seconds} segundos.',
   'twoFactor.copyFailed':
     'Não foi possível copiar os códigos. Selecione e copie, ou baixe o arquivo.',
   'twoFactor.codesDone': 'Já salvei',

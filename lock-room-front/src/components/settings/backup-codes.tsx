@@ -1,4 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import {
+  CLIPBOARD_CLEAR_DELAY_MS,
+  copySecretToClipboard,
+} from '@/lib/clipboard-clear'
 import { useI18n } from '@/lib/i18n'
 
 export function BackupCodes({
@@ -13,8 +17,17 @@ export function BackupCodes({
     'idle',
   )
 
+  useEffect(() => {
+    if (copyStatus !== 'copied') return
+    const timer = window.setTimeout(
+      () => setCopyStatus('idle'),
+      CLIPBOARD_CLEAR_DELAY_MS,
+    )
+    return () => window.clearTimeout(timer)
+  }, [copyStatus])
+
   const copy = () =>
-    navigator.clipboard.writeText(codes.join('\n')).then(
+    copySecretToClipboard(codes.join('\n')).then(
       () => setCopyStatus('copied'),
       () => setCopyStatus('failed'),
     )
@@ -43,6 +56,13 @@ export function BackupCodes({
           </li>
         ))}
       </ul>
+      {copyStatus === 'copied' && (
+        <p role="status">
+          {t('twoFactor.copiedHint', {
+            seconds: CLIPBOARD_CLEAR_DELAY_MS / 1000,
+          })}
+        </p>
+      )}
       {copyStatus === 'failed' && (
         <p className="auth-error" role="alert">
           {t('twoFactor.copyFailed')}
