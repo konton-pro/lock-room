@@ -5,6 +5,7 @@ import type { VaultListItem } from '@/services/vault'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 import { decryptVaultField } from './crypto/vault-crypto'
 import { getLoginSite } from './vault-body'
+import { inOneTab, updateInBackground } from './vault-locks'
 import { encryptHeader, parseHeader } from './vault-header'
 import type { VaultHeader } from './vault-header'
 
@@ -27,13 +28,11 @@ const wait = (ms: number, signal: AbortSignal) =>
     )
   })
 
-async function addSite(
-  client: QueryClient,
-  id: string,
-  key: CryptoKey,
-  signal: AbortSignal,
-) {
-  const item = await getVaultItem(id)
+async function addSite(client: QueryClient, id: string, signal: AbortSignal) {
+  const key = vaultKeyStore.getKey()
+  if (!key) return
+  // No retries: a password change may be waiting for this to end.
+  const item = await getVaultItem(id, { retry: 0 })
   const iv = headerIv(item)
   const opened = await Promise.all([
     decryptVaultField(item.encryptedHeader, iv, key),
@@ -64,23 +63,41 @@ async function addSite(
   )
 }
 
-/** Adds the site to entries saved before headers had one, one at a time. */
-export async function backfillSites(
+async function addSites(
   client: QueryClient,
   ids: readonly string[],
   signal: AbortSignal,
 ) {
   for (const id of ids) {
-    await wait(BACKFILL_DELAY_MS, signal)
-    const key = vaultKeyStore.getKey()
-    if (signal.aborted || !key) return
-    try {
-      await addSite(client, id, key, signal)
-    } catch (cause) {
-      const changed =
-        cause instanceof HTTPError && [404, 409].includes(cause.response.status)
-      // Offline or rate limited: the next visit carries on from here.
-      if (!changed) return
+    let done = false
+    while (!done) {
+      await wait(BACKFILL_DELAY_MS, signal)
+      if (signal.aborted || !vaultKeyStore.getKey()) return
+      try {
+        done = await updateInBackground(() => addSite(client, id, signal))
+      } catch (cause) {
+        done =
+          cause instanceof HTTPError &&
+          [404, 409].includes(cause.response.status)
+        // Offline or rate limited: the next visit carries on from here.
+        if (!done) return
+      }
     }
+  }
+}
+
+/**
+ * Adds the site to entries saved before headers had one, one at a time and in
+ * one tab at a time. Waits while a password change is open in any tab.
+ */
+export async function backfillSites(
+  client: QueryClient,
+  ids: readonly string[],
+  signal: AbortSignal,
+) {
+  try {
+    await inOneTab(() => addSites(client, ids, signal), signal)
+  } catch (cause) {
+    if (!signal.aborted) throw cause
   }
 }

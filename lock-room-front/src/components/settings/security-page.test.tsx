@@ -13,6 +13,7 @@ import { wrapMasterKey } from '@/lib/crypto/master-key'
 import { generateRandomKey, importRawKey } from '@/lib/crypto/keys'
 import { decryptVaultField, encryptVaultField } from '@/lib/crypto/vault-crypto'
 import { loadAutoLockMinutes, resetAutoLockMinutes } from '@/lib/auto-lock'
+import { pauseBackgroundUpdates } from '@/lib/vault-locks'
 import { SecurityPage } from './security-page'
 
 const holdsKey = async (hex: string) => {
@@ -30,6 +31,7 @@ vi.mock('@/services/password-change', () => ({
   submitChange: vi.fn(),
   resolveChange: vi.fn(),
 }))
+vi.mock('@/lib/vault-locks', () => ({ pauseBackgroundUpdates: vi.fn() }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
   useBlocker: () => {},
@@ -70,9 +72,11 @@ async function confirm() {
 
 describe('Security settings', () => {
   let oldKey: string
+  const resume = vi.fn()
   beforeEach(async () => {
     vi.resetAllMocks()
     resetAutoLockMinutes()
+    vi.mocked(pauseBackgroundUpdates).mockResolvedValue(resume)
     HTMLDialogElement.prototype.showModal = function () {
       this.open = true
     }
@@ -130,6 +134,20 @@ describe('Security settings', () => {
     expect(submitChange).not.toHaveBeenCalled()
     expect(await holdsKey(oldKey)).toBe(true)
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+  it('pauses background updates from before the snapshot until it ends', async () => {
+    fill()
+    const cancel = await screen.findByText(
+      'Cancel password change',
+      {},
+      { timeout: 4000 },
+    )
+    const [paused] = vi.mocked(pauseBackgroundUpdates).mock.invocationCallOrder
+    const [read] = vi.mocked(prepareChange).mock.invocationCallOrder
+    expect(paused).toBeLessThan(read)
+    expect(resume).not.toHaveBeenCalled()
+    fireEvent.click(cancel)
+    expect(resume).toHaveBeenCalledTimes(1)
   })
   it('blocks retries until the server confirms a lost response and swaps the session key', async () => {
     vi.mocked(submitChange).mockRejectedValue(new Error('offline'))

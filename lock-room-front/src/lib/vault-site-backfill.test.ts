@@ -9,11 +9,16 @@ import { generateRandomKey, importRawKey } from './crypto/keys'
 import { decryptVaultField, encryptVaultField } from './crypto/vault-crypto'
 import { serializeVaultBody } from './vault-body'
 import { encryptHeader, parseHeader } from './vault-header'
+import { inOneTab, updateInBackground } from './vault-locks'
 import { BACKFILL_DELAY_MS, backfillSites } from './vault-site-backfill'
 
 vi.mock('@/services/vault', () => ({
   getVaultItem: vi.fn(),
   updateVaultHeader: vi.fn(),
+}))
+vi.mock('./vault-locks', () => ({
+  inOneTab: vi.fn(),
+  updateInBackground: vi.fn(),
 }))
 const getItem = vi.mocked(getVaultItem)
 const updateHeader = vi.mocked(updateVaultHeader)
@@ -86,6 +91,11 @@ describe('backfillSites', () => {
       Promise.resolve(items.find(({ cuid }) => cuid === id)!),
     )
     updateHeader.mockResolvedValue(undefined)
+    vi.mocked(inOneTab).mockImplementation((job) => job())
+    vi.mocked(updateInBackground).mockImplementation(async (job) => {
+      await job()
+      return true
+    })
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -166,6 +176,25 @@ describe('backfillSites', () => {
     await run()
     expect(updateHeader.mock.calls.map(([id]) => id)).toEqual(['a', 'b'])
     expect(client.getQueryData(['vault', 'list'])).toEqual(items)
+  })
+
+  it('waits while a password change is open, without skipping the entry', async () => {
+    items = [await entry('github', login('https://github.com'))]
+    vi.mocked(updateInBackground)
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(false)
+    await run()
+    expect(updateInBackground).toHaveBeenCalledTimes(3)
+    expect(updateHeader).toHaveBeenCalledTimes(1)
+  })
+
+  it('ends quietly when the page closes before its turn', async () => {
+    const controller = new AbortController()
+    controller.abort()
+    vi.mocked(inOneTab).mockRejectedValue(controller.signal.reason)
+    await expect(
+      backfillSites(client, ['github'], controller.signal),
+    ).resolves.toBeUndefined()
   })
 
   it('stops when the vault locks or the page closes', async () => {

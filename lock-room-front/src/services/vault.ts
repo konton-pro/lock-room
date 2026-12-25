@@ -30,8 +30,13 @@ export type UpdateVaultPayload = CreateVaultPayload
 export const listVaultItems = (): Promise<VaultListItem[]> =>
   http.get('vault', protectedRouteOptions()).json<VaultListItem[]>()
 
-export const getVaultItem = (id: string): Promise<VaultItem> =>
-  http.get(`vault/${id}`, protectedRouteOptions()).json<VaultItem>()
+export const getVaultItem = (
+  id: string,
+  options?: { retry: number },
+): Promise<VaultItem> =>
+  http
+    .get(`vault/${id}`, { ...protectedRouteOptions(), ...options })
+    .json<VaultItem>()
 
 export const createVaultItem = (
   payload: CreateVaultPayload,
