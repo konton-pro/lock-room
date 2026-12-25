@@ -409,11 +409,27 @@ export function getSafeExternalUrl(rawUrl: string): string | null {
   }
 }
 
+/** Host of a web address, as browsers write it, or '' if it is not one. */
+function getWebHost(rawUrl: string): string {
+  const trimmed = rawUrl.trim()
+  const address = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : // No scheme: a host, IPv6 included, then an optional port and path.
+      /^(\[[0-9a-f:.]+\]|[^\s:/?#@[\]\\]+)(:\d+)?([/?#].*)?$/i.test(trimmed)
+      ? `https://${trimmed}`
+      : null
+  if (!address) return ''
+  try {
+    return new URL(address).hostname
+  } catch {
+    return ''
+  }
+}
+
 /** The host kept in the encrypted header. Only logins can be filled in. */
 export function getLoginSite(raw: string): string {
   const { entry } = parseVaultBody(raw)
-  const url = entry.type === 'login' ? getSafeExternalUrl(entry.url) : null
-  return url ? new URL(url).hostname : ''
+  return entry.type === 'login' ? getWebHost(entry.url) : ''
 }
 
 export function isDefaultIconForAnyType(icon: VaultIcon): boolean {
