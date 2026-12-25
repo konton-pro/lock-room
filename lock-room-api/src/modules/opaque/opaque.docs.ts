@@ -20,7 +20,7 @@ export const loginStartDocs = doc(
 export const loginFinishDocs = doc(
   "Auth v2",
   "Finish OPAQUE login (KE3)",
-  "Verifies KE3, opens a session and returns the wrapped vault key",
+  "Verifies KE3, then opens a session and returns the wrapped vault key, or asks for a two-factor code",
 );
 export const upgradeStartDocs = doc(
   "Auth v2",
@@ -45,12 +45,12 @@ export const upgradeStatusDocs = doc(
 export const reauthStartDocs = doc(
   "Auth v2",
   "Start re-authentication",
-  "Proves the current password before a password change",
+  "Proves the current password before a password change or two-factor setup",
 );
 export const reauthFinishDocs = doc(
   "Auth v2",
   "Finish re-authentication",
-  "Verifies KE3 and answers the registration request for the new password",
+  "Verifies KE3 and answers the registration request when the password is changing",
 );
 export const changePasswordPrepareDocs = doc(
   "Auth v2",

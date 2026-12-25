@@ -4,6 +4,7 @@ import { users } from "@schema/users.schema";
 import { userSessions } from "@schema/user-sessions.schema";
 import { recoveryKeys } from "@schema/recovery-keys.schema";
 import { opaqueFlows } from "@schema/opaque-flows.schema";
+import { twoFactor } from "@schema/two-factor.schema";
 import { ConflictException } from "@exceptions/conflict.exception";
 import { UnauthorizedException } from "@exceptions/unauthorized.exception";
 import { lockAccount } from "@modules/auth/auth.repository";
@@ -89,7 +90,7 @@ export const opaqueRepository = {
   findFlow: async (
     id: string,
     purpose: OpaqueFlowPurpose,
-    scope: FlowScope,
+    scope?: FlowScope,
   ) => {
     const [flow] = await db
       .select()
@@ -255,6 +256,8 @@ export const opaqueRepository = {
         .update(users)
         .set(credentialFields(credential))
         .where(eq(users.id, userId));
+      // The recovery key is the way back in after losing the authenticator.
+      await tx.delete(twoFactor).where(eq(twoFactor.userId, userId));
       await tx.delete(userSessions).where(eq(userSessions.userId, userId));
       await tx.delete(opaqueFlows).where(eq(opaqueFlows.userId, userId));
     }),

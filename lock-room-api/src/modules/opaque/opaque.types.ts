@@ -5,7 +5,8 @@ export type OpaqueFlowPurpose =
   | "register"
   | "upgrade"
   | "recovery"
-  | "reauth";
+  | "reauth"
+  | "two-factor";
 
 export type OpaqueFlow = typeof opaqueFlows.$inferSelect;
 

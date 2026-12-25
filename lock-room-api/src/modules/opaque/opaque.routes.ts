@@ -13,6 +13,8 @@ import { rateLimitAuthPlugin } from "@plugins/infra/rate-limit/rate-limit-auth.p
 import { HTTP_STATUS } from "@plugins/core/error-handler/http-status.constants";
 import { authRepository } from "@modules/auth/auth.repository";
 import { opaqueService } from "@modules/opaque/opaque.service";
+import { loginCodeSchema } from "@modules/two-factor/two-factor.schema";
+import { loginCodeDocs } from "@modules/two-factor/two-factor.docs";
 import {
   changePasswordPrepareSchema,
   changePasswordSchema,
@@ -43,6 +45,22 @@ import {
   upgradeStatusDocs,
   upgradeVerifyDocs,
 } from "@modules/opaque/opaque.docs";
+
+const openSession = async (
+  request: Request,
+  account: { userCuid: string; verifiedHash: string },
+) => {
+  const sessionId = generateSessionId();
+  const expiresAt = getSessionExpiresAt();
+  await authRepository.createSession({
+    ...account,
+    sessionIdHash: hashSessionId(sessionId),
+    ipSubnet: resolveSubnet(request),
+    userAgentHash: hashUserAgent(request.headers.get("user-agent")),
+    expiresAt,
+  });
+  return buildSessionCookie(sessionId, expiresAt);
+};
 
 const publicRoutes = new Elysia()
   .use(serverCryptoPlugin)
@@ -77,25 +95,40 @@ const publicRoutes = new Elysia()
     "/auth/login/finish",
     async ({ body, request, set }) => {
       const data = loginFinishSchema.parse(body);
-      const { userCuid, verifiedHash, response } =
-        await opaqueService.loginFinish(data.flowId, data.finishLoginRequest);
+      const result = await opaqueService.loginFinish(
+        data.flowId,
+        data.finishLoginRequest,
+      );
+      set.headers["cache-control"] = "no-store";
+      if (result.twoFactorRequired) return result;
 
-      const sessionId = generateSessionId();
-      const expiresAt = getSessionExpiresAt();
-      await authRepository.createSession({
+      const { userCuid, verifiedHash, response } = result;
+      set.headers["set-cookie"] = await openSession(request, {
         userCuid,
         verifiedHash,
-        sessionIdHash: hashSessionId(sessionId),
-        ipSubnet: resolveSubnet(request),
-        userAgentHash: hashUserAgent(request.headers.get("user-agent")),
-        expiresAt,
       });
-
-      set.headers["set-cookie"] = buildSessionCookie(sessionId, expiresAt);
-      set.headers["cache-control"] = "no-store";
       return response;
     },
     loginFinishDocs,
+  )
+  .post(
+    "/auth/login/two-factor",
+    async ({ body, request, serverCrypto, set }) => {
+      const data = loginCodeSchema.parse(body);
+      const { userCuid, verifiedHash, response } =
+        await opaqueService.loginTwoFactor(
+          data.flowId,
+          data.code,
+          serverCrypto,
+        );
+      set.headers["cache-control"] = "no-store";
+      set.headers["set-cookie"] = await openSession(request, {
+        userCuid,
+        verifiedHash,
+      });
+      return response;
+    },
+    loginCodeDocs,
   )
   .post(
     "/recovery/reset/start",
