@@ -375,6 +375,17 @@ describe("Verificação em duas etapas", () => {
     expect((await signedIn.json()).accountId).toBeString();
   });
 
+  it("uma sessão aberta não troca a recovery key", async () => {
+    const { api } = await protectedAccount();
+    const res = await api.post("/recovery", {
+      encryptedPayload: "AAAA",
+      iv: "AAAA",
+      tag: "AAAA",
+      recoveryKeyHash: hex(),
+    });
+    expect(res.status).toBe(404);
+  });
+
   it("não fica disponível para contas v1", async () => {
     const [legacy] = await new UserFactory().create();
     const ip = `203.0.113.${150 + nextHost()}`;
