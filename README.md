@@ -49,13 +49,19 @@ Open **Settings → Security** to ask for a code from an authenticator app at ev
 
 Apply migration `0009_two_factor` together with the API release: sign-in reads the new table.
 
+### Browser extension access
+
+The API has routes for a browser extension, with their own sign-in and session. They can read entries and add new ones, but not change or delete them. They stay off until `EXTENSION_ORIGINS` lists the extension. See [what they allow](docs/auth-v2.md#browser-extension-access).
+
+Apply migration `0010_extension_sessions` **before** deploying this API version, even with the extension off: every signed-in request reads the new column. The previous version keeps working with it.
+
 ### Changing your master password
 
 Open the account menu in the dashboard and choose **Settings → Security**. Enter the current password, the new password and its confirmation. v2 accounts prove the current password with a fresh OPAQUE login, so neither password is sent. The browser creates independent vault and recovery keys and re-encrypts every entry with fresh IVs. Save the replacement recovery key offline and keep the old one until the change succeeds.
 
 The API commits the new credential, wrapped keys, re-encrypted entries and revocation of other sessions in one PostgreSQL transaction. An edit made while the browser is working invalidates the snapshot. If the response is lost, **Check status** waits for an in-flight transaction or cancels a pending change before allowing a retry.
 
-Apply migrations `0007_password_change` and `0008_opaque_auth` before deploying the API and frontend together. The browser limits the serialized upload to 16 MiB. Configure the reverse proxy accordingly. After rotation, clients must send the login response's `vaultVersion` in `X-Vault-Version` on vault writes and recovery-key storage. Recovery resets pass the version returned by verification in the JSON body.
+Apply migrations `0007_password_change` and `0008_opaque_auth` before deploying the API and frontend together. The browser limits the serialized upload to 16 MiB. Configure the reverse proxy accordingly. After rotation, clients must send the login response's `vaultVersion` in `X-Vault-Version` on vault writes. Recovery resets pass the version returned by verification in the JSON body.
 
 ---
 
@@ -90,6 +96,10 @@ The API is publicly accessible at `https://lockroom.api.konton.pro`.
 | POST | `/v2/auth/login/start`, `/finish` | Sign in with OPAQUE and receive the wrapped master key | No |
 | POST | `/v2/auth/login/two-factor` | Finish a sign-in with an authenticator or backup code | No |
 | GET, POST | `/v2/auth/two-factor`, `/v2/auth/two-factor/*` | Check, set up and turn off two-factor authentication | Session |
+| POST | `/extension/login/*`, `/extension/logout` | Sign the browser extension in and out. Off unless `EXTENSION_ORIGINS` is set | No, Extension token |
+| GET | `/extension/vault`, `/extension/vault/:id` | Read encrypted entries from the extension | Extension token |
+| POST | `/extension/vault` | Add an encrypted entry from the extension, up to 10 a minute | Extension token |
+| GET, DELETE | `/v2/auth/extension` | See and end the extension's connection | Session |
 | POST | `/v2/auth/upgrade/*` | Move a v1 account to OPAQUE | Session |
 | POST | `/v2/auth/reauth/*`, `/v2/auth/change-password/*` | Change the master password of a v2 account | Session |
 | POST | `/v2/recovery/reset/start`, `/finish` | Reset the password with the recovery key | No |
@@ -145,6 +155,7 @@ HOST=0.0.0.0
 JWT_SECRET=change_me_to_a_long_random_string
 SERVER_MASTER_KEY=<64-char hex string>   # openssl rand -hex 32
 OPAQUE_SERVER_SETUP=<see below>           # keep outside the database, back it up separately
+EXTENSION_ORIGINS=                        # chrome-extension://<id>; empty keeps the extension routes off
 LEGACY_LOGIN_ENABLED=true                 # lets v1 accounts sign in and migrate; false once all have migrated
 
 # CORS — set to your frontend domain
