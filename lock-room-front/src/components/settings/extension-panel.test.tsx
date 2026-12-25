@@ -24,13 +24,11 @@ const connected = {
   connectedAt: '2026-12-20T12:00:00.000Z',
   lastUsedAt: '2026-12-25T12:00:00.000Z',
 }
-const show = () =>
+const show = (
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) =>
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <ExtensionPanel />
     </QueryClientProvider>,
   )
@@ -58,6 +56,32 @@ describe('ExtensionPanel', () => {
     await screen.findByText('Extension disconnected.')
     expect(screen.getByText('Not connected')).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('shows a connection made after the dashboard read the status', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 300_000 } },
+    })
+    client.setQueryData(['extension', 'status'], {
+      available: true,
+      connected: false,
+    })
+    status.mockResolvedValue(connected)
+    show(client)
+    await screen.findByRole('button', { name: 'Disconnect' })
+    expect(status).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads the status again on coming back from the extension', async () => {
+    status
+      .mockResolvedValueOnce({ available: true, connected: false })
+      .mockResolvedValue(connected)
+    show()
+    await screen.findByText('Not connected')
+    fireEvent.focus(window)
+    fireEvent(document, new Event('visibilitychange'))
+    await screen.findByText('Connected')
+    expect(status).toHaveBeenCalledTimes(2)
   })
 
   it('says when disconnecting failed and stays connected', async () => {

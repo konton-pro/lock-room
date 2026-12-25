@@ -5,6 +5,7 @@ import { VaultToolbar } from './vault-toolbar'
 import { vaultQueries } from '@/queries/vault'
 import { VaultArt } from '@/components/landing/vault-art'
 import { useDeleteVaultEntry } from '@/hooks/use-delete-vault-entry'
+import { useRefetchOnReturn } from '@/hooks/use-refetch-on-return'
 import { useI18n } from '@/lib/i18n'
 import { animateLayers } from './vault-layers'
 import { DashboardTopBar } from './dashboard-topbar'
@@ -25,9 +26,12 @@ export const DashboardPage = () => {
   const {
     data: items = [],
     isLoading,
-    isError,
+    // Only when there is no list. A failed refresh keeps showing the last one.
+    isLoadingError: isError,
     refetch,
   } = useQuery(vaultQueries.list())
+  // The extension may have added entries meanwhile.
+  useRefetchOnReturn(refetch)
   const [creating, setCreating] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [exporting, setExporting] = useState(false)

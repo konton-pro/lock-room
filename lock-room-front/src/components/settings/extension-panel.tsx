@@ -1,6 +1,7 @@
 import { Puzzle, ShieldCheck } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { formatDate } from '@/components/dashboard/dashboard-utils'
+import { useRefetchOnReturn } from '@/hooks/use-refetch-on-return'
 import { useI18n } from '@/lib/i18n'
 import { extensionMutations, extensionQueries } from '@/queries/extension'
 import { SecurityRow } from './security-row'
@@ -8,7 +9,9 @@ import { SecurityRow } from './security-row'
 export function ExtensionPanel() {
   const { locale, t } = useI18n()
   const client = useQueryClient()
-  const status = useQuery(extensionQueries.status())
+  // The extension connects on its own, so what the dashboard read may be old.
+  const status = useQuery({ ...extensionQueries.status(), staleTime: 0 })
+  useRefetchOnReturn(status.refetch)
   const disconnect = useMutation({
     ...extensionMutations.disconnect(),
     // Also after a failure: it may have ended before a lost reply.

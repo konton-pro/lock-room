@@ -177,6 +177,26 @@ describe('DashboardPage title search', () => {
     expect(decryptVaultTitleMock).toHaveBeenCalledTimes(4)
   })
 
+  it('shows an entry the extension added, and keeps the list if a refresh fails', async () => {
+    const [added, ...others] = sampleItems
+    listVaultItemsMock.mockResolvedValueOnce(others)
+    renderDashboard()
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(3))
+
+    // The popup takes the focus, but the page stays visible.
+    fireEvent.focus(window)
+    expect(
+      await screen.findByText(decryptedHeaders[added.cuid].title),
+    ).toBeTruthy()
+    expect(listVaultItemsMock).toHaveBeenCalledTimes(2)
+
+    listVaultItemsMock.mockRejectedValueOnce(new Error('offline'))
+    fireEvent.focus(window)
+    await waitFor(() => expect(listVaultItemsMock).toHaveBeenCalledTimes(3))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.getAllByRole('article')).toHaveLength(4)
+  })
+
   it('shows a clear empty state when nothing matches and resets on Clear search or Escape', async () => {
     renderDashboard()
     expect(await screen.findByText('GitHub Enterprise')).toBeTruthy()
