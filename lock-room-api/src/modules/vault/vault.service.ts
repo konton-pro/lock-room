@@ -140,7 +140,11 @@ export const vaultService = {
   updateHeader: async (
     cuid: string,
     userId: string,
-    input: { encryptedHeader: string; clientHeaderIv: string },
+    input: {
+      encryptedHeader: string;
+      clientHeaderIv: string;
+      expectedHeaderIv?: string;
+    },
     crypto: ServerCrypto,
     version: string | null,
   ) => {
@@ -155,6 +159,9 @@ export const vaultService = {
         serverHeaderTag: header.tag,
       },
       version,
+      input.expectedHeaderIv
+        ? Buffer.from(input.expectedHeaderIv, "base64")
+        : undefined,
     );
     if (!updated) throw new NotFoundException(VAULT_ERRORS.NOT_FOUND);
   },

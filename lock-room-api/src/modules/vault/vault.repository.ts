@@ -1,4 +1,4 @@
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { db } from "@database/index";
 import { vault } from "@schema/vault.schema";
 import type { CreateVaultData } from "@modules/vault/vault.types";
@@ -76,13 +76,24 @@ export const vaultRepository = {
           "encryptedHeader" | "serverHeaderIv" | "serverHeaderTag"
         > & { clientHeaderIv: Buffer }),
     version: string | null,
+    expectedHeaderIv?: Buffer,
   ) =>
     withVaultVersion(userCuid, version, async (tx, userId) => {
       const [updated] = await tx
         .update(vault)
         .set({ ...fields, updatedAt: new Date() })
-        .where(and(eq(vault.cuid, cuid), eq(vault.userId, userId)))
+        .where(
+          and(
+            eq(vault.cuid, cuid),
+            eq(vault.userId, userId),
+            // Legacy entries share one IV between header and body.
+            expectedHeaderIv &&
+              sql`coalesce(${vault.clientHeaderIv}, ${vault.clientIv}) = ${expectedHeaderIv}`,
+          ),
+        )
         .returning({ cuid: vault.cuid });
+      if (!updated && expectedHeaderIv)
+        throw new ConflictException("Entry changed. Read it again.");
       return updated ?? null;
     }),
 };
