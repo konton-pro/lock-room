@@ -228,10 +228,14 @@ export const en = {
   'upgrade.error.confirmFailed': 'The new sign-in couldn’t be confirmed.',
 
   // Security settings & PIN panel
-  'security.tag': 'Security',
-  'security.headingLine1': 'Change master',
-  'security.headingLine2': 'password.',
-  'security.sectionAria': 'Change master password',
+  'security.title': 'Security.',
+  'security.intro': 'How you get into your vault, and when it locks.',
+  'security.accountTitle': 'Account access',
+  'security.accountDesc': 'Applies on every device you sign in on.',
+  'security.browserTitle': 'This browser',
+  'security.browserDesc': 'Applies only to the browser you’re using now.',
+  'security.passwordTitle': 'Master password',
+  'security.passwordDesc': 'Opens and encrypts your vault.',
   'security.currentPassword': 'Current password',
   'security.newPassword': 'New password',
   'security.confirmNewPassword': 'Confirm new password',
@@ -266,17 +270,13 @@ export const en = {
   'security.keepOpen': 'Keep this page open until the change is confirmed.',
   'security.vaultUpdateAria': 'Vault update',
   'security.confirmRecoveryAction': 'Confirm password change',
-  'security.sessionGuardAria': 'Auto-lock and clipboard',
-  'security.sessionGuardTag': 'Session_Guard',
-  'security.autoLockLabel': 'Auto-lock timeout',
+  'security.autoLockLabel': 'Auto-lock',
   'security.autoLockDesc':
-    'Lock the vault and return to sign in after inactivity on mouse, keyboard and tab focus. A warning appears before locking.',
+    'Locks the vault after a period without use, with a warning first.',
   'security.clipboardLabel': 'Clipboard auto-clear',
-  'security.clipboardDescBefore':
-    'Secrets copied from your vault are automatically cleared after ',
-  'security.clipboardDescStrong': '{seconds} seconds',
-  'security.clipboardDescAfter':
-    ', only if the clipboard still holds the copied value.',
+  'security.clipboardDesc':
+    'Clears a secret you copied, if it’s still on the clipboard.',
+  'security.clipboardValue': '{seconds} seconds',
 
   // Two-factor
   'twoFactor.title': 'Two-factor authentication',
@@ -332,11 +332,9 @@ export const en = {
   'pin.enabled': 'Enabled',
   'pin.disabled': 'Disabled',
   'pin.description':
-    'Protect your vault key locally with a {min}–{max}-digit PIN on this browser. After {maxAttempts} wrong attempts, the local PIN is wiped and your master password is required.',
-  'pin.policyAria': 'PIN protection policy',
-  'pin.specDigits': '{min}–{max} DIGITS',
-  'pin.specAttempts': '{max} ATTEMPTS MAX',
-  'pin.specLocal': 'LOCAL BROWSER ONLY',
+    'Opens the vault on this browser without your master password.',
+  'pin.setupNote':
+    'After {maxAttempts} wrong attempts, the PIN is wiped and your master password is required.',
   'pin.setupBtn': 'Set up PIN',
   'pin.changeBtn': 'Change PIN',
   'pin.removeBtn': 'Remove PIN',
@@ -824,6 +822,7 @@ export const en = {
     '. The README includes instructions for running your own instance.',
 
   'install.title': 'App',
+  'install.description': 'Opens Lock Room in its own window.',
   'install.action': 'Install app',
   'install.dismiss': 'Hide install shortcut',
   'install.homeScreenSteps': 'In Safari, tap Share → Add to Home Screen → Add.',

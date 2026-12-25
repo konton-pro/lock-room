@@ -8,7 +8,7 @@ import { initInstallPrompt } from '@/lib/install-prompt'
 
 const shortcut = () => document.querySelector('.install-trigger')
 const settingsButton = () =>
-  document.querySelector('.install-settings-card button')
+  document.querySelector('.security-row button')
 
 let dispose: () => void
 beforeEach(() => {

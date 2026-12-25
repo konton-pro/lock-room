@@ -1,3 +1,4 @@
+import { SecurityRow } from '@/components/settings/security-row'
 import { useI18n } from '@/lib/i18n'
 import type { TranslationKey } from '@/lib/i18n'
 import { manualInstructions } from '@/lib/install-platform'
@@ -90,46 +91,49 @@ export function Install({
     }
     if (!failed) void option.request()
   }
+  const action = !failed && (
+    <button
+      type="button"
+      aria-expanded={manual ? expanded : undefined}
+      onClick={install}
+      className={floating ? 'install-trigger' : 'ghost'}
+    >
+      {floating && <Download size={18} aria-hidden />}
+      {t('install.action')}
+    </button>
+  )
+  const message = (failed || (manual && expanded)) && (
+    <p role="status">{t(failed ? option.message : option)}</p>
+  )
   return (
     <div
-      className={
-        floating
-          ? 'install-float'
-          : 'session-security-control install-settings-card'
-      }
+      className={floating ? 'install-float' : undefined}
       onKeyDown={(e) => {
         if (e.key === 'Escape') setExpanded(false)
       }}
     >
-      {!floating && (
-        <div className="session-security-label">
-          <MonitorDown size={15} aria-hidden="true" />
-          {t('install.title')}
-        </div>
-      )}
-      {!failed && (
-        <button
-          type="button"
-          aria-expanded={manual ? expanded : undefined}
-          onClick={install}
-          className={floating ? 'install-trigger' : 'ghost'}
+      {floating ? (
+        <>
+          {action}
+          <button
+            type="button"
+            aria-label={t('install.dismiss')}
+            title={t('install.dismiss')}
+            onClick={dismiss}
+          >
+            <X size={15} aria-hidden />
+          </button>
+          {message}
+        </>
+      ) : (
+        <SecurityRow
+          icon={MonitorDown}
+          title={t('install.title')}
+          description={t('install.description')}
+          action={action}
         >
-          <Download size={18} aria-hidden />
-          {t('install.action')}
-        </button>
-      )}
-      {floating && (
-        <button
-          type="button"
-          aria-label={t('install.dismiss')}
-          title={t('install.dismiss')}
-          onClick={dismiss}
-        >
-          <X size={15} aria-hidden />
-        </button>
-      )}
-      {(failed || (manual && expanded)) && (
-        <p role="status">{t(failed ? option.message : option)}</p>
+          {message}
+        </SecurityRow>
       )}
     </div>
   )

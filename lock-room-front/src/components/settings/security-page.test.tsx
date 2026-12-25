@@ -42,7 +42,11 @@ vi.mock('@/components/landing/vault-art', () => ({ VaultArt: () => null }))
 const currentPassword = 'current-password'
 const changeId = crypto.randomUUID()
 
+const openForm = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+
 function fill() {
+  openForm()
   for (const [name, value] of [
     ['Current password', currentPassword],
     ['New password', 'new-password'],
@@ -100,9 +104,23 @@ describe('Security settings', () => {
     expect(
       screen.getByRole('link', { name: /Security/ }).getAttribute('href'),
     ).toBe('/settings/security')
+    expect(screen.queryByLabelText('Current password')).toBeNull()
+    openForm()
     fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
     expect(screen.getAllByRole('alert')).toHaveLength(3)
     expect(prepareChange).not.toHaveBeenCalled()
+  })
+  it('closes the form without keeping what was typed', () => {
+    openForm()
+    fireEvent.change(screen.getByLabelText('Current password'), {
+      target: { value: currentPassword },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByLabelText('Current password')).toBeNull()
+    openForm()
+    expect(
+      screen.getByLabelText<HTMLInputElement>('Current password').value,
+    ).toBe('')
   })
   it('allows cancelling before the one-time key is acknowledged', async () => {
     fill()
@@ -138,7 +156,7 @@ describe('Security settings', () => {
     expect(await holdsKey(oldKey)).toBe(true)
   })
   it('lets the user configure the auto-lock timeout', () => {
-    const select = screen.getByLabelText<HTMLSelectElement>('Auto-lock timeout')
+    const select = screen.getByLabelText<HTMLSelectElement>('Auto-lock')
     expect(select.value).toBe('15')
     fireEvent.change(select, { target: { value: '5' } })
     expect(select.value).toBe('5')

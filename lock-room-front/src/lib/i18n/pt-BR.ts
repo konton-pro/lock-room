@@ -239,10 +239,15 @@ export const ptBR: Record<TranslationKey, string> = {
   'upgrade.error.confirmFailed': 'Não foi possível confirmar o novo login.',
 
   // Configurações de segurança e PIN
-  'security.tag': 'Segurança',
-  'security.headingLine1': 'Alterar senha',
-  'security.headingLine2': 'mestra.',
-  'security.sectionAria': 'Alterar senha mestra',
+  'security.title': 'Segurança.',
+  'security.intro': 'Como você entra no cofre e quando ele se tranca.',
+  'security.accountTitle': 'Acesso à conta',
+  'security.accountDesc': 'Vale em todos os dispositivos em que você entra.',
+  'security.browserTitle': 'Neste navegador',
+  'security.browserDesc':
+    'Vale só para o navegador que você está usando agora.',
+  'security.passwordTitle': 'Senha mestra',
+  'security.passwordDesc': 'Abre e criptografa o seu cofre.',
   'security.currentPassword': 'Senha atual',
   'security.newPassword': 'Nova senha',
   'security.confirmNewPassword': 'Confirmar nova senha',
@@ -279,17 +284,13 @@ export const ptBR: Record<TranslationKey, string> = {
     'Mantenha esta página aberta até a alteração ser confirmada.',
   'security.vaultUpdateAria': 'Atualização do cofre',
   'security.confirmRecoveryAction': 'Confirmar troca de senha',
-  'security.sessionGuardAria': 'Bloqueio automático e área de transferência',
-  'security.sessionGuardTag': 'Protecao_Sessao',
-  'security.autoLockLabel': 'Tempo de bloqueio automático',
+  'security.autoLockLabel': 'Bloqueio automático',
   'security.autoLockDesc':
-    'Tranca o cofre e volta para a tela de acesso após inatividade de mouse, teclado e foco da aba. Um aviso aparece antes de bloquear.',
+    'Tranca o cofre após um tempo sem uso, com aviso antes.',
   'security.clipboardLabel': 'Limpeza da área de transferência',
-  'security.clipboardDescBefore':
-    'Segredos copiados do seu cofre são apagados automaticamente após ',
-  'security.clipboardDescStrong': '{seconds} segundos',
-  'security.clipboardDescAfter':
-    ', apenas se a área de transferência ainda contiver o valor copiado.',
+  'security.clipboardDesc':
+    'Apaga o segredo que você copiou, se ele ainda estiver lá.',
+  'security.clipboardValue': '{seconds} segundos',
 
   // Two-factor
   'twoFactor.title': 'Verificação em duas etapas',
@@ -347,12 +348,9 @@ export const ptBR: Record<TranslationKey, string> = {
   'pin.title': 'Desbloqueio rápido com PIN',
   'pin.enabled': 'Ativado',
   'pin.disabled': 'Desativado',
-  'pin.description':
-    'Proteja a chave do seu cofre localmente com um PIN de {min}–{max} dígitos neste navegador. Após {maxAttempts} tentativas erradas, o PIN local é apagado e sua senha mestra será exigida.',
-  'pin.policyAria': 'Política de proteção do PIN',
-  'pin.specDigits': '{min}–{max} DÍGITOS',
-  'pin.specAttempts': 'MÁX. {max} TENTATIVAS',
-  'pin.specLocal': 'APENAS NESTE NAVEGADOR',
+  'pin.description': 'Abre o cofre neste navegador sem a senha mestra.',
+  'pin.setupNote':
+    'Após {maxAttempts} tentativas erradas, o PIN é apagado e a senha mestra volta a ser exigida.',
   'pin.setupBtn': 'Configurar PIN',
   'pin.changeBtn': 'Alterar PIN',
   'pin.removeBtn': 'Remover PIN',
@@ -848,6 +846,7 @@ export const ptBR: Record<TranslationKey, string> = {
     '. O README traz instruções para rodar sua própria instância.',
 
   'install.title': 'Aplicativo',
+  'install.description': 'Abre o Lock Room em uma janela própria.',
   'install.action': 'Instalar app',
   'install.dismiss': 'Ocultar atalho de instalação',
   'install.homeScreenSteps':
