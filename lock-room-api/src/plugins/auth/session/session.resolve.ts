@@ -1,7 +1,7 @@
 import { authRepository } from "@modules/auth/auth.repository";
 import {
   generateSessionId,
-  hashSessionId,
+  hashClientSession,
   hashUserAgent,
 } from "@plugins/auth/session/session.hash";
 import { resolveSubnet } from "@plugins/auth/session/session.network";
@@ -18,7 +18,7 @@ export const openSession = async (
   await authRepository.createSession({
     ...account,
     client,
-    sessionIdHash: hashSessionId(sessionId),
+    sessionIdHash: hashClientSession(client, sessionId),
     ipSubnet: resolveSubnet(request),
     userAgentHash: hashUserAgent(request.headers.get("user-agent")),
     expiresAt,
@@ -32,7 +32,7 @@ export const resolveSession = async (
   client: SessionClient,
   sessionId: string,
 ) => {
-  const sessionIdHash = hashSessionId(sessionId);
+  const sessionIdHash = hashClientSession(client, sessionId);
   const session = await authRepository.findActiveSessionByHash(
     sessionIdHash,
     client,

@@ -16,6 +16,7 @@ import { extensionConfig } from "@configs/extension.config";
 import { opaqueConfig } from "@configs/opaque.config";
 import { db } from "@database/index";
 import { twoFactor } from "@schema/two-factor.schema";
+import { userSessions } from "@schema/user-sessions.schema";
 import { users } from "@schema/users.schema";
 import {
   MAX_BODY_LENGTH,
@@ -25,6 +26,7 @@ import {
 import { opaqueService } from "@modules/opaque/opaque.service";
 import { twoFactorRepository } from "@modules/two-factor/two-factor.repository";
 import { encrypt } from "@plugins/crypto/server-crypto/server-crypto.helpers";
+import { hashSessionId } from "@plugins/auth/session/session.hash";
 import { currentStep, totpCode } from "@plugins/crypto/totp/totp.helpers";
 import { dbTransaction } from "@tests/helpers/database/db-transaction";
 import {
@@ -222,6 +224,18 @@ describe("Acesso da extensão", () => {
         Array(2).fill(`${method} ${path} 401`),
       ),
     );
+  });
+
+  it("uma versão anterior da API não aceita o token como sessão do site", async () => {
+    const { token, web } = await connected();
+    // Releases before the client column find a session by this hash alone.
+    const find = (id: string) =>
+      db
+        .select()
+        .from(userSessions)
+        .where(eq(userSessions.sessionIdHash, hashSessionId(id)));
+    expect(await find(web.cookie().split("=")[1]!)).toHaveLength(1);
+    expect(await find(token)).toHaveLength(0);
   });
 
   it("não conclui sem código um login que começou antes das duas etapas", async () => {
