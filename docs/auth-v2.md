@@ -83,6 +83,7 @@ The extension has its own routes, sign-in and session. They are off until `EXTEN
 - **Separate session:** the site's cookie does not work on the extension routes. Each account has one site session and one extension session, and signing in to one does not end the other.
 - **Sign-in:** the same OPAQUE exchange, rate limits, two-factor code and account lock as the site. The entries stay encrypted with the vault key, so a stolen token alone reveals no contents. It could still add junk entries, which the site can delete.
 - **Origin:** requests from other sites and extensions are refused. `Origin` is required on every `POST`. A `GET` may omit it, because browsers can leave it out of an extension's `GET`, but it still needs a token.
+- **Token storage:** the database keeps only a hash of the token, made differently from the site's. An API version that does not know about the extension therefore never accepts the token as a site session after a rollback.
 - **Binding:** as on the site, using the token from another network or browser ends it.
 - **Ending it:** **Settings → Security** shows the connection and has a disconnect button (`DELETE /v2/auth/extension`). A master password change, a recovery reset and turning on two-factor end it too.
 
@@ -92,7 +93,9 @@ The extension has its own routes, sign-in and session. They are off until `EXTEN
 
 The extension needs to know which login belongs to the open site without decrypting every entry. The encrypted header therefore has a `site` field with the host of a login's address, such as `github.com`. It is empty for other entries and for logins without an address. The server cannot read it.
 
-`site` is optional and the header stays at version 2, so older tabs and releases ignore it. Entries saved without it get it while the dashboard is open, one every 3 seconds, and only if `EXTENSION_ORIGINS` is set. Each update sends `expectedHeaderIv`, the IV of the header it read, and the API answers 409 if the entry changed meanwhile, so it never undoes an edit.
+`site` is optional and the header stays at version 2, so older tabs and releases ignore it. Entries saved without it get it while the dashboard is open, one every 3 seconds, and only if `EXTENSION_ORIGINS` is set. Each update sends `expectedHeaderIv`, the IV of the header it read, and the API answers 409 if the entry changed meanwhile, so it never undoes an edit. Only one tab does this at a time, and it waits while a password change is open in any tab, because an entry updated after the change began would make it fail.
+
+CSV imports used to save a login as plain text: `URL: …`, then `Username: …` and `Password: …` on their own lines, then the rest. They now save a login entry. The older ones are not rewritten, but they do get a `site`, so the extension must read that text the same way as `parseImportedLogin` in `lock-room-front/src/lib/vault-body.ts`.
 
 The host is only for finding entries. Before filling anything in, the extension must check the full address in the entry's body.
 

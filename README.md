@@ -53,7 +53,16 @@ Apply migration `0009_two_factor` together with the API release: sign-in reads t
 
 The API has routes for a browser extension, with their own sign-in and session. They can read entries and add new ones, but not change or delete them. They stay off until `EXTENSION_ORIGINS` lists the extension. See [what they allow](docs/auth-v2.md#browser-extension-access).
 
-Apply migration `0010_extension_sessions` **before** deploying this API version, even with the extension off: every signed-in request reads the new column. The previous version keeps working with it.
+This API version reads a new column on every signed-in request, even with the extension off, so the column must exist **before** you deploy. The running container does not have migration `0010_extension_sessions` yet, so running `drizzle-kit migrate` there does nothing. To update an existing installation:
+
+1. Run this on the production database. The previous version keeps working with it:
+
+   ```sql
+   ALTER TABLE "user_sessions" ADD COLUMN IF NOT EXISTS "client" varchar(16) DEFAULT 'web' NOT NULL;
+   ```
+
+2. Deploy the new version.
+3. Run `bunx drizzle-kit migrate` in the new API container, which records the migration as applied.
 
 ### Changing your master password
 
@@ -155,8 +164,11 @@ HOST=0.0.0.0
 JWT_SECRET=change_me_to_a_long_random_string
 SERVER_MASTER_KEY=<64-char hex string>   # openssl rand -hex 32
 OPAQUE_SERVER_SETUP=<see below>           # keep outside the database, back it up separately
-EXTENSION_ORIGINS=                        # chrome-extension://<id>; empty keeps the extension routes off
 LEGACY_LOGIN_ENABLED=true                 # lets v1 accounts sign in and migrate; false once all have migrated
+
+# Browser extension — chrome-extension://<id>, comma separated. Empty keeps its routes off.
+# Keep comments off the line itself: Docker Compose would read one as the value.
+EXTENSION_ORIGINS=
 
 # CORS — set to your frontend domain
 CORS_ALLOWED_ORIGINS=https://lockroom.yourdomain.com
