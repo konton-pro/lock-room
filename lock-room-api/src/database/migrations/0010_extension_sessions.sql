@@ -1,0 +1,1 @@
+ALTER TABLE "user_sessions" ADD COLUMN IF NOT EXISTS "client" varchar(16) DEFAULT 'web' NOT NULL;

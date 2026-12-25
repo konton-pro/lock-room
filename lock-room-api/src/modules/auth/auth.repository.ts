@@ -2,6 +2,7 @@ import { and, eq, gt } from "drizzle-orm";
 import { db } from "@database/index";
 import { users } from "@schema/users.schema";
 import { userSessions } from "@schema/user-sessions.schema";
+import type { SessionClient } from "@schema/user-sessions.schema";
 import type { MasterKeyData, SessionInput } from "@modules/auth/auth.types";
 
 import { UnauthorizedException } from "@exceptions/unauthorized.exception";
@@ -80,9 +81,17 @@ export const authRepository = {
         credentialOf(user) !== session.verifiedHash
       )
         throw new UnauthorizedException("Invalid credentials");
-      await tx.delete(userSessions).where(eq(userSessions.userId, user.id));
+      await tx
+        .delete(userSessions)
+        .where(
+          and(
+            eq(userSessions.userId, user.id),
+            eq(userSessions.client, session.client),
+          ),
+        );
       await tx.insert(userSessions).values({
         userId: user.id,
+        client: session.client,
         sessionIdHash: session.sessionIdHash,
         ipSubnet: session.ipSubnet,
         userAgentHash: session.userAgentHash,
@@ -90,13 +99,18 @@ export const authRepository = {
       });
     }),
 
-  findActiveSessionByHash: async (sessionIdHash: string, now: Date) => {
+  findActiveSessionByHash: async (
+    sessionIdHash: string,
+    client: SessionClient,
+    now: Date,
+  ) => {
     const [session] = await db
       .select()
       .from(userSessions)
       .where(
         and(
           eq(userSessions.sessionIdHash, sessionIdHash),
+          eq(userSessions.client, client),
           gt(userSessions.expiresAt, now),
         ),
       );

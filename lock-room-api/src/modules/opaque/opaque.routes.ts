@@ -1,17 +1,10 @@
 import { Elysia } from "elysia";
 import { sessionGuard } from "@plugins/auth/session/session.plugin";
 import { buildSessionCookie } from "@plugins/auth/session/session.cookie";
-import {
-  generateSessionId,
-  hashSessionId,
-  hashUserAgent,
-} from "@plugins/auth/session/session.hash";
-import { resolveSubnet } from "@plugins/auth/session/session.network";
-import { getSessionExpiresAt } from "@plugins/auth/session/session.time";
+import { openSession } from "@plugins/auth/session/session.resolve";
 import { serverCryptoPlugin } from "@plugins/crypto/server-crypto/server-crypto.plugin";
 import { rateLimitAuthPlugin } from "@plugins/infra/rate-limit/rate-limit-auth.plugin";
 import { HTTP_STATUS } from "@plugins/core/error-handler/http-status.constants";
-import { authRepository } from "@modules/auth/auth.repository";
 import { opaqueService } from "@modules/opaque/opaque.service";
 import { loginCodeSchema } from "@modules/two-factor/two-factor.schema";
 import { loginCodeDocs } from "@modules/two-factor/two-factor.docs";
@@ -46,19 +39,11 @@ import {
   upgradeVerifyDocs,
 } from "@modules/opaque/opaque.docs";
 
-const openSession = async (
+const openWebSession = async (
   request: Request,
   account: { userCuid: string; verifiedHash: string },
 ) => {
-  const sessionId = generateSessionId();
-  const expiresAt = getSessionExpiresAt();
-  await authRepository.createSession({
-    ...account,
-    sessionIdHash: hashSessionId(sessionId),
-    ipSubnet: resolveSubnet(request),
-    userAgentHash: hashUserAgent(request.headers.get("user-agent")),
-    expiresAt,
-  });
+  const { sessionId, expiresAt } = await openSession(request, "web", account);
   return buildSessionCookie(sessionId, expiresAt);
 };
 
@@ -103,7 +88,7 @@ const publicRoutes = new Elysia()
       if (result.twoFactorRequired) return result;
 
       const { userCuid, verifiedHash, response } = result;
-      set.headers["set-cookie"] = await openSession(request, {
+      set.headers["set-cookie"] = await openWebSession(request, {
         userCuid,
         verifiedHash,
       });
@@ -122,7 +107,7 @@ const publicRoutes = new Elysia()
           serverCrypto,
         );
       set.headers["cache-control"] = "no-store";
-      set.headers["set-cookie"] = await openSession(request, {
+      set.headers["set-cookie"] = await openWebSession(request, {
         userCuid,
         verifiedHash,
       });

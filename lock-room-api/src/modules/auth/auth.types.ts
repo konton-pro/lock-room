@@ -1,3 +1,5 @@
+import type { SessionClient } from "@schema/user-sessions.schema";
+
 export type MasterKeyData = {
   encryptedMasterKey: string;
   masterKeyIv: string;
@@ -13,6 +15,7 @@ export type RecoveryKeyData = {
 };
 
 export type SessionInput = {
+  client: SessionClient;
   userCuid: string;
   verifiedHash: string;
   sessionIdHash: string;
