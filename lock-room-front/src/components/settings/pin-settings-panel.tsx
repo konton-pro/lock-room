@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { KeyRound, ShieldCheck, Trash2 } from 'lucide-react'
 import { PinCodeInput } from '@/components/auth/pin-code-input'
@@ -26,7 +26,11 @@ type PinErrorState =
 export function PinSettingsPanel() {
   const { t, tPlural } = useI18n()
   const navigate = useNavigate()
-  const [enabled, setEnabled] = useState(() => vaultKeyStore.hasPinEnabled())
+  // A password change removes the PIN, so its state is read from the store.
+  const enabled = useSyncExternalStore(
+    vaultKeyStore.subscribe,
+    vaultKeyStore.hasPinEnabled,
+  )
   const [mode, setMode] = useState<'idle' | 'setup' | 'change'>('idle')
   const [currentPin, setCurrentPin] = useState('')
   const [newPin, setNewPin] = useState('')
@@ -37,13 +41,7 @@ export function PinSettingsPanel() {
   const [shakeKey, setShakeKey] = useState(0)
 
   useEffect(() => {
-    let cancelled = false
-    void vaultKeyStore.refreshPinStatus().then((hasPin) => {
-      if (!cancelled) setEnabled(hasPin)
-    })
-    return () => {
-      cancelled = true
-    }
+    void vaultKeyStore.refreshPinStatus()
   }, [])
 
   const resetForm = () => {
@@ -74,7 +72,6 @@ export function PinSettingsPanel() {
     setBusy(true)
     try {
       await vaultKeyStore.enablePin(newPin)
-      setEnabled(true)
       setNoticeKind('enabled')
       resetForm()
     } catch {
@@ -121,7 +118,7 @@ export function PinSettingsPanel() {
         void navigate({ to: '/login', replace: true })
         return
       }
-      setEnabled(false)
+      await vaultKeyStore.refreshPinStatus()
       resetForm()
     } finally {
       setBusy(false)
@@ -134,7 +131,6 @@ export function PinSettingsPanel() {
     setNoticeKind(null)
     try {
       await vaultKeyStore.disablePin()
-      setEnabled(false)
       resetForm()
       setNoticeKind('removed')
     } finally {

@@ -297,6 +297,7 @@ export const vaultKeyStore = {
   notifyRotation: (version: string): void => {
     pinEnabledCached = false
     void clearPinUnlockRecord()
+    notify()
     try {
       localStorage.setItem(VERSION_STORAGE, version)
     } catch {
