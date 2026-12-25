@@ -2,7 +2,7 @@ import * as opaque from '@serenity-kit/opaque'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { registerWithOpaque } from '@/lib/opaque-register'
 import { signInWithOpaque } from '@/lib/opaque-sign-in'
-import { reauthenticate } from '@/lib/opaque-reauth'
+import { confirmPassword, reauthenticate } from '@/lib/opaque-reauth'
 import { resetWithRecoveryKey } from '@/lib/opaque-recovery'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 import type * as Keys from '@/lib/crypto/keys'
@@ -34,6 +34,7 @@ const accounts = new Map<string, Account>()
 const flows = new Map<string, { email: string; state?: string }>()
 let serverSetup = ''
 let flowCount = 0
+let twoFactorCode: string | null = null
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -91,6 +92,14 @@ const storeCredential = (flowId: string, body: Record<string, string>) => {
   })
 }
 
+const sessionFor = (account: Account) => ({
+  accountId: account.accountId,
+  name: account.name,
+  vaultVersion: null,
+  wrappedVaultKey: account.wrappedVaultKey,
+  wrappedVaultKeyIv: account.wrappedVaultKeyIv,
+})
+
 const signedInEmail = () => [...accounts.keys()][0]
 
 const routes: Partial<
@@ -109,18 +118,21 @@ const routes: Partial<
     }),
   'v2/auth/login/finish': (body) => {
     const account = finishLoginFor(body.flowId, body.finishLoginRequest)
-    return json({
-      accountId: account.accountId,
-      name: account.name,
-      vaultVersion: null,
-      wrappedVaultKey: account.wrappedVaultKey,
-      wrappedVaultKeyIv: account.wrappedVaultKeyIv,
-    })
+    return json(
+      twoFactorCode
+        ? { twoFactorRequired: true, flowId: openFlow(signedInEmail()) }
+        : sessionFor(account),
+    )
   },
+  'v2/auth/login/two-factor': (body) =>
+    body.code === twoFactorCode
+      ? json(sessionFor(accounts.get(flows.get(body.flowId)!.email)!))
+      : json({ message: 'Invalid verification code' }, 403),
   'v2/auth/reauth/start': (body) =>
     json(startLoginFor(signedInEmail(), body.startLoginRequest)),
   'v2/auth/reauth/finish': (body) => {
     const account = finishLoginFor(body.flowId, body.finishLoginRequest)
+    if (!body.registrationRequest) return json({ reauthId: 'reauth-1' })
     const { registrationResponse } = opaque.server.createRegistrationResponse({
       serverSetup,
       userIdentifier: account.accountId,
@@ -222,5 +234,24 @@ describe('OPAQUE v2 traffic', () => {
       expect(Object.keys(JSON.parse(request.body || '{}'))).not.toEqual(
         expect.arrayContaining(['password']),
       )
+  }, 120_000)
+
+  it('keeps the vault locked until the two-factor code is accepted', async () => {
+    const email = signedInEmail()
+    const password = 'Two-Factor-Pässword-4'
+    accounts.clear()
+    await registerWithOpaque('Ada', email, password)
+    vaultKeyStore.clearKey()
+    twoFactorCode = '123456'
+
+    const { legacy, verifyCode } = await signInWithOpaque(email, password)
+    expect(legacy).toBe(false)
+    expect(vaultKeyStore.getKey()).toBeNull()
+    await expect(verifyCode!('000000')).rejects.toThrow()
+    expect(vaultKeyStore.getKey()).toBeNull()
+    await verifyCode!('123456')
+    expect(vaultKeyStore.getKey()).not.toBeNull()
+    expect(await confirmPassword(password)).toBe('reauth-1')
+    twoFactorCode = null
   }, 120_000)
 })

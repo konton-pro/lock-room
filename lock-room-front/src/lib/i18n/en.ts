@@ -70,6 +70,13 @@ export const en = {
   'auth.unlock.title': 'Unlock vault.',
   'auth.unlock.intro': 'Enter your PIN to decrypt your vault on this browser.',
   'auth.unlock.caption': 'Your keys.',
+  'auth.twoFactor.label': 'Two-factor',
+  'auth.twoFactor.title': 'Verify it’s you.',
+  'auth.twoFactor.intro':
+    'Enter the code from your authenticator app to open your vault.',
+  'auth.twoFactor.backupIntro':
+    'Enter one of your backup codes to open your vault.',
+  'auth.twoFactor.caption': 'Your keys.',
   'auth.switch.alreadyHave': 'Already have a vault?',
   'auth.switch.signIn': 'Sign in',
   'auth.switch.needSafe': 'Need somewhere safe to keep it?',
@@ -96,6 +103,8 @@ export const en = {
     'Unable to sign in. Check your email and password and try again.',
   'login.error.legacyDisabled':
     'This vault needs a security upgrade. Use your recovery key to restore access.',
+  'login.error.challengeExpired':
+    'That sign-in took too long. Enter your password again.',
   'login.error.rateLimited': 'Too many attempts. Wait a minute and try again.',
 
   // Register
@@ -268,6 +277,56 @@ export const en = {
   'security.clipboardDescStrong': '{seconds} seconds',
   'security.clipboardDescAfter':
     ', only if the clipboard still holds the copied value.',
+
+  // Two-factor
+  'twoFactor.title': 'Two-factor authentication',
+  'twoFactor.description':
+    'Asks for a code from an authenticator app when you sign in with your master password.',
+  'twoFactor.setupNote':
+    'Quick PIN unlock won’t ask for the code. Resetting your password with the recovery key turns two-factor off, so keep that key somewhere safe.',
+  'twoFactor.upgradeFirst':
+    'Upgrade your vault to the new sign-in to use two-factor authentication.',
+  'twoFactor.setupBtn': 'Set up two-factor',
+  'twoFactor.continue': 'Continue',
+  'twoFactor.qrAria': 'QR code for your authenticator app',
+  'twoFactor.scanIntro':
+    'Scan this code with an authenticator app, such as Google Authenticator or Authy, then enter the 6-digit code it shows.',
+  'twoFactor.manualIntro': 'Can’t scan it? Enter this key in the app:',
+  'twoFactor.codeLabel': 'Verification code',
+  'twoFactor.backupCodeLabel': 'Backup code',
+  'twoFactor.useBackupCode': 'Use a backup code',
+  'twoFactor.useApp': 'Use the authenticator app',
+  'twoFactor.lostAccess': 'Use recovery key',
+  'twoFactor.enableSubmit': 'Turn on two-factor',
+  'twoFactor.codesTitle': 'Two-factor is on. Save your backup codes.',
+  'twoFactor.codesIntro':
+    'Each one signs you in once if you lose your phone. They won’t be shown again.',
+  'twoFactor.codesAria': 'Backup codes',
+  'twoFactor.copyCodes': 'Copy codes',
+  'twoFactor.copyFailed':
+    'Couldn’t copy the codes. Select and copy them, or download the file.',
+  'twoFactor.codesDone': 'I’ve saved them',
+  'twoFactor.codesFile':
+    'Lock Room backup codes\n\n{codes}\n\nEach code works once. Keep them away from your master password.\n',
+  'twoFactor.codesLeft.one': '{count} backup code left.',
+  'twoFactor.codesLeft.other': '{count} backup codes left.',
+  'twoFactor.replaceBtn': 'New backup codes',
+  'twoFactor.replaceIntro':
+    'Your current backup codes will stop working. Enter a code to continue.',
+  'twoFactor.replaceSubmit': 'Create new codes',
+  'twoFactor.disableBtn': 'Turn off',
+  'twoFactor.disableIntro': 'Enter a code to turn two-factor off.',
+  'twoFactor.disableSubmit': 'Turn off two-factor',
+  'twoFactor.notice.disabled': 'Two-factor authentication is off.',
+  'twoFactor.error.password': 'Incorrect master password.',
+  'twoFactor.error.incomplete': 'Enter the full code.',
+  'twoFactor.error.invalidCode':
+    'That code isn’t valid. Wait for a new one and try again.',
+  'twoFactor.error.invalidBackupCode':
+    'That backup code isn’t valid or was already used.',
+  'twoFactor.error.locked': 'Too many attempts. Wait 15 minutes and try again.',
+  'twoFactor.error.failed': 'Something went wrong. Try again.',
+  'twoFactor.error.status': 'Couldn’t check two-factor authentication.',
 
   'pin.title': 'Quick PIN unlock',
   'pin.enabled': 'Enabled',

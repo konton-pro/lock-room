@@ -73,6 +73,13 @@ export const ptBR: Record<TranslationKey, string> = {
   'auth.unlock.intro':
     'Digite seu PIN para descriptografar seu cofre neste navegador.',
   'auth.unlock.caption': 'Suas chaves.',
+  'auth.twoFactor.label': 'Duas etapas',
+  'auth.twoFactor.title': 'Confirme que é você.',
+  'auth.twoFactor.intro':
+    'Digite o código do seu app autenticador para abrir o cofre.',
+  'auth.twoFactor.backupIntro':
+    'Digite um dos seus códigos de backup para abrir o cofre.',
+  'auth.twoFactor.caption': 'Suas chaves.',
   'auth.switch.alreadyHave': 'Já tem um cofre?',
   'auth.switch.signIn': 'Entrar',
   'auth.switch.needSafe': 'Precisa de um lugar seguro para guardar?',
@@ -99,6 +106,8 @@ export const ptBR: Record<TranslationKey, string> = {
     'Não foi possível entrar. Verifique seu e-mail e senha e tente novamente.',
   'login.error.legacyDisabled':
     'Este cofre precisa de uma atualização de segurança. Use sua chave de recuperação para restaurar o acesso.',
+  'login.error.challengeExpired':
+    'Esse acesso demorou demais. Digite sua senha novamente.',
   'login.error.rateLimited':
     'Muitas tentativas. Aguarde um minuto e tente novamente.',
 
@@ -281,6 +290,59 @@ export const ptBR: Record<TranslationKey, string> = {
   'security.clipboardDescStrong': '{seconds} segundos',
   'security.clipboardDescAfter':
     ', apenas se a área de transferência ainda contiver o valor copiado.',
+
+  // Two-factor
+  'twoFactor.title': 'Verificação em duas etapas',
+  'twoFactor.description':
+    'Pede um código de um app autenticador quando você entra com a senha mestra.',
+  'twoFactor.setupNote':
+    'O desbloqueio rápido com PIN não pede o código. Redefinir a senha com a chave de recuperação desativa as duas etapas, então guarde essa chave em um lugar seguro.',
+  'twoFactor.upgradeFirst':
+    'Atualize seu cofre para o novo acesso para usar a verificação em duas etapas.',
+  'twoFactor.setupBtn': 'Configurar duas etapas',
+  'twoFactor.continue': 'Continuar',
+  'twoFactor.qrAria': 'QR code para o seu app autenticador',
+  'twoFactor.scanIntro':
+    'Escaneie este código com um app autenticador, como Google Authenticator ou Authy, e digite o código de 6 dígitos que ele mostrar.',
+  'twoFactor.manualIntro': 'Não consegue escanear? Digite esta chave no app:',
+  'twoFactor.codeLabel': 'Código de verificação',
+  'twoFactor.backupCodeLabel': 'Código de backup',
+  'twoFactor.useBackupCode': 'Usar um código de backup',
+  'twoFactor.useApp': 'Usar o app autenticador',
+  'twoFactor.lostAccess': 'Usar chave de recuperação',
+  'twoFactor.enableSubmit': 'Ativar duas etapas',
+  'twoFactor.codesTitle': 'Verificação ativada. Salve seus códigos de backup.',
+  'twoFactor.codesIntro':
+    'Cada um permite entrar uma vez se você perder o celular. Eles não serão mostrados de novo.',
+  'twoFactor.codesAria': 'Códigos de backup',
+  'twoFactor.copyCodes': 'Copiar códigos',
+  'twoFactor.copyFailed':
+    'Não foi possível copiar os códigos. Selecione e copie, ou baixe o arquivo.',
+  'twoFactor.codesDone': 'Já salvei',
+  'twoFactor.codesFile':
+    'Códigos de backup do Lock Room\n\n{codes}\n\nCada código funciona uma vez. Guarde-os longe da sua senha mestra.\n',
+  'twoFactor.codesLeft.one': 'Resta {count} código de backup.',
+  'twoFactor.codesLeft.other': 'Restam {count} códigos de backup.',
+  'twoFactor.replaceBtn': 'Novos códigos de backup',
+  'twoFactor.replaceIntro':
+    'Seus códigos de backup atuais deixarão de funcionar. Digite um código para continuar.',
+  'twoFactor.replaceSubmit': 'Gerar novos códigos',
+  'twoFactor.disableBtn': 'Desativar',
+  'twoFactor.disableIntro':
+    'Digite um código para desativar a verificação em duas etapas.',
+  'twoFactor.disableSubmit': 'Desativar duas etapas',
+  'twoFactor.notice.disabled': 'Verificação em duas etapas desativada.',
+  'twoFactor.error.password': 'Senha mestra incorreta.',
+  'twoFactor.error.incomplete': 'Digite o código completo.',
+  'twoFactor.error.invalidCode':
+    'Esse código não é válido. Espere o próximo e tente novamente.',
+  'twoFactor.error.invalidBackupCode':
+    'Esse código de backup não é válido ou já foi usado.',
+  'twoFactor.error.locked':
+    'Muitas tentativas. Aguarde 15 minutos e tente novamente.',
+  'twoFactor.error.failed': 'Algo deu errado. Tente novamente.',
+  'twoFactor.error.status':
+    'Não foi possível verificar o status das duas etapas.',
 
   'pin.title': 'Desbloqueio rápido com PIN',
   'pin.enabled': 'Ativado',

@@ -1,14 +1,36 @@
 import { opaqueClient } from '@/lib/crypto/opaque'
 import { unwrapVaultKey } from '@/lib/crypto/vault-key-wrap'
 import { finishLogin, startLogin } from '@/services/opaque-auth'
+import { verifyLoginCode } from '@/services/two-factor'
 import { vaultKeyStore } from '@/stores/vault-key-store'
+import type { OpaqueLoginResponse } from '@/types/auth'
 
 export class InvalidCredentialsError extends Error {}
+
+type SignInResult = {
+  legacy: boolean
+  /** Present when the account needs a two-factor code to finish. */
+  verifyCode?: (code: string) => Promise<void>
+}
+
+const openVault = async (exportKey: string, session: OpaqueLoginResponse) => {
+  const vaultKeyHex = await unwrapVaultKey(
+    exportKey,
+    session.accountId,
+    session,
+  )
+  await vaultKeyStore.unlock(vaultKeyHex, {
+    version: session.vaultVersion,
+    accountId: session.accountId,
+    authVersion: 2,
+    name: session.name,
+  })
+}
 
 export const signInWithOpaque = async (
   email: string,
   password: string,
-): Promise<{ legacy: boolean }> => {
+): Promise<SignInResult> => {
   const { clientLoginState, startLoginRequest } =
     await opaqueClient.startLogin(password)
   const started = await startLogin(email, startLoginRequest)
@@ -20,16 +42,15 @@ export const signInWithOpaque = async (
   )
   if (!result) throw new InvalidCredentialsError()
   const session = await finishLogin(started.flowId, result.finishLoginRequest)
-  const vaultKeyHex = await unwrapVaultKey(
-    result.exportKey,
-    session.accountId,
-    session,
-  )
-  await vaultKeyStore.unlock(vaultKeyHex, {
-    version: session.vaultVersion,
-    accountId: session.accountId,
-    authVersion: 2,
-    name: session.name,
-  })
+  if ('twoFactorRequired' in session)
+    return {
+      legacy: false,
+      verifyCode: async (code) =>
+        openVault(
+          result.exportKey,
+          await verifyLoginCode(session.flowId, code),
+        ),
+    }
+  await openVault(result.exportKey, session)
   return { legacy: false }
 }

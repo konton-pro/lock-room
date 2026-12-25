@@ -1,7 +1,7 @@
 import { http, protectedRouteOptions } from '@/lib/http'
 import type {
+  LoginFinishResponse,
   LoginStartResponse,
-  OpaqueLoginResponse,
   OpaqueRegisterPayload,
   ReauthFinishResponse,
   RegisterResponse,
@@ -36,7 +36,7 @@ export const finishLogin = (flowId: string, finishLoginRequest: string) =>
       credentials: 'include',
       json: { flowId, finishLoginRequest },
     })
-    .json<OpaqueLoginResponse>()
+    .json<LoginFinishResponse>()
 
 export const startUpgrade = (registrationRequest: string) =>
   http
@@ -75,7 +75,7 @@ export const startReauth = (startLoginRequest: string) =>
 export const finishReauth = (body: {
   flowId: string
   finishLoginRequest: string
-  registrationRequest: string
+  registrationRequest?: string
 }) =>
   http
     .post('v2/auth/reauth/finish', { ...sessionOptions(), json: body })

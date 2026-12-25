@@ -15,7 +15,12 @@ const loginSchema = z.object({
   password: z.string().min(8, 'MIN_8_CHARS_REQUIRED'),
 })
 
-export type LoginError = 'credentials' | 'legacy-disabled' | 'rate-limited'
+export type LoginError =
+  | 'credentials'
+  | 'legacy-disabled'
+  | 'rate-limited'
+  | 'challenge-expired'
+type VerifyCode = (code: string) => Promise<void>
 
 const toLoginError = (error: unknown): LoginError => {
   const status = error instanceof HTTPError ? error.response.status : null
@@ -26,6 +31,7 @@ const toLoginError = (error: unknown): LoginError => {
 
 export const useLoginForm = () => {
   const [error, setError] = useState<LoginError | null>(null)
+  const [verifyCode, setVerifyCode] = useState<VerifyCode | null>(null)
   const navigate = useNavigate()
 
   const { mutateAsync, reset } = useMutation(authMutations.login())
@@ -53,7 +59,15 @@ export const useLoginForm = () => {
       setError(null)
       const email = value.email.toLowerCase()
       try {
-        const { legacy } = await signInWithOpaque(email, value.password)
+        const { legacy, verifyCode: challenge } = await signInWithOpaque(
+          email,
+          value.password,
+        )
+        if (challenge) {
+          form.setFieldValue('password', '')
+          setVerifyCode(() => challenge)
+          return
+        }
         if (!legacy) {
           navigate({ to: '/dashboard' })
           return
@@ -66,5 +80,17 @@ export const useLoginForm = () => {
     },
   })
 
-  return { form, error, isError: error !== null, resetMutation }
+  const leaveChallenge = (reason: LoginError | null) => {
+    setVerifyCode(null)
+    setError(reason)
+  }
+
+  return {
+    form,
+    error,
+    isError: error !== null,
+    resetMutation,
+    verifyCode,
+    leaveChallenge,
+  }
 }

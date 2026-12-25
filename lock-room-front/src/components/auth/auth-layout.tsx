@@ -63,6 +63,14 @@ const screens = {
     shape: 'keypad',
     captionKey: 'auth.unlock.caption',
   },
+  twoFactor: {
+    labelKey: 'auth.twoFactor.label',
+    titleKey: 'auth.twoFactor.title',
+    introKey: 'auth.twoFactor.intro',
+    status: 'VERIFY_CODE',
+    shape: 'keypad',
+    captionKey: 'auth.twoFactor.caption',
+  },
 } as const satisfies Record<
   string,
   {
@@ -77,10 +85,13 @@ const screens = {
 
 export function AuthLayout({
   screen = 'login',
+  introKey,
   children,
   paused = false,
 }: {
   screen?: keyof typeof screens
+  /** Replaces the screen's own intro. */
+  introKey?: TranslationKey
   children: ReactNode
   paused?: boolean
 }) {
@@ -108,9 +119,9 @@ export function AuthLayout({
         <section className="auth-panel">
           <p className="auth-label">[ {t(content.labelKey)} ]</p>
           <h1 aria-live="polite">{t(content.titleKey)}</h1>
-          <p className="auth-intro">{t(content.introKey)}</p>
+          <p className="auth-intro">{t(introKey ?? content.introKey)}</p>
           {children}
-          {screen !== 'unlock' && (
+          {screen !== 'unlock' && screen !== 'twoFactor' && (
             <div className="auth-switch">
               {recovering ? (
                 <Link to="/login">

@@ -68,6 +68,10 @@ export type OpaqueLoginResponse = {
   wrappedVaultKeyIv: string
 }
 
+export type LoginFinishResponse =
+  | OpaqueLoginResponse
+  | { twoFactorRequired: true; flowId: string }
+
 export type UpgradeVerifyPayload = OpaqueCredential & {
   flowId: string
   startLoginRequest: string
@@ -75,5 +79,5 @@ export type UpgradeVerifyPayload = OpaqueCredential & {
 
 export type ReauthFinishResponse = {
   reauthId: string
-  registrationResponse: string
+  registrationResponse?: string
 }
