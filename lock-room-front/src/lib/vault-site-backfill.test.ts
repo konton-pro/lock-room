@@ -197,6 +197,18 @@ describe('backfillSites', () => {
     ).resolves.toBeUndefined()
   })
 
+  it('leaves nothing decrypted in the cache if the vault locks meanwhile', async () => {
+    items = [await entry('github', login('https://github.com'))]
+    updateHeader.mockImplementation(() => {
+      vaultKeyStore.clearKey()
+      client.clear()
+      return Promise.resolve()
+    })
+    await run()
+    expect(updateHeader).toHaveBeenCalledTimes(1)
+    expect(client.getQueryCache().getAll()).toEqual([])
+  })
+
   it('stops when the vault locks or the page closes', async () => {
     items = [await entry('github', login('https://github.com'))]
     const controller = new AbortController()

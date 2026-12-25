@@ -53,6 +53,8 @@ async function addSite(client: QueryClient, id: string, signal: AbortSignal) {
   if (signal.aborted) return
   // An edit made meanwhile, here or elsewhere, wins over this one.
   await updateVaultHeader(id, { ...payload, expectedHeaderIv: iv })
+  // Locked meanwhile, which cleared the cache. Do not fill it again.
+  if (vaultKeyStore.getKey() !== key) return
   client.setQueryData(['vault', 'title', id, payload.clientHeaderIv], header)
   client.setQueryData<VaultListItem[]>(['vault', 'list'], (items) =>
     items?.map((current) =>
