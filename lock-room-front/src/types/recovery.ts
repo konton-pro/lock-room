@@ -1,14 +1,3 @@
-export type StoreRecoveryPayload = {
-  encryptedPayload: string
-  iv: string
-  tag: string
-  recoveryKeyHash: string
-}
-
-export type StoreRecoveryResponse = {
-  cuid: string
-}
-
 export type RecoveryStatusResponse = {
   hasRecoveryKey: boolean
   createdAt: string | null

@@ -1,15 +1,10 @@
 import { http, protectedRouteOptions } from '@/lib/http'
 import type {
-  StoreRecoveryPayload,
-  StoreRecoveryResponse,
   RecoveryStatusResponse,
   VerifyRecoveryPayload,
   VerifyRecoveryResponse,
   ResetRecoveryPayload,
 } from '@/types/recovery'
-
-export const storeRecoveryKey = (payload: StoreRecoveryPayload): Promise<StoreRecoveryResponse> =>
-  http.post('recovery', { ...protectedRouteOptions(), json: payload }).json<StoreRecoveryResponse>()
 
 export const getRecoveryStatus = (): Promise<RecoveryStatusResponse> =>
   http.get('recovery/status', protectedRouteOptions()).json<RecoveryStatusResponse>()
