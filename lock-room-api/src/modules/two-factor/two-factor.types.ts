@@ -11,4 +11,8 @@ export type AcceptedCode = Partial<
   Pick<TwoFactor, "lastUsedStep" | "backupCodeHashes">
 >;
 
-export type VerifyResult = "accepted" | "invalid" | "locked" | "disabled";
+export type VerifyResult =
+  | { status: "accepted"; failedCodes: number }
+  | { status: "locked"; lockedUntil: Date }
+  | { status: "invalid" }
+  | { status: "disabled" };

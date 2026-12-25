@@ -2,7 +2,7 @@ import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@database/index";
 import { twoFactor } from "@schema/two-factor.schema";
 import {
-  LOCK_MS,
+  LOCK_STEPS_MS,
   MAX_FAILED_ATTEMPTS,
 } from "@modules/two-factor/two-factor.constants";
 import type {
@@ -11,6 +11,11 @@ import type {
   TwoFactor,
   VerifyResult,
 } from "@modules/two-factor/two-factor.types";
+
+const lockEnd = (now: Date, previousLocks: number) => {
+  const step = Math.min(previousLocks, LOCK_STEPS_MS.length - 1);
+  return new Date(now.getTime() + LOCK_STEPS_MS[step]!);
+};
 
 const enabled = (userId: number) =>
   and(eq(twoFactor.userId, userId), isNotNull(twoFactor.enabledAt));
@@ -71,22 +76,29 @@ export const twoFactorRepository = {
         .from(twoFactor)
         .where(enabled(userId))
         .for("update");
-      if (!row) return "disabled";
+      if (!row) return { status: "disabled" };
       const now = new Date();
-      if (row.lockedUntil && row.lockedUntil > now) return "locked";
+      if (row.lockedUntil && row.lockedUntil > now)
+        return { status: "locked", lockedUntil: row.lockedUntil };
       const accepted = accept(row);
       const failures = accepted ? 0 : row.failedAttempts + 1;
+      const locks = accepted ? 0 : row.lockCount;
       const locked = failures >= MAX_FAILED_ATTEMPTS;
       await tx
         .update(twoFactor)
         .set({
           ...accepted,
           failedAttempts: locked ? 0 : failures,
-          lockedUntil: locked ? new Date(now.getTime() + LOCK_MS) : null,
+          lockCount: locked ? locks + 1 : locks,
+          lockedUntil: locked ? lockEnd(now, locks) : null,
           updatedAt: now,
         })
         .where(eq(twoFactor.userId, userId));
-      return accepted ? "accepted" : "invalid";
+      if (!accepted) return { status: "invalid" };
+      return {
+        status: "accepted",
+        failedCodes: row.lockCount * MAX_FAILED_ATTEMPTS + row.failedAttempts,
+      };
     }),
 
   replaceBackupCodes: async (userId: number, backupCodeHashes: string[]) => {

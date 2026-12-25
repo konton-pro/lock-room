@@ -54,6 +54,7 @@ Diagram
         integer last_used_step
         varchar(64)[] backup_code_hashes
         integer failed_attempts
+        integer lock_count
         timestamp locked_until
         timestamp created_at
         timestamp updated_at

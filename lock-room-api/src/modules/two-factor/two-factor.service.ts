@@ -70,17 +70,24 @@ export const twoFactorService = {
   isEnabled: async (userId: number) =>
     !!(await twoFactorRepository.find(userId))?.enabledAt,
 
-  /** Accepts an authenticator or backup code once, or throws. */
+  /**
+   * Accepts an authenticator or backup code once, or throws. Returns how many
+   * wrong codes were entered since the last accepted one.
+   */
   verify: async (userId: number, code: string, crypto: ServerCrypto) => {
     const result = await twoFactorRepository.verify(userId, (row) =>
       acceptCode(row, code, crypto),
     );
-    if (result === "disabled")
+    if (result.status === "disabled")
       throw new ConflictException(TWO_FACTOR_ERRORS.NOT_ENABLED);
-    if (result === "locked")
-      throw new TooManyRequestsException(TWO_FACTOR_ERRORS.LOCKED);
-    if (result === "invalid")
+    if (result.status === "locked")
+      throw new TooManyRequestsException(
+        TWO_FACTOR_ERRORS.LOCKED,
+        result.lockedUntil,
+      );
+    if (result.status === "invalid")
       throw new ForbiddenException(TWO_FACTOR_ERRORS.INVALID_CODE);
+    return result.failedCodes;
   },
 
   status: async (cuid: string) => {

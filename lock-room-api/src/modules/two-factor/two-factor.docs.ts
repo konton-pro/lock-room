@@ -24,5 +24,5 @@ export const backupCodesDocs = doc(
 );
 export const loginCodeDocs = doc(
   "Finish a two-factor sign-in",
-  "Verifies the code, opens a session and returns the wrapped vault key",
+  "Verifies the code, opens a session and returns the wrapped vault key and the number of wrong codes since the last accepted one",
 );

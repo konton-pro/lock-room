@@ -149,9 +149,10 @@ export const opaqueService = {
       "two-factor",
     );
     if (!userId || !baseCredential) throw invalidCredentials();
-    await twoFactorService.verify(userId, code, crypto);
+    const failedCodes = await twoFactorService.verify(userId, code, crypto);
     await opaqueRepository.consumeFlow(flowId, "two-factor");
-    return signedIn(userId, baseCredential);
+    const session = await signedIn(userId, baseCredential);
+    return { ...session, response: { ...session.response, failedCodes } };
   },
 
   upgradeStart: async (scope: SessionScope, registrationRequest: string) => {

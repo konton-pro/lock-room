@@ -240,7 +240,11 @@ describe("Verificação em duas etapas", () => {
     for (let attempt = 0; attempt < 5; attempt++)
       expect((await (await challenge(email)).submit(wrong)).status).toBe(403);
     const next = await challenge(email);
-    expect((await next.submit(backupCodes[0]!)).status).toBe(429);
+    const locked = await next.submit(backupCodes[0]!);
+    expect(locked.status).toBe(429);
+    const { retryAfterSeconds } = await locked.json();
+    expect(retryAfterSeconds).toBeGreaterThan(14 * 60);
+    expect(retryAfterSeconds).toBeLessThanOrEqual(15 * 60);
     expect(next.api.cookie()).toBe("");
 
     await db
@@ -249,6 +253,38 @@ describe("Verificação em duas etapas", () => {
       .where(eq(twoFactor.userId, userId));
     expect((await next.submit(backupCodes[0]!)).status).toBe(200);
     expect((await rowOf(userId))!.failedAttempts).toBe(0);
+  });
+
+  it("aumenta o bloqueio a cada repetição e avisa o dono dos erros", async () => {
+    const { email, userId, backupCodes } = await protectedAccount();
+    const { submit } = await challenge(email);
+    const wrong = await wrongCode(userId);
+    const lockMinutes = async () => {
+      for (let attempt = 0; attempt < 5; attempt++)
+        expect((await submit(wrong)).status).toBe(403);
+      const { lockedUntil } = (await rowOf(userId))!;
+      await db
+        .update(twoFactor)
+        .set({ lockedUntil: new Date(Date.now() - 1000) })
+        .where(eq(twoFactor.userId, userId));
+      return Math.round((lockedUntil!.getTime() - Date.now()) / 60_000);
+    };
+    expect(await lockMinutes()).toBe(15);
+    expect(await lockMinutes()).toBe(60);
+    expect(await lockMinutes()).toBe(24 * 60);
+    expect(await lockMinutes()).toBe(24 * 60);
+
+    expect((await submit(wrong)).status).toBe(403);
+    const signedIn = await submit(backupCodes[0]!);
+    expect(signedIn.status).toBe(200);
+    expect((await signedIn.json()).failedCodes).toBe(21);
+    expect(await rowOf(userId)).toMatchObject({
+      failedAttempts: 0,
+      lockCount: 0,
+      lockedUntil: null,
+    });
+    const next = await (await challenge(email)).submit(backupCodes[1]!);
+    expect((await next.json()).failedCodes).toBe(0);
   });
 
   it("recusa desafio expirado ou de outra etapa", async () => {

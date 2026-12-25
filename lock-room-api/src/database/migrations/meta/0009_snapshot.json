@@ -313,6 +313,13 @@
           "notNull": true,
           "default": 0
         },
+        "lock_count": {
+          "name": "lock_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "locked_until": {
           "name": "locked_until",
           "type": "timestamp",

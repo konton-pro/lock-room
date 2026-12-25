@@ -29,6 +29,8 @@ export const twoFactor = pgTable("two_factor", {
     .notNull()
     .default([]),
   failedAttempts: integer("failed_attempts").notNull().default(0),
+  // Locks since the last accepted code. Each one lasts longer.
+  lockCount: integer("lock_count").notNull().default(0),
   lockedUntil: timestamp("locked_until"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
