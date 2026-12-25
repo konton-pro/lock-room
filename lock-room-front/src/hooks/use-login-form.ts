@@ -9,6 +9,7 @@ import { vaultKeyStore } from '@/stores/vault-key-store'
 import { legacyUpgradeStore } from '@/stores/legacy-upgrade-store'
 import { unwrapMasterKey } from '@/lib/crypto/master-key'
 import { signInWithOpaque } from '@/lib/opaque-sign-in'
+import type { VerifyCode } from '@/lib/opaque-sign-in'
 
 const loginSchema = z.object({
   email: z.string().email('INVALID_EMAIL_FORMAT'),
@@ -20,7 +21,6 @@ export type LoginError =
   | 'legacy-disabled'
   | 'rate-limited'
   | 'challenge-expired'
-type VerifyCode = (code: string) => Promise<void>
 
 const toLoginError = (error: unknown): LoginError => {
   const status = error instanceof HTTPError ? error.response.status : null

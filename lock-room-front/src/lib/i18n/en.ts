@@ -77,6 +77,18 @@ export const en = {
   'auth.twoFactor.backupIntro':
     'Enter one of your backup codes to open your vault.',
   'auth.twoFactor.caption': 'Your keys.',
+  'auth.failedCodes.label': 'Security alert',
+  'auth.failedCodes.title': 'Was this you?',
+  'auth.failedCodes.intro':
+    'You’re signed in. Check this before you open your vault.',
+  'auth.failedCodes.count.one':
+    'A wrong two-factor code was entered since you last used a valid one.',
+  'auth.failedCodes.count.other':
+    '{count} wrong two-factor codes were entered since you last used a valid one.',
+  'auth.failedCodes.advice':
+    'Whoever gets to that step usually knows your master password. If it wasn’t you, change it now.',
+  'auth.failedCodes.changePassword': 'Change master password',
+  'auth.failedCodes.itWasMe': 'It was me, open my vault',
   'auth.switch.alreadyHave': 'Already have a vault?',
   'auth.switch.signIn': 'Sign in',
   'auth.switch.needSafe': 'Need somewhere safe to keep it?',
@@ -324,7 +336,14 @@ export const en = {
     'That code isn’t valid. Wait for a new one and try again.',
   'twoFactor.error.invalidBackupCode':
     'That backup code isn’t valid or was already used.',
-  'twoFactor.error.locked': 'Too many attempts. Wait 15 minutes and try again.',
+  'twoFactor.error.lockedMinutes.one':
+    'Too many wrong codes. Wait {count} minute and try again.',
+  'twoFactor.error.lockedMinutes.other':
+    'Too many wrong codes. Wait {count} minutes and try again.',
+  'twoFactor.error.lockedHours.one':
+    'Too many wrong codes. Wait {count} hour and try again.',
+  'twoFactor.error.lockedHours.other':
+    'Too many wrong codes. Wait {count} hours and try again.',
   'twoFactor.error.failed': 'Something went wrong. Try again.',
   'twoFactor.error.status': 'Couldn’t check two-factor authentication.',
 

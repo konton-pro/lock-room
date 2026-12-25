@@ -126,7 +126,10 @@ const routes: Partial<
   },
   'v2/auth/login/two-factor': (body) =>
     body.code === twoFactorCode
-      ? json(sessionFor(accounts.get(flows.get(body.flowId)!.email)!))
+      ? json({
+          ...sessionFor(accounts.get(flows.get(body.flowId)!.email)!),
+          failedCodes: 6,
+        })
       : json({ message: 'Invalid verification code' }, 403),
   'v2/auth/reauth/start': (body) =>
     json(startLoginFor(signedInEmail(), body.startLoginRequest)),
@@ -249,7 +252,8 @@ describe('OPAQUE v2 traffic', () => {
     expect(vaultKeyStore.getKey()).toBeNull()
     await expect(verifyCode!('000000')).rejects.toThrow()
     expect(vaultKeyStore.getKey()).toBeNull()
-    await verifyCode!('123456')
+    // Six in total, one of them typed here.
+    expect(await verifyCode!('123456')).toBe(5)
     expect(vaultKeyStore.getKey()).not.toBeNull()
     expect(await confirmPassword(password)).toBe('reauth-1')
     twoFactorCode = null

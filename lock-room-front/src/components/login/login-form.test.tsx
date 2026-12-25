@@ -23,9 +23,9 @@ vi.mock('@/lib/opaque-sign-in', () => ({
   InvalidCredentialsError: class extends Error {},
 }))
 
-const httpError = (status: number) =>
+const httpError = (status: number, body?: object) =>
   new HTTPError(
-    new Response(null, { status }),
+    new Response(body && JSON.stringify(body), { status }),
     new Request('http://localhost'),
     {} as never,
   )
@@ -74,7 +74,7 @@ describe('Sign in', () => {
     expect(await screen.findByText(/That code isn’t valid/)).toBeTruthy()
     expect(navigate).not.toHaveBeenCalled()
 
-    verifyCode.mockResolvedValueOnce(undefined)
+    verifyCode.mockResolvedValueOnce(0)
     await submitCode('222222')
     await vi.waitFor(() =>
       expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' }),
@@ -100,6 +100,36 @@ describe('Sign in', () => {
 
     fireEvent.click(screen.getByText('Use the authenticator app'))
     expect(screen.getByText(/code from your authenticator app/)).toBeTruthy()
+  })
+
+  it('says how long the account stays locked', async () => {
+    const verifyCode = vi
+      .fn()
+      .mockRejectedValueOnce(httpError(429, { retryAfterSeconds: 3600 }))
+      .mockRejectedValueOnce(httpError(429, { retryAfterSeconds: 86_000 }))
+    vi.mocked(signInWithOpaque).mockResolvedValue({ legacy: false, verifyCode })
+    submitPassword()
+    await submitCode('111111')
+    expect(await screen.findByText(/Wait 1 hour and/)).toBeTruthy()
+    await submitCode('222222')
+    expect(await screen.findByText(/Wait 24 hours and/)).toBeTruthy()
+  })
+
+  it('warns about wrong codes entered by someone else', async () => {
+    vi.mocked(signInWithOpaque).mockResolvedValue({
+      legacy: false,
+      verifyCode: vi.fn().mockResolvedValue(12),
+    })
+    submitPassword()
+    await submitCode('123456')
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /^12 wrong two-factor codes/,
+    )
+    expect(navigate).not.toHaveBeenCalled()
+    const link = (name: RegExp) =>
+      screen.getByRole('link', { name }).getAttribute('href')
+    expect(link(/Change master password/)).toBe('/settings/security')
+    expect(link(/It was me/)).toBe('/dashboard')
   })
 
   it('returns to an empty password field when the step expires', async () => {

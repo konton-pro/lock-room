@@ -405,6 +405,11 @@
   display: grid;
   gap: 12px;
 }
+.two-factor-login .two-factor-alert {
+  margin: 0 0 28px;
+  font-size: 15px;
+  line-height: 1.55;
+}
 .two-factor-links {
   flex-wrap: wrap;
   justify-content: space-between;

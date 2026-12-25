@@ -21,7 +21,7 @@ export function TwoFactorPanel() {
   const { t, tPlural } = useI18n()
   const twoFactor = useTwoFactor()
   const { phase, enabled, busy, code, setup, shakeKey } = twoFactor
-  const invalid = twoFactor.errorKey !== null
+  const invalid = twoFactor.error !== null
 
   return (
     <SecurityRow
@@ -162,9 +162,9 @@ export function TwoFactorPanel() {
               />
             </>
           )}
-          {twoFactor.errorKey && (
+          {twoFactor.error && (
             <p className="auth-error" role="alert">
-              {t(twoFactor.errorKey)}
+              {t(twoFactor.error.key, twoFactor.error.params)}
             </p>
           )}
           <div className="pin-actions">

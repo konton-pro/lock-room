@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { twoFactorMutations, twoFactorQueries } from '@/queries/two-factor'
-import { isCompleteCode, twoFactorErrorKey } from '@/lib/two-factor'
+import { isCompleteCode, toTwoFactorError } from '@/lib/two-factor'
+import type { TwoFactorError } from '@/lib/two-factor'
 import type { TranslationKey } from '@/lib/i18n'
 import { vaultKeyStore } from '@/stores/vault-key-store'
 import type { TwoFactorSetup } from '@/types/two-factor'
@@ -23,7 +24,7 @@ export function useTwoFactor() {
   const [code, setCodeValue] = useState('')
   const [setup, setSetup] = useState<TwoFactorSetup | null>(null)
   const [backupCodes, setBackupCodes] = useState<string[]>([])
-  const [errorKey, setErrorKey] = useState<TranslationKey | null>(null)
+  const [error, setError] = useState<TwoFactorError | null>(null)
   const [noticeKey, setNoticeKey] = useState<TranslationKey | null>(null)
   const [shakeKey, setShakeKey] = useState(0)
 
@@ -33,12 +34,12 @@ export function useTwoFactor() {
     setCodeValue('')
     setSetup(null)
     setBackupCodes([])
-    setErrorKey(null)
+    setError(null)
     setNoticeKey(null)
   }
 
-  const fail = (key: TranslationKey) => {
-    setErrorKey(key)
+  const fail = (reason: TwoFactorError) => {
+    setError(reason)
     setShakeKey((prev) => prev + 1)
   }
 
@@ -46,12 +47,13 @@ export function useTwoFactor() {
     client.invalidateQueries({ queryKey: twoFactorQueries.status().queryKey })
 
   const run = async (action: () => Promise<void>) => {
-    setErrorKey(null)
+    setError(null)
     try {
       await action()
-    } catch (error) {
+    } catch (cause) {
+      const reason = await toTwoFactorError(cause, code)
       setCodeValue('')
-      fail(twoFactorErrorKey(error, code))
+      fail(reason)
     }
     // Also after a failure: the change may have been saved before a lost reply.
     void refresh()
@@ -59,7 +61,7 @@ export function useTwoFactor() {
 
   const submitPassword = () => {
     if (!password) {
-      fail('security.error.currentRequired')
+      fail({ key: 'security.error.currentRequired' })
       return
     }
     return run(async () => {
@@ -71,7 +73,7 @@ export function useTwoFactor() {
 
   const submitCode = () => {
     if (!isCompleteCode(code)) {
-      fail('twoFactor.error.incomplete')
+      fail({ key: 'twoFactor.error.incomplete' })
       return
     }
     return run(async () => {
@@ -105,16 +107,16 @@ export function useTwoFactor() {
     password,
     setPassword: (value: string) => {
       setPasswordValue(value)
-      setErrorKey(null)
+      setError(null)
     },
     code,
     setCode: (value: string) => {
       setCodeValue(value)
-      setErrorKey(null)
+      setError(null)
     },
     setup,
     backupCodes,
-    errorKey,
+    error,
     noticeKey,
     shakeKey,
     submitPassword,

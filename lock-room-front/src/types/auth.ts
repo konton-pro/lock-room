@@ -68,6 +68,11 @@ export type OpaqueLoginResponse = {
   wrappedVaultKeyIv: string
 }
 
+export type TwoFactorLoginResponse = OpaqueLoginResponse & {
+  /** Wrong codes entered since the last accepted one. */
+  failedCodes: number
+}
+
 export type LoginFinishResponse =
   | OpaqueLoginResponse
   | { twoFactorRequired: true; flowId: string }

@@ -6,8 +6,10 @@ import { AuthLayout } from '@/components/auth/auth-layout'
 import { AuthSubmit } from '@/components/auth/auth-field'
 import { TwoFactorCodeField } from '@/components/auth/two-factor-code-field'
 import { useI18n } from '@/lib/i18n'
-import type { TranslationKey } from '@/lib/i18n'
-import { isCompleteCode, twoFactorErrorKey } from '@/lib/two-factor'
+import type { VerifyCode } from '@/lib/opaque-sign-in'
+import { isCompleteCode, toTwoFactorError } from '@/lib/two-factor'
+import type { TwoFactorError } from '@/lib/two-factor'
+import { FailedCodesAlert } from './failed-codes-alert'
 
 const EXPIRED_STATUSES = [401, 409]
 
@@ -16,7 +18,7 @@ export function TwoFactorForm({
   onExpired,
   onCancel,
 }: {
-  verify: (code: string) => Promise<void>
+  verify: VerifyCode
   onExpired: () => void
   onCancel: () => void
 }) {
@@ -25,11 +27,12 @@ export function TwoFactorForm({
   const [code, setCode] = useState('')
   const [backup, setBackup] = useState(false)
   const [pending, setPending] = useState(false)
-  const [errorKey, setErrorKey] = useState<TranslationKey | null>(null)
+  const [error, setError] = useState<TwoFactorError | null>(null)
+  const [failedCodes, setFailedCodes] = useState(0)
   const [shakeKey, setShakeKey] = useState(0)
 
-  const fail = (key: TranslationKey) => {
-    setErrorKey(key)
+  const fail = (reason: TwoFactorError) => {
+    setError(reason)
     setShakeKey((prev) => prev + 1)
   }
 
@@ -37,28 +40,32 @@ export function TwoFactorForm({
     event.preventDefault()
     if (pending) return
     if (!isCompleteCode(code)) {
-      fail('twoFactor.error.incomplete')
+      fail({ key: 'twoFactor.error.incomplete' })
       return
     }
     setPending(true)
-    setErrorKey(null)
+    setError(null)
     try {
-      await verify(code)
-      void navigate({ to: '/dashboard' })
-    } catch (error) {
+      const failed = await verify(code)
+      if (failed > 0) setFailedCodes(failed)
+      else void navigate({ to: '/dashboard' })
+    } catch (cause) {
       if (
-        error instanceof HTTPError &&
-        EXPIRED_STATUSES.includes(error.response.status)
+        cause instanceof HTTPError &&
+        EXPIRED_STATUSES.includes(cause.response.status)
       ) {
         onExpired()
         return
       }
+      const reason = await toTwoFactorError(cause, code)
       setCode('')
-      fail(twoFactorErrorKey(error, code))
+      fail(reason)
     } finally {
       setPending(false)
     }
   }
+
+  if (failedCodes > 0) return <FailedCodesAlert count={failedCodes} />
 
   return (
     <AuthLayout
@@ -75,15 +82,15 @@ export function TwoFactorForm({
           value={code}
           onChange={(value) => {
             setCode(value)
-            setErrorKey(null)
+            setError(null)
           }}
           onBackupChange={setBackup}
-          invalid={errorKey !== null}
+          invalid={error !== null}
           shakeKey={shakeKey}
         />
-        {errorKey && (
+        {error && (
           <p className="auth-error" role="alert">
-            {t(errorKey)}
+            {t(error.key, error.params)}
           </p>
         )}
         <AuthSubmit pending={pending} label={t('login.submit')} />

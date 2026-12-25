@@ -26,9 +26,9 @@ vi.mock('@/services/two-factor', () => ({
   verifyLoginCode: vi.fn(),
 }))
 
-const httpError = (status: number) =>
+const httpError = (status: number, body?: object) =>
   new HTTPError(
-    new Response(null, { status }),
+    new Response(body && JSON.stringify(body), { status }),
     new Request('http://localhost'),
     {} as never,
   )
@@ -44,15 +44,15 @@ const renderPanel = async (authVersion: 1 | 2 = 2) => {
     accountId: 'acc-1',
     authVersion,
   })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <TwoFactorPanel />
     </QueryClientProvider>,
   )
+  return client
 }
 
 describe('TwoFactorPanel', () => {
@@ -133,7 +133,9 @@ describe('TwoFactorPanel', () => {
     press('Turn off two-factor')
     expect(await screen.findByText(/backup code isn’t valid/)).toBeTruthy()
 
-    vi.mocked(disableTwoFactor).mockRejectedValueOnce(httpError(429))
+    vi.mocked(disableTwoFactor).mockRejectedValueOnce(
+      httpError(429, { retryAfterSeconds: 14 * 60 + 5 }),
+    )
     type('Backup code', 'aaaaa-22222')
     press('Turn off two-factor')
     expect(await screen.findByText(/Wait 15 minutes/)).toBeTruthy()
@@ -151,6 +153,21 @@ describe('TwoFactorPanel', () => {
     expect(
       await screen.findByRole('button', { name: 'Set up two-factor' }),
     ).toBeTruthy()
+  })
+
+  it('asks to wait one minute when setup hits the per-minute limit', async () => {
+    vi.mocked(getTwoFactorStatus).mockResolvedValue({
+      enabled: false,
+      backupCodesLeft: 0,
+    })
+    await renderPanel()
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Set up two-factor' }),
+    )
+    vi.mocked(confirmPassword).mockRejectedValue(httpError(429))
+    type('Master password', 'correct horse')
+    press('Continue')
+    expect(await screen.findByText(/Wait a minute/)).toBeTruthy()
   })
 
   it('asks v1 accounts to upgrade first', async () => {

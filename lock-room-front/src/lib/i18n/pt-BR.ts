@@ -80,6 +80,18 @@ export const ptBR: Record<TranslationKey, string> = {
   'auth.twoFactor.backupIntro':
     'Digite um dos seus códigos de backup para abrir o cofre.',
   'auth.twoFactor.caption': 'Suas chaves.',
+  'auth.failedCodes.label': 'Alerta de segurança',
+  'auth.failedCodes.title': 'Foi você?',
+  'auth.failedCodes.intro':
+    'Você já entrou. Confira isto antes de abrir o cofre.',
+  'auth.failedCodes.count.one':
+    'Um código de duas etapas errado foi digitado desde a última vez que você usou um válido.',
+  'auth.failedCodes.count.other':
+    '{count} códigos de duas etapas errados foram digitados desde a última vez que você usou um válido.',
+  'auth.failedCodes.advice':
+    'Quem chega nessa etapa normalmente sabe a sua senha mestra. Se não foi você, troque a senha agora.',
+  'auth.failedCodes.changePassword': 'Trocar senha mestra',
+  'auth.failedCodes.itWasMe': 'Fui eu, abrir meu cofre',
   'auth.switch.alreadyHave': 'Já tem um cofre?',
   'auth.switch.signIn': 'Entrar',
   'auth.switch.needSafe': 'Precisa de um lugar seguro para guardar?',
@@ -339,8 +351,14 @@ export const ptBR: Record<TranslationKey, string> = {
     'Esse código não é válido. Espere o próximo e tente novamente.',
   'twoFactor.error.invalidBackupCode':
     'Esse código de backup não é válido ou já foi usado.',
-  'twoFactor.error.locked':
-    'Muitas tentativas. Aguarde 15 minutos e tente novamente.',
+  'twoFactor.error.lockedMinutes.one':
+    'Muitos códigos errados. Aguarde {count} minuto e tente novamente.',
+  'twoFactor.error.lockedMinutes.other':
+    'Muitos códigos errados. Aguarde {count} minutos e tente novamente.',
+  'twoFactor.error.lockedHours.one':
+    'Muitos códigos errados. Aguarde {count} hora e tente novamente.',
+  'twoFactor.error.lockedHours.other':
+    'Muitos códigos errados. Aguarde {count} horas e tente novamente.',
   'twoFactor.error.failed': 'Algo deu errado. Tente novamente.',
   'twoFactor.error.status':
     'Não foi possível verificar o status das duas etapas.',

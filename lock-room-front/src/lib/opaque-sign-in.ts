@@ -1,3 +1,4 @@
+import { HTTPError } from 'ky'
 import { opaqueClient } from '@/lib/crypto/opaque'
 import { unwrapVaultKey } from '@/lib/crypto/vault-key-wrap'
 import { finishLogin, startLogin } from '@/services/opaque-auth'
@@ -7,10 +8,13 @@ import type { OpaqueLoginResponse } from '@/types/auth'
 
 export class InvalidCredentialsError extends Error {}
 
+/** Opens the vault and returns how many wrong codes came from elsewhere. */
+export type VerifyCode = (code: string) => Promise<number>
+
 type SignInResult = {
   legacy: boolean
   /** Present when the account needs a two-factor code to finish. */
-  verifyCode?: (code: string) => Promise<void>
+  verifyCode?: VerifyCode
 }
 
 const openVault = async (exportKey: string, session: OpaqueLoginResponse) => {
@@ -25,6 +29,21 @@ const openVault = async (exportKey: string, session: OpaqueLoginResponse) => {
     authVersion: 2,
     name: session.name,
   })
+}
+
+const codeVerifier = (exportKey: string, flowId: string): VerifyCode => {
+  let ownMistakes = 0
+  return async (code) => {
+    try {
+      const { failedCodes, ...session } = await verifyLoginCode(flowId, code)
+      await openVault(exportKey, session)
+      return Math.max(0, failedCodes - ownMistakes)
+    } catch (error) {
+      if (error instanceof HTTPError && error.response.status === 403)
+        ownMistakes++
+      throw error
+    }
+  }
 }
 
 export const signInWithOpaque = async (
@@ -45,11 +64,7 @@ export const signInWithOpaque = async (
   if ('twoFactorRequired' in session)
     return {
       legacy: false,
-      verifyCode: async (code) =>
-        openVault(
-          result.exportKey,
-          await verifyLoginCode(session.flowId, code),
-        ),
+      verifyCode: codeVerifier(result.exportKey, session.flowId),
     }
   await openVault(result.exportKey, session)
   return { legacy: false }

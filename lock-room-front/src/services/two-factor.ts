@@ -1,5 +1,5 @@
 import { http, protectedRouteOptions } from '@/lib/http'
-import type { OpaqueLoginResponse } from '@/types/auth'
+import type { TwoFactorLoginResponse } from '@/types/auth'
 import type {
   BackupCodesResponse,
   TwoFactorSetup,
@@ -11,7 +11,7 @@ const BASE_PATH = 'v2/auth/two-factor'
 export const verifyLoginCode = (flowId: string, code: string) =>
   http
     .post('v2/auth/login/two-factor', { json: { flowId, code } })
-    .json<OpaqueLoginResponse>()
+    .json<TwoFactorLoginResponse>()
 
 export const getTwoFactorStatus = () =>
   http.get(BASE_PATH, protectedRouteOptions()).json<TwoFactorStatus>()
