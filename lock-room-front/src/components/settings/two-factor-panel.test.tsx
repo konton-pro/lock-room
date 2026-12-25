@@ -69,7 +69,14 @@ describe('TwoFactorPanel', () => {
       enabled: false,
       backupCodesLeft: 0,
     })
-    await renderPanel()
+    const client = await renderPanel()
+    const heldSecrets = () =>
+      JSON.stringify(
+        client
+          .getMutationCache()
+          .getAll()
+          .map(({ state }) => [state.variables, state.data]),
+      )
     fireEvent.click(
       await screen.findByRole('button', { name: 'Set up two-factor' }),
     )
@@ -91,6 +98,7 @@ describe('TwoFactorPanel', () => {
     expect(await screen.findByRole('img', { name: /QR code/ })).toBeTruthy()
     expect(screen.getByText('ABCD EFGH')).toBeTruthy()
     expect(startTwoFactorSetup).toHaveBeenCalledWith('reauth-1')
+    await vi.waitFor(() => expect(heldSecrets()).toBe('[]'))
 
     type('Verification code', '12a3')
     press('Turn on two-factor')
@@ -113,6 +121,7 @@ describe('TwoFactorPanel', () => {
     press('Turn on two-factor')
     expect(await screen.findByText('AAAAA-22222')).toBeTruthy()
     expect(screen.queryByText('ABCD EFGH')).toBeNull()
+    await vi.waitFor(() => expect(heldSecrets()).toBe('[]'))
 
     press('I’ve saved them')
     expect(screen.queryByText('AAAAA-22222')).toBeNull()

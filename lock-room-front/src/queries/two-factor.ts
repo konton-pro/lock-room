@@ -14,14 +14,25 @@ export const twoFactorQueries = {
   }),
 }
 
+// These carry the password, the secret or codes, so none may outlive its use.
+const gcTime = 0
+
 export const twoFactorMutations = {
   setup: () => ({
+    gcTime,
     mutationFn: async (password: string) =>
       startTwoFactorSetup(await confirmPassword(password)),
   }),
-  enable: () => ({ mutationFn: (code: string) => enableTwoFactor(code) }),
+  enable: () => ({
+    gcTime,
+    mutationFn: (code: string) => enableTwoFactor(code),
+  }),
   replaceCodes: () => ({
+    gcTime,
     mutationFn: (code: string) => replaceBackupCodes(code),
   }),
-  disable: () => ({ mutationFn: (code: string) => disableTwoFactor(code) }),
+  disable: () => ({
+    gcTime,
+    mutationFn: (code: string) => disableTwoFactor(code),
+  }),
 }

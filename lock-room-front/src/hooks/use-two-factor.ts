@@ -54,6 +54,12 @@ export function useTwoFactor() {
       const reason = await toTwoFactorError(cause, code)
       setCodeValue('')
       fail(reason)
+    } finally {
+      // Drop the password, secret and codes the mutations still hold.
+      setupMutation.reset()
+      enableMutation.reset()
+      replaceMutation.reset()
+      disableMutation.reset()
     }
     // Also after a failure: the change may have been saved before a lost reply.
     void refresh()
