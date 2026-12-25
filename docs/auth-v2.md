@@ -35,22 +35,43 @@ All bodies are JSON. The v2 schemas are strict: any unknown field, including `pa
 | POST | `/v2/auth/register/start` | `email`, `registrationRequest` | `flowId`, `accountId`, `registrationResponse` | No |
 | POST | `/v2/auth/register/finish` | `flowId`, `name`, `registrationRecord`, `wrappedVaultKey`, `wrappedVaultKeyIv`, recovery payload, `recoveryKeyHash` | `201` | No |
 | POST | `/v2/auth/login/start` | `email`, `startLoginRequest` | `flowId`, `loginResponse`, or `{ legacy: true }` | No |
-| POST | `/v2/auth/login/finish` | `flowId`, `finishLoginRequest` | `accountId`, `name`, `vaultVersion`, `wrappedVaultKey`, `wrappedVaultKeyIv` and a session cookie | No |
+| POST | `/v2/auth/login/finish` | `flowId`, `finishLoginRequest` | `accountId`, `name`, `vaultVersion`, `wrappedVaultKey`, `wrappedVaultKeyIv` and a session cookie, or `{ twoFactorRequired: true, flowId }` | No |
+| POST | `/v2/auth/login/two-factor` | `flowId`, `code` | Same as a finished login | No |
 | POST | `/v2/auth/upgrade/start` | `registrationRequest` | `flowId`, `accountId`, `registrationResponse` | v1 session |
 | POST | `/v2/auth/upgrade/verify` | `flowId`, credential, `startLoginRequest` | `loginResponse` | v1 session |
 | POST | `/v2/auth/upgrade/commit` | `flowId`, `finishLoginRequest` | `204` | v1 session |
 | POST | `/v2/auth/upgrade/status` | — | `{ status: "committed" \| "pending" }` | Session |
 | POST | `/v2/auth/reauth/start` | `startLoginRequest` | `flowId`, `loginResponse` | v2 session |
-| POST | `/v2/auth/reauth/finish` | `flowId`, `finishLoginRequest`, `registrationRequest` | `reauthId`, `registrationResponse` | v2 session |
+| POST | `/v2/auth/reauth/finish` | `flowId`, `finishLoginRequest`, optional `registrationRequest` | `reauthId`, and `registrationResponse` when requested | v2 session |
+| GET | `/v2/auth/two-factor` | — | `enabled`, `backupCodesLeft` | Session |
+| POST | `/v2/auth/two-factor/setup` | `reauthId` | `secret`, `uri` | v2 session |
+| POST | `/v2/auth/two-factor/enable` | `code` | `backupCodes` | v2 session |
+| POST | `/v2/auth/two-factor/backup-codes` | `code` | `backupCodes` | v2 session |
+| POST | `/v2/auth/two-factor/disable` | `code` | `204` | v2 session |
 | POST | `/v2/auth/change-password/prepare` | `reauthId` | Encrypted vault snapshot | v2 session |
 | POST | `/v2/auth/change-password` | `changeId`, `reauthId`, credential, recovery payload, `recoveryKeyHash`, `entries` | `204` | v2 session |
 | POST | `/auth/change-password/status` | `changeId`, `previousVersion` | `{ status: "committed" \| "unchanged" }` | Session |
 | POST | `/v2/recovery/reset/start` | `email`, `recoveryKeyHash`, `registrationRequest` | `flowId`, `accountId`, `registrationResponse` | No |
 | POST | `/v2/recovery/reset/finish` | `flowId`, `vaultVersion`, credential, recovery payload | `204` | No |
 
-Every step is stored in `opaque_flows`. Each step is bound to its purpose, account and session where one exists, and can be used once. The steps expire after 60 seconds for login, 5 minutes for re-authentication and 10 minutes for registration, upgrade and recovery. A wrong, replayed, expired or foreign proof returns `401` or `403`, creates no session and changes nothing.
+Every step is stored in `opaque_flows`. Each step is bound to its purpose, account and session where one exists, and can be used once. The steps expire after 60 seconds for login, 5 minutes for re-authentication and the two-factor step, and 10 minutes for registration, upgrade and recovery. A wrong, replayed, expired or foreign proof returns `401` or `403`, creates no session and changes nothing.
 
 Unknown emails receive a fake `loginResponse` built from the server setup, as the RFC describes. `{ legacy: true }` tells the client that an account still uses v1. This reveals that the email exists, which the v1 registration route already does.
+
+## Two-factor authentication
+
+Optional, for v2 accounts. It uses TOTP (RFC 6238: SHA-1, 6 digits, 30 seconds), so any authenticator app works.
+
+- **Setup:** a fresh OPAQUE proof of the master password is required, so an open session alone cannot lock the owner out. The secret stays inactive until the first valid code.
+- **Sign-in:** after the password is proven, the API returns only a 5-minute challenge. The session cookie and the wrapped vault key are sent once the code is accepted. The `export_key` stays in the browser's memory in the meantime.
+- **Codes:** one step of clock drift is accepted either way, and a code never works twice. Five wrong codes in a row lock two-factor checks on the account for 15 minutes, whatever the IP address. Only someone with the master password or an open session can reach that check.
+- **Backup codes:** 10 single-use codes, shown once. Replacing them or turning two-factor off needs an authenticator or backup code.
+- **Recovery key:** a reset with the recovery key turns two-factor off in the same transaction. This is deliberate, so losing the phone does not mean losing the vault. It also means that whoever holds the recovery key can bypass two-factor.
+- **Quick PIN:** unlocking with the PIN reuses a session that already passed two-factor, so it does not ask for a code.
+
+The secret is encrypted with `SERVER_MASTER_KEY`. Backup codes are stored as HMACs keyed from it. If `SERVER_MASTER_KEY` is lost, neither can be checked.
+
+Two-factor protects the sign-in, not the encryption. It does not make a stolen database harder to attack offline.
 
 ## Upgrading v1 accounts
 
