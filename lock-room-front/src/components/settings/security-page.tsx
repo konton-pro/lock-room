@@ -9,6 +9,7 @@ import { RecoveryKeyModal } from '@/components/register/recovery-key-modal'
 import { PasswordPanel } from './password-panel'
 import { PinSettingsPanel } from './pin-settings-panel'
 import { SecurityRow, SecuritySection } from './security-row'
+import { TwoFactorPanel } from './two-factor-panel'
 import { usePasswordChange } from '@/hooks/use-password-change'
 import {
   AUTO_LOCK_OPTIONS,
@@ -66,6 +67,9 @@ export function SecurityPage() {
             description={t('security.accountDesc')}
           >
             <PasswordPanel change={change} />
+            <div inert={locked}>
+              <TwoFactorPanel />
+            </div>
           </SecuritySection>
           <div inert={locked}>
             <SecuritySection
