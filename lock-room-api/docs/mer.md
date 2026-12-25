@@ -45,8 +45,23 @@ Diagram
         timestamp updated_at
     }
 
+    two_factor {
+        integer user_id PK "FK"
+        bytea secret
+        bytea secret_iv
+        bytea secret_tag
+        timestamp enabled_at
+        integer last_used_step
+        varchar(64)[] backup_code_hashes
+        integer failed_attempts
+        timestamp locked_until
+        timestamp created_at
+        timestamp updated_at
+    }
+
     users ||--o{ vault : "has many"
     users ||--o| recovery_keys : "has one"
+    users ||--o| two_factor : "has one"
 ```
 
 ## Relationships
@@ -55,3 +70,4 @@ Diagram
 |------|----|------|-------------|
 | `users` | `vault` | 1:N | A user can have multiple vault entries |
 | `users` | `recovery_keys` | 1:0..1 | A user has at most one recovery key |
+| `users` | `two_factor` | 1:0..1 | A user has at most one two-factor secret |
