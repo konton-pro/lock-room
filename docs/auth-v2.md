@@ -36,7 +36,7 @@ All bodies are JSON. The v2 schemas are strict: any unknown field, including `pa
 | POST | `/v2/auth/register/finish` | `flowId`, `name`, `registrationRecord`, `wrappedVaultKey`, `wrappedVaultKeyIv`, recovery payload, `recoveryKeyHash` | `201` | No |
 | POST | `/v2/auth/login/start` | `email`, `startLoginRequest` | `flowId`, `loginResponse`, or `{ legacy: true }` | No |
 | POST | `/v2/auth/login/finish` | `flowId`, `finishLoginRequest` | `accountId`, `name`, `vaultVersion`, `wrappedVaultKey`, `wrappedVaultKeyIv` and a session cookie, or `{ twoFactorRequired: true, flowId }` | No |
-| POST | `/v2/auth/login/two-factor` | `flowId`, `code` | Same as a finished login | No |
+| POST | `/v2/auth/login/two-factor` | `flowId`, `code` | Same as a finished login, plus `failedCodes` | No |
 | POST | `/v2/auth/upgrade/start` | `registrationRequest` | `flowId`, `accountId`, `registrationResponse` | v1 session |
 | POST | `/v2/auth/upgrade/verify` | `flowId`, credential, `startLoginRequest` | `loginResponse` | v1 session |
 | POST | `/v2/auth/upgrade/commit` | `flowId`, `finishLoginRequest` | `204` | v1 session |
@@ -64,7 +64,8 @@ Optional, for v2 accounts. It uses TOTP (RFC 6238: SHA-1, 6 digits, 30 seconds),
 
 - **Setup:** a fresh OPAQUE proof of the master password is required, so an open session alone cannot lock the owner out. The secret stays inactive until the first valid code.
 - **Sign-in:** after the password is proven, the API returns only a 5-minute challenge. The session cookie and the wrapped vault key are sent once the code is accepted. The `export_key` stays in the browser's memory in the meantime.
-- **Codes:** one step of clock drift is accepted either way, and a code never works twice. Five wrong codes in a row lock two-factor checks on the account for 15 minutes, whatever the IP address. Only someone with the master password or an open session can reach that check.
+- **Codes:** one step of clock drift is accepted either way, and a code never works twice. Five wrong codes in a row lock two-factor checks on the account, whatever the IP address: 15 minutes the first time, 1 hour the second and 24 hours from then on, until a valid code is accepted. The `429` for a lock carries `retryAfterSeconds`; the per-minute rate limit does not. Only someone with the master password or an open session can reach that check. They can keep the owner locked out this way, and the recovery key is the way back in.
+- **Alert:** a finished two-factor sign-in returns `failedCodes`, the wrong codes entered since the last accepted one. If any were not typed in that sign-in, the client asks the owner whether it was them and points to the master password change.
 - **Backup codes:** 10 single-use codes, shown once. Replacing them or turning two-factor off needs an authenticator or backup code.
 - **Recovery key:** a reset with the recovery key turns two-factor off in the same transaction. This is deliberate, so losing the phone does not mean losing the vault. It also means that whoever holds the recovery key can bypass two-factor.
 - **Quick PIN:** unlocking with the PIN reuses a session that already passed two-factor, so it does not ask for a code.
@@ -130,7 +131,7 @@ OPAQUE keeps the password away from the server. It cannot protect against code r
 | Situation | Action |
 | --- | --- |
 | A vault key mismatch, lost access or a failed restore is reported | Set `LEGACY_LOGIN_ENABLED=false` to pause new upgrades. v2 logins keep working, but v1 users cannot sign in until it is back on. Investigate before resuming |
-| A release must be rolled back | Roll back only to a version that serves v2 accounts, which means this release or later. Never restore a schema without the v2 columns |
+| A release must be rolled back | Roll back only to a version that serves v2 accounts, which means this release or later. Never restore a schema without the v2 columns. Versions before two-factor (v2.10.0 and earlier) ignore it and open a session with the master password alone, so once anyone has turned it on, roll back only to a version that supports it. If there is no such version, warn those users first. Their two-factor settings stay in the database and apply again after the update |
 | The database must be restored | Restore it together with the matching `OPAQUE_SERVER_SETUP`. Follow the restore drill |
 | `OPAQUE_SERVER_SETUP` is lost | Restore it from the separate backup. If that is impossible, v2 users must reset with their recovery key |
 
