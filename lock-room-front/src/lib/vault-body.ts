@@ -426,10 +426,44 @@ function getWebHost(rawUrl: string): string {
   }
 }
 
+/** Password managers may export several addresses separated by commas. */
+export function splitAddresses(raw: string): string[] {
+  const all = raw
+    .split(/,(?=[a-z][a-z0-9+.-]*:\/\/)/i)
+    .map((address) => address.trim())
+    .filter(Boolean)
+  const web = all.find((address) => /^https?:\/\//i.test(address))
+  return web ? [web, ...all.filter((address) => address !== web)] : all
+}
+
+/**
+ * Reads the text that CSV imports used to save for a login, as a note:
+ * "URL: …", then "Username: …" and "Password: …", each on its own line and in
+ * this order, then the rest. Returns null for any other text.
+ */
+export function parseImportedLogin(text: string): LoginEntryBody | null {
+  const match =
+    /^URL: (.+)(?:\nUsername: (.+))?(?:\nPassword: (.+))?(?:\n((?:TOTP|Notes?|Fields): [^]*))?$/.exec(
+      text,
+    )
+  if (!match) return null
+  const [, url, username = '', password = '', rest = ''] = match
+  if (!username && !password) return null
+  return {
+    type: 'login',
+    username,
+    password,
+    url: splitAddresses(url)[0] ?? '',
+    notes: rest,
+  }
+}
+
 /** The host kept in the encrypted header. Only logins can be filled in. */
 export function getLoginSite(raw: string): string {
   const { entry } = parseVaultBody(raw)
-  return entry.type === 'login' ? getWebHost(entry.url) : ''
+  const login =
+    entry.type === 'note' ? parseImportedLogin(entry.content) : entry
+  return login?.type === 'login' ? getWebHost(login.url) : ''
 }
 
 export function isDefaultIconForAnyType(icon: VaultIcon): boolean {

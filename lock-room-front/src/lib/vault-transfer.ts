@@ -1,3 +1,4 @@
+import { serializeVaultBody, splitAddresses } from './vault-body'
 import { iconLabels, normalizeTags } from './vault-header'
 import type { VaultIcon } from './vault-header'
 import type { TranslationKey } from '@/lib/i18n'
@@ -200,12 +201,13 @@ function parseChromeCsv(
       return
     }
 
-    const body = joinNonEmptyLines([
-      url ? `URL: ${url}` : null,
-      username ? `Username: ${username}` : null,
-      password.trim() ? `Password: ${password}` : null,
-      note ? `Note: ${note}` : null,
-    ])
+    const body = serializeVaultBody({
+      type: 'login',
+      username,
+      password: password.trim() ? password : '',
+      url,
+      notes: note,
+    })
 
     valid.push({
       row: rowNumber,
@@ -274,14 +276,24 @@ function parseBitwardenCsv(
     const fields = cell(fieldsIdx).trim()
 
     const hasLoginFields = Boolean(uri || username || password.trim() || totp)
-    const body =
-      type === 'note' && !hasLoginFields && !fields
+    const [url = '', ...otherUrls] = splitAddresses(uri)
+    const body = hasLoginFields
+      ? serializeVaultBody({
+          type: 'login',
+          username,
+          password: password.trim() ? password : '',
+          url,
+          // Logins have no field of their own for these.
+          notes: joinNonEmptyLines([
+            notes,
+            ...otherUrls.map((other) => `URL: ${other}`),
+            totp ? `TOTP: ${totp}` : null,
+            fields ? `Fields: ${fields}` : null,
+          ]),
+        })
+      : type === 'note' && !fields
         ? notes
         : joinNonEmptyLines([
-            uri ? `URL: ${uri}` : null,
-            username ? `Username: ${username}` : null,
-            password.trim() ? `Password: ${password}` : null,
-            totp ? `TOTP: ${totp}` : null,
             notes ? `Notes: ${notes}` : null,
             fields ? `Fields: ${fields}` : null,
           ])

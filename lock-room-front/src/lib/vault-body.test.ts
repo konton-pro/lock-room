@@ -9,6 +9,7 @@ import {
   getVaultBodyCopyValue,
   getVaultBodyPreview,
   hasEntryBodyContent,
+  parseImportedLogin,
   parseVaultBody,
   serializeVaultBody,
 } from './vault-body'
@@ -185,6 +186,37 @@ describe('vault-body structured format & legacy compatibility', () => {
     expect(getSafeExternalUrl('javascript:alert(1)')).toBeNull()
     expect(getSafeExternalUrl('data:text/html,hi')).toBeNull()
     expect(getSafeExternalUrl('   ')).toBeNull()
+  })
+
+  it('recognizes logins that CSV imports saved as text', () => {
+    const chrome =
+      'URL: https://github.com/login\nUsername: octocat\nPassword: a: b\nNote: one\ntwo'
+    expect(parseImportedLogin(chrome)).toEqual({
+      type: 'login',
+      username: 'octocat',
+      password: 'a: b',
+      url: 'https://github.com/login',
+      notes: 'Note: one\ntwo',
+    })
+    expect(getLoginSite(chrome)).toBe('github.com')
+    // Editing only the title rewrites the same text as a structured note.
+    expect(
+      getLoginSite(
+        serializeVaultBody({ type: 'note', content: chrome, url: '' }),
+      ),
+    ).toBe('github.com')
+    const bitwarden =
+      'URL: androidapp://com.x,https://x.com\nPassword: pw\nTOTP: ABC\nNotes: n\nFields: f'
+    expect(getLoginSite(bitwarden)).toBe('x.com')
+    for (const other of [
+      'URL: https://github.com',
+      'URL: https://github.com\nmy own notes\nPassword: pw',
+      'See URL: https://github.com\nPassword: pw',
+      'Username: octocat\nPassword: pw',
+    ]) {
+      expect(parseImportedLogin(other)).toBeNull()
+      expect(getLoginSite(other)).toBe('')
+    }
   })
 
   it('reads the site of a login only, without path, port or credentials', () => {

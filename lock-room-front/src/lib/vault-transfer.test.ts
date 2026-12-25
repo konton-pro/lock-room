@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { getLoginSite, serializeVaultBody } from './vault-body'
 import {
   createExportFilename,
   parseImportFile,
@@ -90,13 +91,13 @@ describe('vault export & import formats', () => {
         icon: 'auto',
         favorite: true,
         tags: ['Work', 'Cloud'],
-        body: [
-          'URL: https://github.com',
-          'Username: octocat',
-          'Password: gh-pass-123',
-          'TOTP: JBSWY3DPEHPK3PXP',
-          'Notes: Primary account, "prod"',
-        ].join('\n'),
+        body: serializeVaultBody({
+          type: 'login',
+          username: 'octocat',
+          password: 'gh-pass-123',
+          url: 'https://github.com',
+          notes: 'Primary account, "prod"\nTOTP: JBSWY3DPEHPK3PXP',
+        }),
       },
       {
         row: 3,
@@ -127,12 +128,13 @@ describe('vault export & import formats', () => {
         icon: 'auto',
         favorite: false,
         tags: [],
-        body: [
-          'URL: https://dashboard.stripe.com/login',
-          'Username: dev@example.com',
-          'Password: sk_live_demo',
-          'Note: Billing, EU',
-        ].join('\n'),
+        body: serializeVaultBody({
+          type: 'login',
+          username: 'dev@example.com',
+          password: 'sk_live_demo',
+          url: 'https://dashboard.stripe.com/login',
+          notes: 'Billing, EU',
+        }),
       },
       {
         row: 3,
@@ -140,11 +142,13 @@ describe('vault export & import formats', () => {
         icon: 'auto',
         favorite: false,
         tags: [],
-        body: [
-          'URL: https://www.figma.com/login',
-          'Username: designer@example.com',
-          'Password: figma-pass-99',
-        ].join('\n'),
+        body: serializeVaultBody({
+          type: 'login',
+          username: 'designer@example.com',
+          password: 'figma-pass-99',
+          url: 'https://www.figma.com/login',
+          notes: '',
+        }),
       },
     ])
     expect(result.invalid).toEqual([
@@ -154,6 +158,26 @@ describe('vault export & import formats', () => {
         label: 'BrokenRow',
         reason: 'transfer.reason.missingCredentials',
       },
+    ])
+  })
+
+  it('keeps every Bitwarden address and fills in a web one', () => {
+    const { valid } = parseImportFile(
+      [
+        'folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp',
+        ',,login,Shop,Mine,,0,"androidapp://com.shop,https://shop.com/a,b,https://m.shop.com",ana,pw,',
+        ',,login,App,,,0,androidapp://com.app,ana,pw,',
+      ].join('\n'),
+      'bitwarden.csv',
+    )
+    expect(JSON.parse(valid[0].body)).toMatchObject({
+      type: 'login',
+      url: 'https://shop.com/a,b',
+      notes: 'Mine\nURL: androidapp://com.shop\nURL: https://m.shop.com',
+    })
+    expect(valid.map(({ body }) => getLoginSite(body))).toEqual([
+      'shop.com',
+      '',
     ])
   })
 
