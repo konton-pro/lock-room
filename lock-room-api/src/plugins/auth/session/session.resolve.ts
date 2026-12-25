@@ -11,7 +11,7 @@ import type { SessionClient } from "@schema/user-sessions.schema";
 export const openSession = async (
   request: Request,
   client: SessionClient,
-  account: { userCuid: string; verifiedHash: string },
+  account: { userCuid: string; verifiedHash: string; codeVerified: boolean },
 ) => {
   const sessionId = generateSessionId();
   const expiresAt = getSessionExpiresAt();

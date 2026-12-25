@@ -5,6 +5,7 @@ import {
   describe,
   expect,
   it,
+  spyOn,
 } from "bun:test";
 import { randomBytes } from "node:crypto";
 import * as opaque from "@serenity-kit/opaque";
@@ -21,6 +22,7 @@ import {
   MAX_ENTRIES_PER_MINUTE,
   MAX_HEADER_LENGTH,
 } from "@modules/extension/extension.constants";
+import { opaqueService } from "@modules/opaque/opaque.service";
 import { twoFactorRepository } from "@modules/two-factor/two-factor.repository";
 import { encrypt } from "@plugins/crypto/server-crypto/server-crypto.helpers";
 import { currentStep, totpCode } from "@plugins/crypto/totp/totp.helpers";
@@ -220,6 +222,23 @@ describe("Acesso da extensão", () => {
         Array(2).fill(`${method} ${path} 401`),
       ),
     );
+  });
+
+  it("não conclui sem código um login que começou antes das duas etapas", async () => {
+    const session = await connected();
+    const loginFinish = opaqueService.loginFinish;
+    // Two-factor is turned on right after the password was accepted.
+    const spy = spyOn(opaqueService, "loginFinish").mockImplementation(
+      async (...args) => {
+        const result = await loginFinish(...args);
+        await enableTwoFactor(session.userId);
+        return result;
+      },
+    );
+    const finish = await extensionLogin(session.email, session.ip);
+    spy.mockRestore();
+    expect(finish.status).toBe(401);
+    expect(await finish.json()).not.toHaveProperty("token");
   });
 
   it("cria um item que o site também lê", async () => {

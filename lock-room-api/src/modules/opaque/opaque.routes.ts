@@ -41,7 +41,7 @@ import {
 
 const openWebSession = async (
   request: Request,
-  account: { userCuid: string; verifiedHash: string },
+  account: { userCuid: string; verifiedHash: string; codeVerified: boolean },
 ) => {
   const { sessionId, expiresAt } = await openSession(request, "web", account);
   return buildSessionCookie(sessionId, expiresAt);
@@ -87,11 +87,8 @@ const publicRoutes = new Elysia()
       set.headers["cache-control"] = "no-store";
       if (result.twoFactorRequired) return result;
 
-      const { userCuid, verifiedHash, response } = result;
-      set.headers["set-cookie"] = await openWebSession(request, {
-        userCuid,
-        verifiedHash,
-      });
+      const { response, ...account } = result;
+      set.headers["set-cookie"] = await openWebSession(request, account);
       return response;
     },
     loginFinishDocs,
@@ -100,17 +97,13 @@ const publicRoutes = new Elysia()
     "/auth/login/two-factor",
     async ({ body, request, serverCrypto, set }) => {
       const data = loginCodeSchema.parse(body);
-      const { userCuid, verifiedHash, response } =
-        await opaqueService.loginTwoFactor(
-          data.flowId,
-          data.code,
-          serverCrypto,
-        );
+      const { response, ...account } = await opaqueService.loginTwoFactor(
+        data.flowId,
+        data.code,
+        serverCrypto,
+      );
       set.headers["cache-control"] = "no-store";
-      set.headers["set-cookie"] = await openWebSession(request, {
-        userCuid,
-        verifiedHash,
-      });
+      set.headers["set-cookie"] = await openWebSession(request, account);
       return response;
     },
     loginCodeDocs,

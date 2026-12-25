@@ -12,7 +12,6 @@ import {
 } from "@plugins/crypto/totp/totp.helpers";
 import { authRepository } from "@modules/auth/auth.repository";
 import { OPAQUE_ERRORS } from "@modules/opaque/opaque.constants";
-import { extensionRepository } from "@modules/extension/extension.repository";
 import { opaqueRepository } from "@modules/opaque/opaque.repository";
 import { twoFactorRepository } from "@modules/two-factor/two-factor.repository";
 import {
@@ -135,8 +134,6 @@ export const twoFactorService = {
     const { backupCodes, hashes } = createBackupCodes(user.id);
     if (!(await twoFactorRepository.enable(pending, step, hashes)))
       throw new ConflictException(TWO_FACTOR_ERRORS.SETUP_REQUIRED);
-    // It signed in without a code, so it has to sign in again.
-    await extensionRepository.disconnect(cuid);
     return { backupCodes };
   },
 

@@ -1,5 +1,6 @@
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, isNotNull } from "drizzle-orm";
 import { db } from "@database/index";
+import { twoFactor } from "@schema/two-factor.schema";
 import { users } from "@schema/users.schema";
 import { userSessions } from "@schema/user-sessions.schema";
 import type { SessionClient } from "@schema/user-sessions.schema";
@@ -81,6 +82,16 @@ export const authRepository = {
         credentialOf(user) !== session.verifiedHash
       )
         throw new UnauthorizedException("Invalid credentials");
+      if (!session.codeVerified) {
+        // Two-factor may have been turned on after the password was checked.
+        const [enabled] = await tx
+          .select({ userId: twoFactor.userId })
+          .from(twoFactor)
+          .where(
+            and(eq(twoFactor.userId, user.id), isNotNull(twoFactor.enabledAt)),
+          );
+        if (enabled) throw new UnauthorizedException("Sign in again");
+      }
       await tx
         .delete(userSessions)
         .where(

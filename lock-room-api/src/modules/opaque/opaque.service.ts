@@ -52,13 +52,18 @@ const credentialOfInput = (input: {
   wrappedVaultKeyIv: input.wrappedVaultKeyIv,
 });
 
-const signedIn = async (userId: number, verifiedHash: string) => {
+const signedIn = async (
+  userId: number,
+  verifiedHash: string,
+  codeVerified: boolean,
+) => {
   const user = await authRepository.findById(userId);
   if (!user?.wrappedVaultKey || !user.wrappedVaultKeyIv)
     throw invalidCredentials();
   return {
     userCuid: user.cuid,
     verifiedHash,
+    codeVerified,
     response: {
       accountId: user.cuid,
       name: user.name,
@@ -135,7 +140,7 @@ export const opaqueService = {
     }
     return {
       twoFactorRequired: false as const,
-      ...(await signedIn(flow.userId, flow.baseCredential)),
+      ...(await signedIn(flow.userId, flow.baseCredential, false)),
     };
   },
 
@@ -151,7 +156,7 @@ export const opaqueService = {
     if (!userId || !baseCredential) throw invalidCredentials();
     const failedCodes = await twoFactorService.verify(userId, code, crypto);
     await opaqueRepository.consumeFlow(flowId, "two-factor");
-    const session = await signedIn(userId, baseCredential);
+    const session = await signedIn(userId, baseCredential, true);
     return { ...session, response: { ...session.response, failedCodes } };
   },
 

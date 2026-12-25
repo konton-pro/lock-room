@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "bun:test";
 import { randomBytes } from "node:crypto";
 import * as opaque from "@serenity-kit/opaque";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@database/index";
 import { users } from "@schema/users.schema";
 import { userSessions } from "@schema/user-sessions.schema";
@@ -207,6 +207,30 @@ describe("Verificação em duas etapas", () => {
       enabled: true,
       backupCodesLeft: 10,
     });
+  });
+
+  it("não ativa pela metade quando não consegue encerrar a extensão", async () => {
+    const { api, userId } = await account();
+    const { reauthId } = await (await reauth(api)).json();
+    await api.post("/v2/auth/two-factor/setup", { reauthId });
+    await db.insert(userSessions).values({
+      userId,
+      client: "extension",
+      sessionIdHash: hex(),
+      ipSubnet: "unknown",
+      userAgentHash: hex(),
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    // Rolled back with the rest of the test.
+    await db.execute(sql`CREATE FUNCTION refuse_delete() RETURNS trigger
+      LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'refused'; END $$`);
+    await db.execute(sql`CREATE TRIGGER refuse_delete BEFORE DELETE
+      ON user_sessions FOR EACH ROW EXECUTE FUNCTION refuse_delete()`);
+    const failed = await api.post("/v2/auth/two-factor/enable", {
+      code: await codeFor(userId),
+    });
+    expect(failed.status).toBe(500);
+    expect((await rowOf(userId))!.enabledAt).toBeNull();
   });
 
   it("não entrega sessão nem chave do cofre antes do código, e não aceita repetição", async () => {

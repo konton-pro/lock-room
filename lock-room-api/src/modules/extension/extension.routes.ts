@@ -35,13 +35,15 @@ import {
 
 const connect = async <T>(
   request: Request,
-  verified: { userCuid: string; verifiedHash: string; response: T },
+  verified: {
+    userCuid: string;
+    verifiedHash: string;
+    codeVerified: boolean;
+    response: T;
+  },
 ) => {
-  const { userCuid, verifiedHash, response } = verified;
-  const { sessionId: token } = await openSession(request, "extension", {
-    userCuid,
-    verifiedHash,
-  });
+  const { response, ...account } = verified;
+  const { sessionId: token } = await openSession(request, "extension", account);
   return { ...response, token };
 };
 

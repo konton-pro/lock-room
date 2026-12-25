@@ -1,6 +1,8 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@database/index";
 import { twoFactor } from "@schema/two-factor.schema";
+import { userSessions } from "@schema/user-sessions.schema";
+import { users } from "@schema/users.schema";
 import {
   LOCK_STEPS_MS,
   MAX_FAILED_ATTEMPTS,
@@ -43,26 +45,45 @@ export const twoFactorRepository = {
     return !!saved;
   },
 
-  /** Matches on the secret, so a setup restarted elsewhere is not enabled. */
-  enable: async (
+  /**
+   * Matches on the secret, so a setup restarted elsewhere is not enabled. Also
+   * ends the extension's session, which was opened without a code.
+   */
+  enable: (
     pending: TwoFactor,
     lastUsedStep: number,
     backupCodeHashes: string[],
-  ) => {
-    const now = new Date();
-    const [row] = await db
-      .update(twoFactor)
-      .set({ enabledAt: now, lastUsedStep, backupCodeHashes, updatedAt: now })
-      .where(
-        and(
-          eq(twoFactor.userId, pending.userId),
-          eq(twoFactor.secret, pending.secret),
-          isNull(twoFactor.enabledAt),
-        ),
-      )
-      .returning({ userId: twoFactor.userId });
-    return !!row;
-  },
+  ) =>
+    db.transaction(async (tx) => {
+      // The same lock as createSession, so no sign-in slips in between.
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, pending.userId))
+        .for("update");
+      const now = new Date();
+      const [row] = await tx
+        .update(twoFactor)
+        .set({ enabledAt: now, lastUsedStep, backupCodeHashes, updatedAt: now })
+        .where(
+          and(
+            eq(twoFactor.userId, pending.userId),
+            eq(twoFactor.secret, pending.secret),
+            isNull(twoFactor.enabledAt),
+          ),
+        )
+        .returning({ userId: twoFactor.userId });
+      if (!row) return false;
+      await tx
+        .delete(userSessions)
+        .where(
+          and(
+            eq(userSessions.userId, pending.userId),
+            eq(userSessions.client, "extension"),
+          ),
+        );
+      return true;
+    }),
 
   // The row lock serializes guesses, and the result is returned rather than
   // thrown so a failed attempt is committed.

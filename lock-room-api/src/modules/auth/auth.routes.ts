@@ -75,6 +75,7 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
         client: "web",
         userCuid,
         verifiedHash,
+        codeVerified: false,
         sessionIdHash,
         ipSubnet: requestIpSubnet,
         userAgentHash: requestUserAgentHash,
