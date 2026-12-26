@@ -64,11 +64,13 @@ describe('followOtherTabs', () => {
     expect(vaultKeyStore.getKey()).not.toBeNull()
   })
 
-  it('locks with the other tabs, without passing the notice on', () => {
+  it('locks with the other tabs and keeps the PIN', () => {
+    window.history.replaceState(null, '', '/unlock')
     followOtherTabs({ key: LOCK_BROADCAST_STORAGE, newValue: '1' })
 
     expect(vaultKeyStore.getKey()).toBeNull()
     expect(saved.clearSession).toHaveBeenCalled()
+    expect(saved.clearPin).not.toHaveBeenCalled()
     expect(values.has(LOCK_BROADCAST_STORAGE)).toBe(false)
   })
 })

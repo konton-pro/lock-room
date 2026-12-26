@@ -50,11 +50,13 @@ export const lockClientVault = (options?: { broadcast?: boolean }): void => {
   }
 }
 
-export const redirectToLogin = (): void => {
+const redirectTo = (path: '/login' | '/unlock'): void => {
   if (typeof window === 'undefined') return
-  if (window.location.pathname === '/login') return
-  window.location.replace('/login')
+  if (window.location.pathname === path) return
+  window.location.replace(path)
 }
+
+export const redirectToLogin = (): void => redirectTo('/login')
 
 export const handleUnauthorizedSession = (): void => {
   clearClientSessionState()
@@ -73,8 +75,10 @@ export const followOtherTabs = (
     clearClientSessionState({ broadcast: false, memoryOnly: true })
     redirectToLogin()
   } else if (event.key === LOCK_BROADCAST_STORAGE) {
-    clearClientSessionState({ broadcast: false })
-    redirectToLogin()
+    // The PIN belongs to every tab. The one that locked removes it if needed.
+    lockClientVault({ broadcast: false })
+    // Goes on to the login page when there is no PIN.
+    redirectTo('/unlock')
   }
 }
 
