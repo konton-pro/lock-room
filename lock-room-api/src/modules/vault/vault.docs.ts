@@ -70,6 +70,11 @@ export const updateVaultHeaderDocs = {
                 description: "Client-encrypted header (base64)",
               },
               clientHeaderIv,
+              expectedHeaderIv: {
+                type: "string" as const,
+                description:
+                  "Optional. IV of the header being replaced: clientHeaderIv, or clientIv on legacy entries",
+              },
             },
           },
         },
@@ -77,6 +82,10 @@ export const updateVaultHeaderDocs = {
     },
     responses: {
       204: { description: "Header replaced" },
+      409: {
+        description:
+          "Vault changed, or the header no longer has expectedHeaderIv",
+      },
       401: { description: "Missing or invalid session" },
       404: { description: "Item not found" },
       422: { description: "Validation error" },

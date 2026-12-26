@@ -15,6 +15,11 @@ export type VaultHeaderPayload = {
   clientHeaderIv: string
 }
 
+export type UpdateHeaderPayload = VaultHeaderPayload & {
+  /** Fails with 409 if the saved header no longer has this IV. */
+  expectedHeaderIv?: string
+}
+
 export type CreateVaultPayload = VaultHeaderPayload & {
   encryptedBody: string
   clientIv: string
@@ -25,8 +30,13 @@ export type UpdateVaultPayload = CreateVaultPayload
 export const listVaultItems = (): Promise<VaultListItem[]> =>
   http.get('vault', protectedRouteOptions()).json<VaultListItem[]>()
 
-export const getVaultItem = (id: string): Promise<VaultItem> =>
-  http.get(`vault/${id}`, protectedRouteOptions()).json<VaultItem>()
+export const getVaultItem = (
+  id: string,
+  options?: { retry: number },
+): Promise<VaultItem> =>
+  http
+    .get(`vault/${id}`, { ...protectedRouteOptions(), ...options })
+    .json<VaultItem>()
 
 export const createVaultItem = (
   payload: CreateVaultPayload,
@@ -48,7 +58,7 @@ export const deleteVaultItem = (id: string): Promise<void> =>
 
 export const updateVaultHeader = (
   id: string,
-  payload: VaultHeaderPayload,
+  payload: UpdateHeaderPayload,
 ): Promise<void> =>
   http
     .patch(`vault/${id}/header`, { ...protectedRouteOptions(), json: payload })

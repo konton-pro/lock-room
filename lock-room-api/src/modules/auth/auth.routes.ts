@@ -72,8 +72,10 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
       );
 
       await authRepository.createSession({
+        client: "web",
         userCuid,
         verifiedHash,
+        codeVerified: false,
         sessionIdHash,
         ipSubnet: requestIpSubnet,
         userAgentHash: requestUserAgentHash,

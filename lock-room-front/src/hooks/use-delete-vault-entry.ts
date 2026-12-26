@@ -20,15 +20,19 @@ export const useDeleteVaultEntry = ({
   onCloseSelectedCard,
 }: UseDeleteVaultEntryOptions) => {
   const queryClient = useQueryClient()
-  const [pendingEntry, setPendingEntry] = useState<DeleteVaultEntryRequest | null>(null)
+  const [pendingEntry, setPendingEntry] =
+    useState<DeleteVaultEntryRequest | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const { mutateAsync, isPending } = useMutation({
     ...vaultMutations.delete(),
     onSuccess: async (_, deletedId) => {
       await queryClient.invalidateQueries({ queryKey: ['vault', 'list'] })
-      queryClient.removeQueries({ queryKey: ['vault', 'detail', deletedId], exact: true })
-      queryClient.removeQueries({ queryKey: ['vault', 'body', deletedId], exact: true })
+      queryClient.removeQueries({
+        queryKey: ['vault', 'detail', deletedId],
+        exact: true,
+      })
+      queryClient.removeQueries({ queryKey: ['vault', 'body', deletedId] })
       queryClient.removeQueries({ queryKey: ['vault', 'title', deletedId] })
 
       if (selectedCardId === deletedId) {

@@ -18,6 +18,7 @@ import {
 import type { ChangeId } from '@/services/password-change'
 import type { TranslationKey } from '@/lib/i18n'
 import { vaultKeyStore } from '@/stores/vault-key-store'
+import { useBackgroundPause } from './use-background-pause'
 
 const empty = { currentPassword: '', newPassword: '', confirmPassword: '' }
 type Fields = typeof empty
@@ -66,6 +67,7 @@ export function usePasswordChange() {
   const [generatedKey, setGeneratedKey] = useState<string | null>(null)
   const pending = useRef<Pending | null>(null)
   const locked = !['form', 'success', 'expired'].includes(phase)
+  const pauseBackground = useBackgroundPause(locked)
   useBlocker({
     shouldBlockFn: () => locked,
     disabled: !locked,
@@ -199,6 +201,8 @@ export function usePasswordChange() {
       }
     }
     try {
+      // An entry updated after the snapshot would make the change fail.
+      await pauseBackground()
       const rotation = await rotate()
       if (!rotation) {
         expire()

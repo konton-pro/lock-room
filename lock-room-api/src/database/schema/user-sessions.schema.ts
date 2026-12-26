@@ -10,6 +10,8 @@ import {
 import { relations } from "drizzle-orm";
 import { users } from "@schema/users.schema";
 
+export type SessionClient = "web" | "extension";
+
 export const userSessions = pgTable(
   "user_sessions",
   {
@@ -21,6 +23,11 @@ export const userSessions = pgTable(
     userId: integer("user_id")
       .references(() => users.id)
       .notNull(),
+    // Each client keeps its own session and only works on its own routes.
+    client: varchar("client", { length: 16 })
+      .$type<SessionClient>()
+      .notNull()
+      .default("web"),
     sessionIdHash: varchar("session_id_hash", { length: 64 }).notNull().unique(),
     ipSubnet: varchar("ip_subnet", { length: 64 }).notNull(),
     userAgentHash: varchar("user_agent_hash", { length: 64 }).notNull(),

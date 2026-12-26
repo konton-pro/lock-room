@@ -350,6 +350,16 @@ export const en = {
   'twoFactor.error.status': 'Couldn’t check two-factor authentication.',
 
   'pin.title': 'Quick PIN unlock',
+  'extension.title': 'Browser extension',
+  'extension.description':
+    'Reads your vault and adds entries. Editing and deleting are only possible here.',
+  'extension.connected': 'Connected',
+  'extension.disconnected': 'Not connected',
+  'extension.usage': 'Connected on {connected}. Last used on {used}.',
+  'extension.disconnectBtn': 'Disconnect',
+  'extension.notice.disconnected': 'Extension disconnected.',
+  'extension.error.status': 'Couldn’t check the browser extension.',
+  'extension.error.disconnect': 'Couldn’t disconnect the extension. Try again.',
   'pin.enabled': 'Enabled',
   'pin.disabled': 'Disabled',
   'pin.description':

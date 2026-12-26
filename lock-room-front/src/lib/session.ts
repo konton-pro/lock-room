@@ -5,14 +5,19 @@ import { getContext } from '@/integrations/tanstack-query/root-provider'
 import { clearCopiedClipboardNow } from '@/lib/clipboard-clear'
 import { hasPinUnlockRecord } from '@/lib/pin-unlock'
 import { authStore } from '@/stores/auth-store'
-import { vaultKeyStore } from '@/stores/vault-key-store'
+import {
+  LOCK_BROADCAST_STORAGE,
+  VERSION_STORAGE,
+  vaultKeyStore,
+} from '@/stores/vault-key-store'
 import type { RecoveryStatusResponse } from '@/types/recovery'
 
 export const clearClientSessionState = (options?: {
   broadcast?: boolean
+  memoryOnly?: boolean
 }): void => {
   authStore.clearSessionState()
-  vaultKeyStore.clearKey()
+  vaultKeyStore.clearKey({ memoryOnly: options?.memoryOnly })
   if (options?.broadcast !== false) {
     vaultKeyStore.broadcastLock()
   }
@@ -45,15 +50,36 @@ export const lockClientVault = (options?: { broadcast?: boolean }): void => {
   }
 }
 
-export const redirectToLogin = (): void => {
+const redirectTo = (path: '/login' | '/unlock'): void => {
   if (typeof window === 'undefined') return
-  if (window.location.pathname === '/login') return
-  window.location.replace('/login')
+  if (window.location.pathname === path) return
+  window.location.replace(path)
 }
+
+export const redirectToLogin = (): void => redirectTo('/login')
 
 export const handleUnauthorizedSession = (): void => {
   clearClientSessionState()
   redirectToLogin()
+}
+
+/** Reacts to a password change or a lock in another tab. */
+export const followOtherTabs = (
+  event: Pick<StorageEvent, 'key' | 'newValue'>,
+): void => {
+  if (!event.newValue || !vaultKeyStore.getKey()) return
+  if (event.key === VERSION_STORAGE) {
+    if (vaultKeyStore.getVersion() === event.newValue) return
+    // Only this tab has the old key. The one that changed the password stays
+    // open, and the login page reopens the vault from the session it saved.
+    clearClientSessionState({ broadcast: false, memoryOnly: true })
+    redirectToLogin()
+  } else if (event.key === LOCK_BROADCAST_STORAGE) {
+    // The PIN belongs to every tab. The one that locked removes it if needed.
+    lockClientVault({ broadcast: false })
+    // Goes on to the login page when there is no PIN.
+    redirectTo('/unlock')
+  }
 }
 
 export const isUnauthorizedError = (error: unknown): error is HTTPError =>

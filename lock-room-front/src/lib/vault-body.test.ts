@@ -4,10 +4,12 @@ import {
   convertEntryBodyType,
   createEmptyEntryBody,
   formatCardNumberDisplay,
+  getLoginSite,
   getSafeExternalUrl,
   getVaultBodyCopyValue,
   getVaultBodyPreview,
   hasEntryBodyContent,
+  parseImportedLogin,
   parseVaultBody,
   serializeVaultBody,
 } from './vault-body'
@@ -184,5 +186,78 @@ describe('vault-body structured format & legacy compatibility', () => {
     expect(getSafeExternalUrl('javascript:alert(1)')).toBeNull()
     expect(getSafeExternalUrl('data:text/html,hi')).toBeNull()
     expect(getSafeExternalUrl('   ')).toBeNull()
+  })
+
+  it('recognizes logins that CSV imports saved as text', () => {
+    const chrome =
+      'URL: https://github.com/login\nUsername: octocat\nPassword: a: b\nNote: one\ntwo'
+    expect(parseImportedLogin(chrome)).toEqual({
+      type: 'login',
+      username: 'octocat',
+      password: 'a: b',
+      url: 'https://github.com/login',
+      notes: 'Note: one\ntwo',
+    })
+    expect(getLoginSite(chrome)).toBe('github.com')
+    // Editing only the title rewrites the same text as a structured note.
+    expect(
+      getLoginSite(
+        serializeVaultBody({ type: 'note', content: chrome, url: '' }),
+      ),
+    ).toBe('github.com')
+    const bitwarden =
+      'URL: androidapp://com.x,https://x.com\nPassword: pw\nTOTP: ABC\nNotes: n\nFields: f'
+    expect(getLoginSite(bitwarden)).toBe('x.com')
+    for (const other of [
+      'URL: https://github.com',
+      'URL: https://github.com\nmy own notes\nPassword: pw',
+      'See URL: https://github.com\nPassword: pw',
+      'Username: octocat\nPassword: pw',
+    ]) {
+      expect(parseImportedLogin(other)).toBeNull()
+      expect(getLoginSite(other)).toBe('')
+    }
+  })
+
+  it('reads the site of a login only, without path, port or credentials', () => {
+    const login = (url: string) =>
+      getLoginSite(
+        serializeVaultBody({
+          type: 'login',
+          username: 'david',
+          password: 'secret',
+          url,
+          notes: '',
+        }),
+      )
+    expect(login('https://user:pw@Accounts.GitHub.com:8443/login?a=b')).toBe(
+      'accounts.github.com',
+    )
+    expect(login('github.com/login')).toBe('github.com')
+    expect(login('github.com:8443/login')).toBe('github.com')
+    expect(login('caixa.gov.br?x=1')).toBe('caixa.gov.br')
+    expect(login('http://localhost:3000')).toBe('localhost')
+    expect(login('localhost:3000')).toBe('localhost')
+    expect(login('192.168.0.1')).toBe('192.168.0.1')
+    expect(login('nas.local:5001')).toBe('nas.local')
+    expect(login('[::1]:8080/admin')).toBe('[::1]')
+    expect(login('açaí.com.br')).toBe('xn--aa-4iaz.com.br')
+    expect(login('javascript:alert(1)')).toBe('')
+    expect(login('mailto:david@example.com')).toBe('')
+    expect(login('david@example.com')).toBe('')
+    expect(login('ftp://example.com')).toBe('')
+    expect(login('my bank')).toBe('')
+    expect(login('https://')).toBe('')
+    expect(login('')).toBe('')
+    expect(getLoginSite('plain legacy text https://github.com')).toBe('')
+    expect(
+      getLoginSite(
+        serializeVaultBody({
+          type: 'note',
+          content: '',
+          url: 'https://github.com',
+        }),
+      ),
+    ).toBe('')
   })
 })

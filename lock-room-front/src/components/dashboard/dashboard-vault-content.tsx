@@ -1,4 +1,5 @@
 import { useQueries } from '@tanstack/react-query'
+import { useSiteBackfill } from '@/hooks/use-site-backfill'
 import { decryptVaultTitle } from '@/hooks/vault-card-utils'
 import { normalizeTags } from '@/lib/vault-header'
 import type { VaultListItem } from '@/services/vault'
@@ -51,6 +52,9 @@ export function DashboardVaultContent({
     })),
   })
 
+  const entries = items.map((item, i) => ({ item, header: headers[i].data }))
+  useSiteBackfill(entries)
+
   const availableTags = normalizeTags(
     headers.flatMap((header) => header.data?.tags ?? []),
   ).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
@@ -64,7 +68,7 @@ export function DashboardVaultContent({
 
   return (
     <VaultEntries
-      entries={items.map((item, i) => ({ item, header: headers[i].data }))}
+      entries={entries}
       isLoading={isLoading}
       loadingHeaders={headers.some((header) => header.isPending)}
       query={query}

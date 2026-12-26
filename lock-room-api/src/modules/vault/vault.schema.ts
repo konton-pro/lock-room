@@ -9,6 +9,8 @@ export const updateVaultHeaderSchema = {
     .object({
       encryptedHeader,
       clientHeaderIv: clientIv,
+      // Replaces the header only if this is still the IV of the saved one.
+      expectedHeaderIv: clientIv.optional(),
     })
     .strict(),
 };

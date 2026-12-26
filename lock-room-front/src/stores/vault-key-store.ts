@@ -17,7 +17,7 @@ import {
 import type { WrappedKeyEnvelope } from '@/lib/vault-key-persistence'
 import { authStore } from './auth-store'
 
-const VERSION_STORAGE = 'lock-room:vault-version'
+export const VERSION_STORAGE = 'lock-room:vault-version'
 export const LOCK_BROADCAST_STORAGE = 'lock-room:session-locked'
 const TOUCH_THROTTLE_MS = 10_000
 const WRAP_AAD = new TextEncoder().encode('lock-room:session-wrap:v1')
@@ -311,14 +311,17 @@ export const vaultKeyStore = {
       return
     }
   },
-  clearKey: (options?: { keepPin?: boolean }): void => {
+  /** `memoryOnly` leaves what this browser saved, which every tab shares. */
+  clearKey: (options?: { keepPin?: boolean; memoryOnly?: boolean }): void => {
     lastPersistedTouchAt = 0
     sessionWrapKey = null
     sessionWrappedKey = null
-    void clearPersistedVaultSession()
-    if (!options?.keepPin) {
-      pinEnabledCached = false
-      void clearPinUnlockRecord()
+    if (!options?.memoryOnly) {
+      void clearPersistedVaultSession()
+      if (!options?.keepPin) {
+        pinEnabledCached = false
+        void clearPinUnlockRecord()
+      }
     }
     if (
       current.key === null &&

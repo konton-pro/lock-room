@@ -196,6 +196,7 @@ describe('vault-transfer-client', () => {
       icon: 'key',
       favorite: true,
       tags: ['Work'],
+      site: '',
     })
     expect(
       await decryptVaultField(

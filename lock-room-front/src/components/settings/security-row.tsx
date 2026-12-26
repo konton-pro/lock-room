@@ -29,6 +29,7 @@ export function SecurityRow({
   icon: Icon,
   title,
   enabled,
+  enabledLabels,
   description,
   note,
   action,
@@ -38,6 +39,7 @@ export function SecurityRow({
   title: string
   /** Leave out for settings that cannot be turned on or off. */
   enabled?: boolean
+  enabledLabels?: { on: string; off: string }
   description: string
   note?: string
   action?: ReactNode
@@ -53,7 +55,9 @@ export function SecurityRow({
           {enabled !== undefined && (
             <span className={enabled ? 'pin-badge active' : 'pin-badge'}>
               <span className="pin-badge-dot" aria-hidden="true" />
-              {enabled ? t('pin.enabled') : t('pin.disabled')}
+              {enabled
+                ? (enabledLabels?.on ?? t('pin.enabled'))
+                : (enabledLabels?.off ?? t('pin.disabled'))}
             </span>
           )}
         </div>

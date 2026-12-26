@@ -97,6 +97,7 @@ describe('useUpdateEntry', () => {
       icon: 'mail',
       favorite: true,
       tags: ['Work', 'Finance'],
+      site: '',
     })
     expect(
       await decryptVaultField(payload.encryptedBody, payload.clientIv, key),
@@ -109,9 +110,9 @@ describe('useUpdateEntry', () => {
       clientIv: payload.clientIv,
     })
     expect(items?.[1].encryptedHeader).toBe('old-header')
-    expect(queryClient.getQueryData(['vault', 'body', 'entry-1'])).toBe(
-      'new secret',
-    )
+    expect(
+      queryClient.getQueryData(['vault', 'body', 'entry-1', payload.clientIv]),
+    ).toBe('new secret')
   })
 
   it('keeps the dialog open and the cache unchanged when saving fails', async () => {

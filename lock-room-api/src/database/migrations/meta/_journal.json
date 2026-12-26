@@ -71,6 +71,13 @@
       "when": 1798222652158,
       "tag": "0009_two_factor",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798231475953,
+      "tag": "0010_extension_sessions",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { vaultMutations, vaultQueries } from '@/queries/vault'
 import { encryptVaultField } from '@/lib/crypto/vault-crypto'
+import { getLoginSite } from '@/lib/vault-body'
 import { encryptHeader, normalizeTags } from '@/lib/vault-header'
 import type { VaultHeader, VaultHeaderInput } from '@/lib/vault-header'
 import type { VaultListItem } from '@/services/vault'
@@ -19,6 +20,7 @@ export function useUpdateEntry(id: string, onSaved: () => void) {
         icon,
         favorite: Boolean(favorite),
         tags: normalizeTags(tags),
+        site: getLoginSite(body),
       }
       const header = await encryptHeader(nextHeader, key)
       const content = await encryptVaultField(body, key)
@@ -37,6 +39,7 @@ export function useUpdateEntry(id: string, onSaved: () => void) {
         ['vault', 'title', id, payload.clientHeaderIv],
         header,
       )
+      client.setQueryData(['vault', 'body', id, payload.clientIv], body)
       client.setQueryData<VaultListItem[]>(queryKey, (items) =>
         items?.map((item) =>
           item.cuid === id
@@ -49,7 +52,6 @@ export function useUpdateEntry(id: string, onSaved: () => void) {
             : item,
         ),
       )
-      client.setQueryData(['vault', 'body', id], body)
       void client.invalidateQueries({
         queryKey: vaultQueries.detail(id).queryKey,
       })

@@ -28,7 +28,7 @@ const SENSITIVE_FIELDS = new Set([
   "clientHeaderIv",
 ]);
 
-const CREDENTIAL_PATH_PREFIXES = ["/auth/", "/recovery/", "/v2/"];
+const CREDENTIAL_PATH_PREFIXES = ["/auth/", "/recovery/", "/v2/", "/extension/"];
 
 const redactSensitiveFields = (value: unknown): unknown => {
   if (value === null || typeof value !== "object") return value;

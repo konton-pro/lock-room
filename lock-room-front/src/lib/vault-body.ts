@@ -409,6 +409,63 @@ export function getSafeExternalUrl(rawUrl: string): string | null {
   }
 }
 
+/** Host of a web address, as browsers write it, or '' if it is not one. */
+function getWebHost(rawUrl: string): string {
+  const trimmed = rawUrl.trim()
+  const address = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : // No scheme: a host, IPv6 included, then an optional port and path.
+      /^(\[[0-9a-f:.]+\]|[^\s:/?#@[\]\\]+)(:\d+)?([/?#].*)?$/i.test(trimmed)
+      ? `https://${trimmed}`
+      : null
+  if (!address) return ''
+  try {
+    return new URL(address).hostname
+  } catch {
+    return ''
+  }
+}
+
+/** Password managers may export several addresses separated by commas. */
+export function splitAddresses(raw: string): string[] {
+  const all = raw
+    .split(/,(?=[a-z][a-z0-9+.-]*:\/\/)/i)
+    .map((address) => address.trim())
+    .filter(Boolean)
+  const web = all.find((address) => /^https?:\/\//i.test(address))
+  return web ? [web, ...all.filter((address) => address !== web)] : all
+}
+
+/**
+ * Reads the text that CSV imports used to save for a login, as a note:
+ * "URL: …", then "Username: …" and "Password: …", each on its own line and in
+ * this order, then the rest. Returns null for any other text.
+ */
+export function parseImportedLogin(text: string): LoginEntryBody | null {
+  const match =
+    /^URL: (.+)(?:\nUsername: (.+))?(?:\nPassword: (.+))?(?:\n((?:TOTP|Notes?|Fields): [^]*))?$/.exec(
+      text,
+    )
+  if (!match) return null
+  const [, url, username = '', password = '', rest = ''] = match
+  if (!username && !password) return null
+  return {
+    type: 'login',
+    username,
+    password,
+    url: splitAddresses(url)[0] ?? '',
+    notes: rest,
+  }
+}
+
+/** The host kept in the encrypted header. Only logins can be filled in. */
+export function getLoginSite(raw: string): string {
+  const { entry } = parseVaultBody(raw)
+  const login =
+    entry.type === 'note' ? parseImportedLogin(entry.content) : entry
+  return login?.type === 'login' ? getWebHost(login.url) : ''
+}
+
 export function isDefaultIconForAnyType(icon: VaultIcon): boolean {
   return icon === 'auto' || icon === 'note' || icon === 'card' || icon === 'key'
 }

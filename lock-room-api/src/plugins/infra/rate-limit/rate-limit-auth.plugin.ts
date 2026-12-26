@@ -26,6 +26,8 @@ export const rateLimitAuthPlugin = rateLimit({
       "/v2/auth/upgrade/status",
       "/v2/auth/login/finish",
       "/v2/auth/login/two-factor",
+      "/extension/login/finish",
+      "/extension/login/two-factor",
       "/v2/auth/two-factor",
       "/v2/auth/register/finish",
       "/v2/recovery/reset/finish",

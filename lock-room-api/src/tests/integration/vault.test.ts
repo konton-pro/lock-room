@@ -66,6 +66,23 @@ describe("PATCH /vault/:id/header", () => {
     expect(items[0]).not.toHaveProperty("encryptedBody");
   });
 
+  it("só troca o cabeçalho esperado, para não desfazer outra edição", async () => {
+    const [user] = await new UserFactory().create();
+    const sessionCookie = await authHelper.getSessionCookie(user!);
+    const original = vaultPayload();
+    const { cuid } = await (await post("/vault", sessionCookie, original)).json();
+    const patch = (body: unknown) =>
+      makeRequest("PATCH", `/vault/${cuid}/header`, { sessionCookie, body });
+    // A legacy entry has no header IV of its own.
+    const first = replacement();
+    expect((await patch({ ...first, expectedHeaderIv: original.clientIv })).status).toBe(204);
+    const stale = { ...replacement(), clientHeaderIv: Buffer.alloc(12, 3).toString("base64") };
+    expect((await patch({ ...stale, expectedHeaderIv: original.clientIv })).status).toBe(409);
+    expect(await (await get(`/vault/${cuid}`, sessionCookie)).json()).toMatchObject(first);
+    expect((await patch({ ...stale, expectedHeaderIv: first.clientHeaderIv })).status).toBe(204);
+    expect((await patch({ ...stale, expectedHeaderIv: "bad" })).status).toBe(422);
+  });
+
   it("protege o cabeçalho e recusa um IV inválido", async () => {
     const [owner, other] = await new UserFactory().setCount(2).create();
     const sessionCookie = await authHelper.getSessionCookie(owner!);

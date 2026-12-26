@@ -20,12 +20,18 @@ export type VaultHeader = {
   icon: VaultIcon
   favorite: boolean
   tags: string[]
+  /**
+   * Host of a login's address, so the extension finds it without opening every
+   * entry. Empty when there is none, missing when the entry predates it.
+   */
+  site?: string
 }
 export type VaultHeaderInput = {
   title: string
   icon: VaultIcon
   favorite?: boolean
   tags?: readonly string[]
+  site?: string
 }
 
 const matches: Array<[RegExp, VaultIcon]> = [
@@ -93,8 +99,14 @@ export function parseHeader(text: string, legacy: boolean): VaultHeader {
   const favorite = 'favorite' in data && data.favorite === true
   const tags =
     'tags' in data && Array.isArray(data.tags) ? normalizeTags(data.tags) : []
-  return { title: data.title, icon, favorite, tags }
+  const header: VaultHeader = { title: data.title, icon, favorite, tags }
+  if ('site' in data && typeof data.site === 'string') header.site = data.site
+  return header
 }
+
+/** Legacy entries share one IV between header and body. */
+export const headerIv = (item: { clientHeaderIv?: string; clientIv: string }) =>
+  item.clientHeaderIv ?? item.clientIv
 
 export async function encryptHeader(header: VaultHeaderInput, key: CryptoKey) {
   const { ciphertext, iv } = await encryptVaultField(
@@ -104,6 +116,8 @@ export async function encryptHeader(header: VaultHeaderInput, key: CryptoKey) {
       icon: header.icon,
       favorite: Boolean(header.favorite),
       tags: normalizeTags(header.tags),
+      // Still v2: older tabs ignore it, and a missing one is filled in later.
+      site: header.site,
     }),
     key,
   )
