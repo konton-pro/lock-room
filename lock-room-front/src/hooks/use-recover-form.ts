@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useForm } from '@tanstack/react-form'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { z } from 'zod'
+import { z } from '@/lib/zod'
 import { recoveryMutations } from '@/queries/recovery'
 import { resetWithRecoveryKey } from '@/lib/opaque-recovery'
 import {
