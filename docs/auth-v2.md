@@ -100,7 +100,7 @@ Firefox gives each installation a random origin, which cannot be listed here. Th
 
 By default, every account can use the extension. Setting `EXTENSION_ACCESS_SECRET` (32 characters or more) limits it to the accounts in the `extension_access` table:
 
-- **Without access:** the extension can still sign in and out, but the entry routes answer `402`. The site is not affected.
+- **Without access:** the extension can still sign in and out, but the entry routes answer `402`. The site is never affected. A shorter secret is treated as a mistake: it turns the extension off and leaves the site running.
 - **Giving access by hand:** in the API container, run `bun run extension:access grant <email>`. `revoke` takes it away. Both work at once, without a restart.
 - **From another service:** a separate service, such as one that takes payments, can add accounts to the table with a database role that reaches nothing else. The extension gets a ticket for it from `POST /extension/access-ticket`: `<account id>.<expiry>.<signature>`. The signature is the base64url HMAC-SHA256 of `lock-room:extension-access:v1:<account id>.<expiry>`, with the secret as the key. It lasts five minutes, only names the account and opens nothing in this API.
 
