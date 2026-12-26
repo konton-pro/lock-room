@@ -11,6 +11,7 @@ import {
   extensionOnly,
 } from "@modules/extension/extension.guard";
 import { extensionRepository } from "@modules/extension/extension.repository";
+import { extensionService } from "@modules/extension/extension.service";
 import {
   loginFinishSchema,
   loginStartSchema,
@@ -88,10 +89,11 @@ const loginRoutes = new Elysia()
   );
 
 // Reads and adds only: a stolen token cannot change or delete an entry.
-const tokenRoutes = new Elysia()
+const vaultRoutes = new Elysia()
   .use(extensionOnly)
   .use(extensionGuard)
   .use(serverCryptoPlugin)
+  .onBeforeHandle(({ userId }) => extensionService.requireAccess(userId))
   .get(
     "/vault",
     ({ userId, serverCrypto, set }) => {
@@ -124,7 +126,12 @@ const tokenRoutes = new Elysia()
       return { cuid };
     },
     createDocs,
-  )
+  );
+
+// Work without access too, so an account can ask for it or leave.
+const accountRoutes = new Elysia()
+  .use(extensionOnly)
+  .use(extensionGuard)
   .post(
     "/logout",
     async ({ sessionIdHash, set }) => {
@@ -136,7 +143,8 @@ const tokenRoutes = new Elysia()
 
 export const extensionRoutes = new Elysia({ prefix: "/extension" })
   .use(loginRoutes)
-  .use(tokenRoutes);
+  .use(vaultRoutes)
+  .use(accountRoutes);
 
 /** Used by the site to show and end the extension's connection. */
 export const extensionConnectionRoutes = new Elysia({

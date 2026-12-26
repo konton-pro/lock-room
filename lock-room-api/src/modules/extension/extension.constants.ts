@@ -1,6 +1,7 @@
 export const EXTENSION_ERRORS = {
   WRONG_ORIGIN: "Only the Lock Room extension can use this route",
   NO_SESSION: "Sign in to the extension again",
+  NO_ACCESS: "This account does not have access to the extension yet",
   TOO_MANY_ENTRIES: "Too many new entries. Try again in a minute.",
 } as const;
 

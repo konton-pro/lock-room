@@ -23,6 +23,7 @@ import {
   MAX_ENTRIES_PER_MINUTE,
   MAX_HEADER_LENGTH,
 } from "@modules/extension/extension.constants";
+import { extensionRepository } from "@modules/extension/extension.repository";
 import { opaqueService } from "@modules/opaque/opaque.service";
 import { twoFactorRepository } from "@modules/two-factor/two-factor.repository";
 import { encrypt } from "@plugins/crypto/server-crypto/server-crypto.helpers";
@@ -170,12 +171,13 @@ beforeAll(async () => {
 });
 
 describe("Acesso da extensão", () => {
-  const configured = extensionConfig.origins;
+  const configured = { ...extensionConfig };
   beforeEach(() => {
     extensionConfig.origins = [ORIGIN];
+    extensionConfig.accessSecret = "";
   });
   afterAll(() => {
-    extensionConfig.origins = configured;
+    Object.assign(extensionConfig, configured);
   });
   dbTransaction();
 
@@ -400,6 +402,37 @@ describe("Acesso da extensão", () => {
       ip,
     });
     expect(start.status).toBe(404);
+  });
+
+  it("só entrega o cofre a contas liberadas, se o acesso for controlado", async () => {
+    const session = await connected();
+    const { token, ip, entry } = session;
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, session.userId));
+    const statuses = async () => [
+      await vaultStatus(session),
+      (await send(`/extension/vault/${entry}`, { token, ip })).status,
+      (await addEntry(session)).status,
+    ];
+    extensionConfig.accessSecret = "s".repeat(32);
+    expect(await statuses()).toEqual([402, 402, 402]);
+    expect(await webStatus(session)).toBe(200);
+    // Without a valid token, the answer does not tell who has access.
+    expect((await send("/extension/vault", { ip })).status).toBe(401);
+
+    await extensionRepository.grantByHand(user!.cuid);
+    expect(await statuses()).toEqual([200, 200, 201]);
+    await extensionRepository.revoke(user!.cuid);
+    expect(await statuses()).toEqual([402, 402, 402]);
+
+    const logout = await send("/extension/logout", {
+      method: "POST",
+      token,
+      ip,
+    });
+    expect(logout.status).toBe(204);
   });
 
   it("encerra o token usado em outra rede ou navegador", async () => {
