@@ -16,7 +16,7 @@ type ProtectedRouteOptions = {
 }
 
 const getRequestContext = (context: unknown): RequestContext =>
-  (context ?? {}) as RequestContext
+  context ?? {}
 
 const shouldHandleUnauthorized = (
   status: number,
