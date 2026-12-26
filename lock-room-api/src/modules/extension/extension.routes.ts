@@ -32,6 +32,7 @@ import {
   logoutDocs,
   retrieveDocs,
   statusDocs,
+  ticketDocs,
 } from "@modules/extension/extension.docs";
 
 const connect = async <T>(
@@ -132,6 +133,14 @@ const vaultRoutes = new Elysia()
 const accountRoutes = new Elysia()
   .use(extensionOnly)
   .use(extensionGuard)
+  .post(
+    "/access-ticket",
+    ({ userId, set }) => {
+      set.headers["cache-control"] = "no-store";
+      return extensionService.issueTicket(userId);
+    },
+    ticketDocs,
+  )
   .post(
     "/logout",
     async ({ sessionIdHash, set }) => {
