@@ -8,7 +8,10 @@ import { EXTENSION_ERRORS } from "@modules/extension/extension.constants";
 
 const BEARER = /^Bearer ([0-9a-f]{32})$/;
 
-/** Keeps other sites and extensions out. Browsers do not let them fake Origin. */
+/**
+ * Keeps other sites out, since a page cannot fake Origin. An extension allowed
+ * to access this address can, so the token and sign-in are the real protection.
+ */
 export const extensionOnly = new Elysia({
   name: "plugin:extension-only",
 }).onTransform({ as: "scoped" }, ({ request }) => {
