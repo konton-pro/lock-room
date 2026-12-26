@@ -26,6 +26,10 @@ export const createDocs = doc(
   "Add a vault entry from the extension",
   "Adds an encrypted entry. Limited per account, and entries cannot be changed or deleted here",
 );
+export const ticketDocs = doc(
+  "Identify the account to the payment service",
+  "Returns a signed ticket that lasts five minutes. Only while access is controlled",
+);
 export const logoutDocs = doc(
   "Sign the extension out",
   "Ends the extension session. The site stays signed in",

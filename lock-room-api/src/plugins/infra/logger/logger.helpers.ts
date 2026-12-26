@@ -6,6 +6,7 @@ const SENSITIVE_FIELDS = new Set([
   "entries",
   "newPassword",
   "token",
+  "ticket",
   "secret",
   "recoveryKeyHash",
   "encryptedPayload",

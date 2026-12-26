@@ -7,7 +7,7 @@ import {
   it,
   spyOn,
 } from "bun:test";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import * as opaque from "@serenity-kit/opaque";
 import { eq } from "drizzle-orm";
 import { app } from "@/index";
@@ -23,6 +23,7 @@ import {
   MAX_ENTRIES_PER_MINUTE,
   MAX_HEADER_LENGTH,
 } from "@modules/extension/extension.constants";
+import { extensionRepository } from "@modules/extension/extension.repository";
 import { opaqueService } from "@modules/opaque/opaque.service";
 import { twoFactorRepository } from "@modules/two-factor/two-factor.repository";
 import { encrypt } from "@plugins/crypto/server-crypto/server-crypto.helpers";
@@ -170,12 +171,13 @@ beforeAll(async () => {
 });
 
 describe("Acesso da extensão", () => {
-  const configured = extensionConfig.origins;
+  const configured = { ...extensionConfig };
   beforeEach(() => {
     extensionConfig.origins = [ORIGIN];
+    extensionConfig.accessSecret = "";
   });
   afterAll(() => {
-    extensionConfig.origins = configured;
+    Object.assign(extensionConfig, configured);
   });
   dbTransaction();
 
@@ -400,6 +402,74 @@ describe("Acesso da extensão", () => {
       ip,
     });
     expect(start.status).toBe(404);
+  });
+
+  it("só entrega o cofre a contas liberadas, se o acesso for controlado", async () => {
+    const session = await connected();
+    const { token, ip, entry } = session;
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, session.userId));
+    const statuses = async () => [
+      await vaultStatus(session),
+      (await send(`/extension/vault/${entry}`, { token, ip })).status,
+      (await addEntry(session)).status,
+    ];
+    extensionConfig.accessSecret = "s".repeat(32);
+    expect(await statuses()).toEqual([402, 402, 402]);
+    expect(await webStatus(session)).toBe(200);
+    // Without a valid token, the answer does not tell who has access.
+    expect((await send("/extension/vault", { ip })).status).toBe(401);
+
+    await extensionRepository.grantByHand(user!.cuid);
+    expect(await statuses()).toEqual([200, 200, 201]);
+    await extensionRepository.revoke(user!.cuid);
+    expect(await statuses()).toEqual([402, 402, 402]);
+
+    const logout = await send("/extension/logout", {
+      method: "POST",
+      token,
+      ip,
+    });
+    expect(logout.status).toBe(204);
+  });
+
+  it("identifica a conta para o serviço de pagamento sem expor o token", async () => {
+    const session = await connected();
+    const { token, ip } = session;
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, session.userId));
+    const request = (options: Partial<RequestOptions> = {}) =>
+      send("/extension/access-ticket", {
+        method: "POST",
+        token,
+        ip,
+        ...options,
+      });
+    expect((await request()).status).toBe(404);
+
+    const secret = "s".repeat(32);
+    extensionConfig.accessSecret = secret;
+    expect((await request({ token: undefined })).status).toBe(401);
+    expect((await request({ origin: "https://evil.example" })).status).toBe(
+      403,
+    );
+    const res = await request();
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const { ticket } = (await res.json()) as { ticket: string };
+    expect(ticket).not.toContain(token);
+    const [accountId, expiresAt, signature] = ticket.split(".");
+    expect(accountId).toBe(user!.cuid);
+    expect(Number(expiresAt) - Date.now() / 1000).toBeWithin(290, 301);
+    // The payment service checks exactly this.
+    expect(signature).toBe(
+      createHmac("sha256", secret)
+        .update(`lock-room:extension-access:v1:${accountId}.${expiresAt}`)
+        .digest("base64url"),
+    );
   });
 
   it("encerra o token usado em outra rede ou navegador", async () => {
