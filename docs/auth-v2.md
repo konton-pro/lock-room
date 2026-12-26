@@ -76,18 +76,25 @@ Two-factor protects the sign-in, not the encryption. It does not make a stolen d
 
 ## Browser extension access
 
-The extension has its own routes, sign-in and session. They are off until `EXTENSION_ORIGINS` lists the extension's origin (`chrome-extension://<id>`), and clearing it turns them off again at once, including for tokens already issued.
+The extension has its own routes, sign-in and session. They are off until `EXTENSION_ORIGINS` lists the extension's origin, and clearing it turns them off again at once, including for tokens already issued.
+
+| Browser | Origin |
+| --- | --- |
+| Firefox, Zen | `moz-extension://lock-room` |
+| Chromium browsers | `chrome-extension://<id>` |
+
+Firefox gives each installation a random origin, which cannot be listed here. The extension therefore replaces it with the fixed one above, only on its own requests to the API.
 
 - **Read and add only:** an extension token can only list entries, read one, add one and sign out. No extension route changes or deletes an entry, and the token is refused on every other route, so it cannot reach the master password, the recovery key or two-factor.
 - **Limits on new entries:** each account can add 10 entries a minute from the extension, counted across sign-ins and kept in memory by each API process. Entries have a size limit, must use the current format and need the current `X-Vault-Version`, as on the site.
 - **Separate session:** the site's cookie does not work on the extension routes. Each account has one site session and one extension session, and signing in to one does not end the other.
 - **Sign-in:** the same OPAQUE exchange, rate limits, two-factor code and account lock as the site. The entries stay encrypted with the vault key, so a stolen token alone reveals no contents. It could still add junk entries, which the site can delete.
-- **Origin:** requests from other sites and extensions are refused. `Origin` is required on every `POST`. A `GET` may omit it, because browsers can leave it out of an extension's `GET`, but it still needs a token.
+- **Origin:** requests with any other origin are refused, which keeps other sites out. `Origin` is required on every `POST`. A `GET` may omit it, because browsers can leave it out of an extension's `GET`, but it still needs a token.
 - **Token storage:** the database keeps only a hash of the token, made differently from the site's. An API version that does not know about the extension therefore never accepts the token as a site session after a rollback.
 - **Binding:** as on the site, using the token from another network or browser ends it.
 - **Ending it:** **Settings → Security** shows the connection and has a disconnect button (`DELETE /v2/auth/extension`). A master password change, a recovery reset and turning on two-factor end it too.
 
-`Origin` stops other pages and extensions, not a script outside the browser, which can send any header. No server check can prove that a caller is the real extension, because anything shipped in it can be read. Such a script still needs the master password and the two-factor code, and gets less access than the site gives. For the same reason, the extension must not contain a secret.
+`Origin` stops other sites. It does not stop a script outside the browser, or another extension that the user allowed to access the API's address, because both can send any origin. No server check can prove that a caller is the real extension, because anything shipped in it can be read. Such a caller still needs a token, or the master password and the two-factor code if it is on, and gets less access than the site gives. For the same reason, the extension must not contain a secret.
 
 ### Finding the login for a site
 

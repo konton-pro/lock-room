@@ -63,6 +63,7 @@ This API version reads a new column on every signed-in request, even with the ex
 
 2. Deploy the new version.
 3. Run `bunx drizzle-kit migrate` in the new API container, which records the migration as applied.
+4. To turn the extension on, set `EXTENSION_ORIGINS=moz-extension://lock-room` on the API and restart it.
 
 ### Changing your master password
 
@@ -166,7 +167,7 @@ SERVER_MASTER_KEY=<64-char hex string>   # openssl rand -hex 32
 OPAQUE_SERVER_SETUP=<see below>           # keep outside the database, back it up separately
 LEGACY_LOGIN_ENABLED=true                 # lets v1 accounts sign in and migrate; false once all have migrated
 
-# Browser extension — chrome-extension://<id>, comma separated. Empty keeps its routes off.
+# Browser extension — moz-extension://lock-room for Firefox and Zen. Empty keeps its routes off.
 # Keep comments off the line itself: Docker Compose would read one as the value.
 EXTENSION_ORIGINS=
 
