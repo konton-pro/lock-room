@@ -14,12 +14,7 @@ import { AutoLockGuard } from '@/components/auth/auto-lock-guard'
 import { PageMeta } from '@/components/page-meta'
 import { InitialLocaleContext, syncLocaleCookie, useLocale } from '@/lib/i18n'
 import type { Locale } from '@/lib/i18n'
-import {
-  clearClientSessionState,
-  handleUnauthorizedSession,
-  redirectToLogin,
-} from '@/lib/session'
-import { LOCK_BROADCAST_STORAGE, vaultKeyStore } from '@/stores/vault-key-store'
+import { followOtherTabs } from '@/lib/session'
 import Footer from '../components/Footer'
 import Header from '../components/Header'
 
@@ -82,27 +77,8 @@ function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   useEffect(syncLocaleCookie, [])
   useEffect(() => {
-    const onRotation = (event: StorageEvent) => {
-      if (
-        event.key === 'lock-room:vault-version' &&
-        event.newValue &&
-        vaultKeyStore.getKey() &&
-        vaultKeyStore.getVersion() !== event.newValue
-      ) {
-        handleUnauthorizedSession()
-        return
-      }
-      if (
-        event.key === LOCK_BROADCAST_STORAGE &&
-        event.newValue &&
-        vaultKeyStore.getKey()
-      ) {
-        clearClientSessionState({ broadcast: false })
-        redirectToLogin()
-      }
-    }
-    window.addEventListener('storage', onRotation)
-    return () => window.removeEventListener('storage', onRotation)
+    window.addEventListener('storage', followOtherTabs)
+    return () => window.removeEventListener('storage', followOtherTabs)
   }, [])
   const hasOwnLayout =
     [
