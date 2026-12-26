@@ -366,6 +366,30 @@ describe("Acesso da extensão", () => {
     expect(await vaultStatus(session)).toBe(200);
   });
 
+  it("aceita a origem fixa do Firefox e recusa a aleatória", async () => {
+    const { token, ip } = await connected();
+    const firefox = "moz-extension://lock-room";
+    const { startLoginRequest } = opaque.client.startLogin({
+      password: PASSWORD,
+    });
+    const statuses = async (origin: string) => {
+      const read = await send("/extension/vault", { token, ip, origin });
+      const start = await send("/extension/login/start", {
+        method: "POST",
+        body: { email: "nobody@example.com", startLoginRequest },
+        ip,
+        origin,
+      });
+      return [read.status, start.status];
+    };
+    expect(await statuses(firefox)).toEqual([403, 403]);
+    extensionConfig.origins = [ORIGIN, firefox];
+    expect(await statuses(firefox)).toEqual([200, 200]);
+    expect(
+      await statuses("moz-extension://3f2b8c1e-7a4d-4e0b-9c55-1d2e3f4a5b6c"),
+    ).toEqual([403, 403]);
+  });
+
   it("some quando não há extensão configurada", async () => {
     const { token, ip } = await connected();
     extensionConfig.origins = [];
